@@ -1,0 +1,122 @@
+{
+  "schema_version": "pocketlab-lite.r01-001-q-qualification-summary/v1",
+  "session_id": "r01-001-q-BFo83Q",
+  "repository": "dexter-lab-ctrl/pocket-lab-lite",
+  "feature_branch": "feat/dev-storage-p5-automated-maintenance",
+  "starting_source": {
+    "commit": "44f7d7b73394af3febaaa181e25490dfc51f99a6",
+    "tree": "8a5ce947a262d4b6deb91708a27fbca0ba3fb672"
+  },
+  "qualified_source": {
+    "commit": "ee6f6f67b325c484c8acfad46fe387fa7ed569d6",
+    "tree": "c8b14da813cae7a7f86aafd69efaeda90c5d0e37"
+  },
+  "publication_identity": {
+    "commit": null,
+    "tree": null,
+    "policy": "Evidence publication identity is read back from Git after the publication commit and is not self-embedded."
+  },
+  "overall_status": "qualification_failed",
+  "overall_disposition": "R01-001 PACKAGE Q QUALIFICATION FAILED — REPRODUCED OUTSTANDING DEFECTS IDENTIFIED",
+  "recommendation": "Qualification failed; keep PR #668 open and draft. Resolve the mixed-profile scale-5000 convergence/resource failure, then requalify the remaining mandatory performance matrix before merge consideration.",
+  "pr": {
+    "number": 668,
+    "state": "OPEN",
+    "draft": true,
+    "merged": false,
+    "main_commit_at_q0": "d6815700eaad9ea829b48c7b60a762659264aabd",
+    "main_tree_at_q0": "edbe75e36f6ac44e06076d951e537c8e0d3c72a2"
+  },
+  "stage_dispositions": {
+    "Q0": "passed",
+    "Q1": "passed",
+    "Q2": "partial",
+    "Q3": "partial",
+    "Q4": "partial",
+    "Q5": "partial",
+    "Q6": "passed_with_expected_skip",
+    "Q7": "failed",
+    "Q8": "partial",
+    "Q9": "completed_with_partial_qualification"
+  },
+  "qualification_scope": {
+    "filesystem": "native Linux WSL2 ext4 on /dev/sdd",
+    "network": "loopback-only fixture boundary; no operational or live external service",
+    "operational_state": "not accessed",
+    "performance_authorization": "explicitly authorized by the user for bounded sequential workloads",
+    "stress_stop": "larger scales and Taskfile stress stopped after the reproducible mixed scale-5000 case-budget failure"
+  },
+  "coverage_counts": {
+    "cdef_collected": 180,
+    "c_static_only": 33,
+    "d_static_only": 41,
+    "e_static_only": 45,
+    "cde_behavioral_package_cases": 37,
+    "f_structural_source_tests": 24,
+    "local_trust_behavior_cases": 31,
+    "supplemental_real_producer_fixture_cases": 9,
+    "benchmark_matrix_cases_executed": 12,
+    "benchmark_matrix_passed": 11,
+    "benchmark_matrix_failed": 1,
+    "stress_cases_executed": 0
+  },
+  "performance_disposition": {
+    "passed_scales_and_profiles": [
+      "100/stable",
+      "100/mixed",
+      "256/stable",
+      "256/mixed",
+      "544/stable",
+      "544/mixed",
+      "1000/stable",
+      "1000/mixed",
+      "2500/stable",
+      "2500/mixed",
+      "5000/stable"
+    ],
+    "failed_cases": [
+      {
+        "scale": 5000,
+        "profile": "mixed",
+        "reason": "R01_CASE_BUDGET",
+        "convergence_seconds": null,
+        "verified_records": 4500,
+        "unresolved_records": 500,
+        "benchmark_exit_status": 1,
+        "result_validation_exit_status": 0
+      }
+    ],
+    "not_executed_after_stop": [
+      "8192/stable",
+      "8192/mixed",
+      "8193/stable",
+      "8193/mixed",
+      "task lite:dev:storage:p5:r01:stress"
+    ]
+  },
+  "corrections": [
+    {
+      "commit": "0fceb1d423976f33fab5c78dc98482f823692c45",
+      "classification": "product source, fixture and authority-boundary correction",
+      "summary": "Corrected shared-parent ownership handling, bounded assisted review scheduling, and stale C/D/E/P4 fixtures."
+    },
+    {
+      "commit": "947374a8ce55f3f1373408b4543fcd841c9667a9",
+      "classification": "source-currentness evidence correction",
+      "summary": "Reconciled Package F current blob and SHA-256 associations after the targeted correction."
+    },
+    {
+      "commit": "ee6f6f67b325c484c8acfad46fe387fa7ed569d6",
+      "classification": "benchmark fixture/resource correction",
+      "summary": "Scaled the bounded benchmark reconciliation attempt cap with workload size without changing production limits or workload sizes."
+    }
+  ],
+  "external_and_unsupported_boundaries": [
+    "Live GitHub and PyPI downloads were not executed; controlled local responses were used.",
+    "Live security scanning and external trust-anchor services were not accessed.",
+    "Syft was unavailable; the actual package/Syft case remains unsupported.",
+    "A transport test initially exceeded the Unix-socket path limit because of the long qualification root; the retained failure was reproduced successfully with a short native-ext4 base.",
+    "No authorized NAS destination was discovered or used; useful raw evidence remains in the session-owned local evidence root."
+  ],
+  "historical_evidence_policy": "Package A/B historical identities and prior source-only C-F records remain unchanged and are not relabeled as runtime qualification."
+}

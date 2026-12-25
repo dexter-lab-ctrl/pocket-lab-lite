@@ -76,12 +76,13 @@ class Manager:
         return (nullcontext() if self.authority.producer_id == PRODUCER
                 else self.authority.operation(action))
 
-    def _dependency_snapshot(self, owner):
+    def _dependency_snapshot(self, owner, *, accounting=False):
         """Return the exact dependency projection bound to an admission."""
         if self.authority.producer_id == PRODUCER:
             return None
         try:
-            status = dependencies.target_status(self.root, owner)
+            status = (dependencies.target_status(self.root, owner, accounting=True) if accounting
+                      else dependencies.target_status(self.root, owner))
         except p.PolicyError:
             return {"snapshot_digest": p.digest(["unavailable", p.digest(owner)]),
                     "reference_complete": False, "mutation_blocked": True,
@@ -355,7 +356,94 @@ class Manager:
                 "archive_bytes": peak if action == "archive" else None, "temporary_bytes": peak if action in {"archive", "restore"} else None,
                 "retirement_effect": None, "guaranteed_savings": None})
         return plan, {"owner": owner, "source": source, "destination_fd": dest_fd,
-                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource}
+                      "archive_reference": archive_ref, "member": member, "config": config, "capacity": resource,
+                      "decision": decision}
+
+    def accounting_observation(self, run, *, at=None, deadline):
+        """Exact read-only classification, independent of retention/destination.
+
+        No activation, synthetic qualification context, archive plan, capacity
+        reservation or lifecycle effect is created by this observation.
+        Dependency facts feed P2 before it decides, rather than overriding
+        a P2 protection result after the fact.
+        """
+        from dev_storage_observation import budget, tick
+        from dev_storage_qualification_authority import current
+        if self.authority.producer_id == PRODUCER or current() is not None:
+            raise p.PolicyError("P5_EXACT_ACCOUNTING_UNSUPPORTED")
+        at = at or self.clock()
+        with budget(deadline), open_store(self.root) as store, ExitStack() as stack:
+            stack.enter_context(lock(store.domain, shared=True))
+            store.require_clear()
+            owner = self.authority.accounting_owner(stack, store, run, at=at)
+            profile = profiles.owner_profile(self.authority.producer_id, owner)
+            if (owner["producer_id"] != self.authority.producer_id
+                    or owner["run_id"] != run or profile != self.authority.profile
+                    or profile != profiles.profile_for_class(
+                        self.authority.producer_id, self.authority.artifact_class)
+                    or owner.get("artifact_class", self.authority.artifact_class) != self.authority.artifact_class):
+                raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
+            stack.enter_context(profiles.scope(profile))
+            source = self._source(stack, store, owner, allow_absent=False)
+            tick()
+            snapshot = source["snapshot"]
+            profiles.select(self.authority.producer_id, snapshot["members"], profile)
+            raw, references = self.authority.facts(owner, source, at)
+            if (raw["producer_id"] != owner["producer_id"] or raw["producer_run_id"] != run
+                    or raw["logical_path"] != source["path"] or raw["ownership"] != "verified"
+                    or raw["measurement"]["allocation_identity"] != p.digest(identity(source["fd"]))
+                    or raw["measurement"]["allocated_bytes"] != source["allocated"]):
+                raise p.PolicyError("P5_EXACT_ACCOUNTING_BINDING_CHANGED")
+            # A missing/unavailable dependency graph can never turn partial
+            # reference evidence into managed working storage.
+            dependency = self._dependency_snapshot(owner, accounting=True)
+            if not dependency["reference_complete"]:
+                raw["reference_complete"] = False
+                raw["signals"]["reference_incomplete"] = True
+            if dependency["mutation_blocked"]:
+                raw["signals"]["reference_incomplete"] = True
+            raw["evidence_refs"] = sorted(set(raw["evidence_refs"] + [dependency["snapshot_digest"]]))
+            policy = p.load_json(p.CONTRACT / "policy.json")
+            registry = p.load_json(p.CONTRACT / "producer-registry.json")
+            facts = {"schema_version": "pocketlab-lite.dev-storage-facts/v1",
+                     "artifacts": [raw], "references": references, "inventory_complete": False,
+                     "capacity": {"physical_host": None, "guest": None, "nas": None},
+                     "operation": {"kind": "routine", "estimated_peak_bytes": None}}
+            result = p.evaluate(policy, registry, facts, at)["decisions"][0]
+            allocations = []
+            root_member = snapshot["members"][0]["name"]
+            if (root_member != self.authority.original_name(owner)
+                    or set(snapshot["identities"]) != {member["name"] for member in snapshot["members"]}
+                    or snapshot["identities"][root_member]["identity"] != identity(source["fd"])):
+                raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+            for member, item in snapshot["identities"].items():
+                tick()
+                st = item["stat"]
+                if member == root_member:
+                    path = source["path"]
+                elif member.startswith(root_member + "/"):
+                    path = source["path"] + member[len(root_member):]
+                else:
+                    raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+                if not p.safe_path(path):
+                    raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+                allocations.append([p.digest(item["identity"]), st[-1] * 512, path])
+            if (len({item[0] for item in allocations}) != len(allocations)
+                    or sum(item[1] for item in allocations) != source["allocated"]
+                    or result["execution_authorization"] is not False):
+                raise p.PolicyError("P5_ALLOCATION_PROOF_INVALID")
+            return result, allocations
+
+    def review_plan(self, run, action, *, reference=None, at=None):
+        """One read-only exact snapshot for P5 proposal and accounting."""
+        at = at or self.clock()
+        if action != "archive" or self.authority.producer_id == PRODUCER:
+            raise p.PolicyError("P5_EXACT_REVIEW_UNSUPPORTED")
+        with open_store(self.root) as store, ExitStack() as stack:
+            self._read_coordinate(stack, store, action, run=run, reference=reference)
+            stack.enter_context(profiles.scope(profiles.owner_profile(self.authority.producer_id, self._owner(store, run))))
+            plan, context = self._prepare(stack, store, run, action, reference, at=at, created_at=at)
+            return plan, context["capacity"], context["decision"]
 
     def capacity_explanation(self, run, action, *, reference=None, at=None):
         at = at or self.clock()
@@ -591,7 +679,8 @@ class Manager:
         if plan["producer_id"] != self.authority.producer_id or plan["reasons"] or plan["action"] not in self.authority.capabilities:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
-        with self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
+        from dev_storage_reservation import lifecycle_guard
+        with lifecycle_guard(self.root), self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")

@@ -1,0 +1,36 @@
+[Unit]
+Description=Pocket Lab Lite purpose-limited delegated candidate authority
+After=local-fs.target
+ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py
+
+[Service]
+Type=simple
+User=pocketlab-qualification-delegated-authority
+Group=pocketlab-qualification-delegated-authority
+SupplementaryGroups=dj
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_service_entrypoints.py delegated-authority
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/pocketlab-qualification /run/pocketlab-qualification
+MemoryMax=384M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

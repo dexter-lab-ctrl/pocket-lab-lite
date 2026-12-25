@@ -256,9 +256,12 @@ def create_run(
     evidence_root: Path | None = None,
     source_identity: Mapping[str, str] | None = None,
     require_child_containment: bool = False,
+    reserved_run_id: str | None = None,
 ) -> dict[str, Any]:
     """Allocate a unique run directory and its persistent ownership manifest."""
 
+    if reserved_run_id is not None and not RUN_ID_RE.fullmatch(reserved_run_id):
+        raise LifecycleSafetyError("invalid reserved documentation run identity")
     repo_root = repo_root.resolve()
     identity = dict(source_identity or _git_identity(repo_root))
     if identity.get("repository_root") != str(repo_root):
@@ -274,7 +277,7 @@ def create_run(
     runs = _real_directory(evidence / "runs", create=True)
 
     for _attempt in range(32):
-        run_id = uuid.uuid4().hex
+        run_id = reserved_run_id or uuid.uuid4().hex
         # Keep the full UUID in the manifest and persistent evidence identity,
         # but use a collision-checked short path token so Chromium's Unix
         # socket paths remain valid on native WSL/Ubuntu checkouts.
@@ -302,6 +305,8 @@ def create_run(
                 shutil.rmtree(owned)
             if persistent_created and persistent.exists() and not persistent.is_symlink():
                 shutil.rmtree(persistent)
+            if reserved_run_id is not None:
+                raise LifecycleSafetyError("reserved documentation run identity collided")
             continue
         except BaseException:
             if owned_created and owned.exists() and not owned.is_symlink():

@@ -1638,6 +1638,8 @@
             <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="lite_lifecycle_grants"/>
             <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="lite_lifecycle_service_delegations"/>
             <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="owner_operation_challenges"/>
+            <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="qli_authority_operations"/>
+            <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="qli_qualification_runs"/>
             <child column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="webauthn_challenges"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="authority_epoch" nullable="false" remarks="" size="2000000000" type="INTEGER" typeCode="4"/>
@@ -3290,6 +3292,133 @@
          </index>
          <index name="sqlite_autoindex_projection_refresh_state_1" unique="true">
             <column ascending="true" name="domain"/>
+         </index>
+      </table>
+      <table name="qli_authority_operations" remarks="" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="operation_id" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="run_id" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12">
+            <parent column="run_id" foreignKey="" implied="false" onDeleteCascade="false" table="qli_qualification_runs"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="purpose" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12">
+            <parent column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="lite_lifecycle_boundary_scopes"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="binding_digest" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="policy_digest" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="authority_epoch" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="delegation_revision" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="key_role" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="expires_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="state" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="receipt_digest" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="issued_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="consumed_at" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="13" name="revoked_at" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="14" name="reason_code" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <primaryKey column="operation_id" sequenceNumberInPK="1"/>
+         <index name="qli_authority_operations_s_pk" unique="true">
+            <column ascending="true" name="operation_id"/>
+         </index>
+         <index name="qli_authority_operations_run" unique="false">
+            <column ascending="true" name="run_id"/>
+            <column ascending="true" name="issued_at"/>
+         </index>
+         <index name="sqlite_autoindex_qli_authority_operations_1" unique="true">
+            <column ascending="true" name="operation_id"/>
+         </index>
+      </table>
+      <table name="qli_qualification_runs" remarks="" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="run_id" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12">
+            <child column="run_id" foreignKey="" implied="false" onDeleteCascade="false" table="qli_authority_operations"/>
+            <child column="run_id" foreignKey="" implied="false" onDeleteCascade="false" table="qli_stage_attempts"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="schema_version" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="repository" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="branch" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="candidate_commit" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="candidate_tree" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="baseline_commit" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="workspace_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="runtime_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="target_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="policy_digest" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="policy_revision" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="12" name="authority_epoch" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="13" name="delegation_revision" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="14" name="principal_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="15" name="session_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="16" name="grant_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="17" name="capability" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="18" name="purpose" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12">
+            <parent column="purpose" foreignKey="Implied Constraint" implied="true" onDeleteCascade="false" table="lite_lifecycle_boundary_scopes"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="19" name="artifact_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="20" name="artifact_digest" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="'{}'" digits="0" id="21" name="resource_scope_json" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="'{}'" digits="0" id="22" name="trusted_key_pins_json" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="23" name="expires_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="24" name="operation_id" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="25" name="revocation_state" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="26" name="stage_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="27" name="attempt_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="28" name="state" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="29" name="evidence_digest" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="'{}'" digits="0" id="30" name="resource_reservation_json" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="31" name="recovery_reference" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="'{}'" digits="0" id="32" name="cleanup_disposition_json" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="33" name="terminal_reason" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="'[]'" digits="0" id="34" name="terminal_history_json" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="35" name="started_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="36" name="terminal_at" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="37" name="terminal_status" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="38" name="updated_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <primaryKey column="run_id" sequenceNumberInPK="1"/>
+         <index name="qli_qualification_runs_s_pk" unique="true">
+            <column ascending="true" name="run_id"/>
+         </index>
+         <index name="qli_qualification_runs_active" unique="false">
+            <column ascending="true" name="state"/>
+            <column ascending="true" name="updated_at"/>
+         </index>
+         <index name="qli_qualification_runs_candidate_policy" unique="true">
+            <column ascending="true" name="candidate_commit"/>
+            <column ascending="true" name="candidate_tree"/>
+            <column ascending="true" name="policy_digest"/>
+         </index>
+         <index name="sqlite_autoindex_qli_qualification_runs_1" unique="true">
+            <column ascending="true" name="run_id"/>
+         </index>
+      </table>
+      <table name="qli_stage_attempts" remarks="" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="run_id" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12">
+            <parent column="run_id" foreignKey="" implied="false" onDeleteCascade="false" table="qli_qualification_runs"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="stage_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="attempt_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="operation_identity" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="state" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="binding_digest" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="observation_digest" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="evidence_digest" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="recovery_reference" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="9" name="started_at" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="terminal_at" nullable="true" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="updated_at" nullable="false" remarks="" size="2000000000" type="TEXT" typeCode="12"/>
+         <primaryKey column="run_id" sequenceNumberInPK="1"/>
+         <primaryKey column="stage_identity" sequenceNumberInPK="2"/>
+         <primaryKey column="attempt_identity" sequenceNumberInPK="3"/>
+         <index name="qli_stage_attempts_s_pk" unique="true">
+            <column ascending="true" name="run_id"/>
+            <column ascending="true" name="stage_identity"/>
+            <column ascending="true" name="attempt_identity"/>
+         </index>
+         <index name="qli_stage_attempts_single_active" unique="true">
+            <column ascending="true" name="run_id"/>
+            <column ascending="true" name="stage_identity"/>
+         </index>
+         <index name="sqlite_autoindex_qli_stage_attempts_1" unique="true">
+            <column ascending="true" name="run_id"/>
+            <column ascending="true" name="stage_identity"/>
+            <column ascending="true" name="attempt_identity"/>
          </index>
       </table>
       <table name="recovery_backup_location_events" remarks="" type="TABLE">

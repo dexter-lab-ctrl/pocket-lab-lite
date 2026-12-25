@@ -9482,28 +9482,30 @@
       },
       {
         "affected_components": [
+          "FastAPI",
           "repository tooling"
         ],
-        "affects_release": false,
+        "affects_release": true,
         "affects_runtime": true,
         "default": "source-defined/unvalidated",
         "name": "POCKETLAB_COORDINATED_LIVE_QUALIFICATION",
-        "owner": "repository tooling",
+        "owner": "FastAPI/runtime",
         "purpose": "Pocket Lab runtime/development configuration discovered from source",
         "related_troubleshooting": [
           "Development Troubleshooting",
           "Production Troubleshooting"
         ],
         "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-        "restart_required": "source-dependent",
+        "restart_required": "likely-runtime-restart",
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
+          "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py",
           "scripts/dev/lite/coordinated_runtime_promotion.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-          "tests/backend/test_lite_coordinated_runtime_promotion.py",
-          "tests/backend/test_lite_coordinated_runtime_qualification.py"
+          "scripts/dev/lite/run-r01-live-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -10627,7 +10629,9 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "scripts/dev/lite/dev_storage_manager.py"
+          "scripts/dev/lite/dev_storage_maintenance.py",
+          "scripts/dev/lite/dev_storage_manager.py",
+          "tests/dev/test_dev_storage_p5_orchestration.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -12983,10 +12987,10 @@
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
-          "scripts/dev/lite/run-system-health-android-qualification.py",
-          "scripts/dev/lite/run-system-health-android-ui-qualification.py"
+          "scripts/dev/lite/run-system-health-android-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13035,10 +13039,10 @@
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
-          "scripts/dev/lite/run-system-health-android-qualification.py",
-          "scripts/dev/lite/run-ui-performance-qualified.py"
+          "scripts/dev/lite/run-system-health-android-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13063,11 +13067,11 @@
         "secret": false,
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+          "scripts/dev/lite/coordinated_runtime_promotion.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-          "scripts/dev/lite/run-isolated-runtime-qualification.py",
-          "scripts/dev/lite/run-system-health-android-qualification.py",
-          "scripts/dev/lite/run-ui-performance-qualified.py"
+          "scripts/dev/lite/run-isolated-runtime-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13093,10 +13097,10 @@
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
-          "scripts/dev/lite/run-system-health-android-qualification.py",
-          "scripts/dev/lite/run-ui-performance-qualified.py"
+          "scripts/dev/lite/run-system-health-android-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13291,8 +13295,8 @@
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_assurance_faults.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py",
-          "scripts/dev/lite/coordinated_runtime_promotion.py",
-          "scripts/dev/lite/recover-main-database.py"
+          "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py",
+          "scripts/dev/lite/coordinated_runtime_promotion.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13397,10 +13401,10 @@
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "scripts/dev/lite/harness.py",
+          "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_egress.py",
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-          "scripts/dev/lite/run-isolated-runtime-qualification.py",
-          "scripts/dev/lite/run-photo-backup-candidate-qualification.py",
-          "scripts/dev/lite/run-system-health-android-qualification.py"
+          "scripts/dev/lite/run-isolated-runtime-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -13448,11 +13452,11 @@
         "secret": false,
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
           "scripts/dev/lite/run-system-health-android-qualification.py",
           "tests/backend/test_lite_harness.py",
-          "tests/backend/test_lite_security_assurance.py",
-          "tests/backend/test_lite_security_assurance_controls.py"
+          "tests/backend/test_lite_security_assurance.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23338,6 +23342,7 @@
           "Taskfile.yml",
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_execution.py",
+          "scripts/dev/lite/dev_storage_reservation.py",
           "tests/dev/test_dev_storage_p4_case_runner.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23407,7 +23412,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "scripts/dev/lite/dev_storage_case_runner.py"
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/run-r01-live-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23430,7 +23436,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "scripts/dev/lite/dev_storage_case_runner.py"
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/run-r01-live-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23479,7 +23486,8 @@
           "Taskfile.yml",
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_controller_case.py",
-          "scripts/dev/lite/dev_storage_real_case.py"
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_reservation.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23505,7 +23513,8 @@
           "Taskfile.yml",
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_controller_case.py",
-          "scripts/dev/lite/dev_storage_real_case.py"
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_reservation.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23532,6 +23541,7 @@
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_controller_case.py",
           "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_reservation.py",
           "tests/dev/test_dev_storage_p4_real_case.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23558,7 +23568,8 @@
           "Taskfile.yml",
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_controller_case.py",
-          "scripts/dev/lite/dev_storage_real_case.py"
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_reservation.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23584,7 +23595,8 @@
           "Taskfile.yml",
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_controller_case.py",
-          "scripts/dev/lite/dev_storage_real_case.py"
+          "scripts/dev/lite/dev_storage_real_case.py",
+          "scripts/dev/lite/dev_storage_reservation.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23836,8 +23848,8 @@
           "scripts/dev/lite/dev_storage_controller_case.py",
           "scripts/dev/lite/dev_storage_execution.py",
           "scripts/dev/lite/dev_storage_real_case.py",
-          "scripts/dev/lite/run-docs-tests.py",
-          "tests/dev/test_dev_storage_p4_case_runner.py"
+          "scripts/dev/lite/dev_storage_reservation.py",
+          "scripts/dev/lite/run-docs-tests.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -23941,6 +23953,31 @@
         "affects_release": false,
         "affects_runtime": true,
         "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P4_STANDARD_RESERVATION",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_case_runner.py",
+          "scripts/dev/lite/dev_storage_reservation.py",
+          "tests/dev/test_dev_storage_p5_admission.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
         "name": "POCKETLAB_P4_SYFT",
         "owner": "repository tooling",
         "purpose": "Pocket Lab runtime/development configuration discovered from source",
@@ -24026,6 +24063,54 @@
         "secret": false,
         "source": [
           "Taskfile.yml"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P5_PRODUCER_ADMISSION",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_admission.py",
+          "tests/dev/test_dev_storage_p5_admission.py",
+          "tests/dev/test_dev_storage_r01_package_c.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_P5_QUALIFICATION_RUN_ID",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_p5_qualification_runner.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -25631,10 +25716,10 @@
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/main.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py",
+          "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_runtime_services.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/projection_scheduler.py",
-          "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py",
-          "pocket-lab-final-structure/runtime/api_fastapi/services/workflow_engine.py"
+          "pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -25946,6 +26031,161 @@
       },
       {
         "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QLI_EGRESS_LAUNCHER_SHA256",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/qualification_containment_launcher.py",
+          "scripts/dev/lite/qualification_egress.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QLI_EGRESS_POLICY_DIGEST",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/qualification_containment_launcher.py",
+          "scripts/dev/lite/qualification_egress.py",
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QLI_EGRESS_REQUIRED",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/dev_storage_pypi_generation.py",
+          "scripts/dev/lite/documentation_security_tools.py",
+          "scripts/dev/lite/qualification_containment_launcher.py",
+          "scripts/dev/lite/qualification_egress.py",
+          "scripts/dev/lite/run-r01-live-qualification.py",
+          "tests/dev/test_dev_storage_qli_producers.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QLI_POLICY",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "tests/dev/test_dev_storage_r01_live_policy.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "FastAPI",
+          "repository tooling"
+        ],
+        "affects_release": true,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QLI_RUN_ID",
+        "owner": "FastAPI/runtime",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "likely-runtime-restart",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_machine.py",
+          "scripts/dev/lite/dev_storage_p5_qualification_runner.py",
+          "scripts/dev/lite/qualification_containment_launcher.py",
+          "scripts/dev/lite/qualification_containment_observer.py",
+          "scripts/dev/lite/qualification_egress.py",
+          "scripts/dev/lite/qualification_machine_controller.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_QTC_CONTAINMENT_REQUIRED",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/qualification_containment_launcher.py",
+          "scripts/dev/lite/qualification_egress.py",
+          "scripts/dev/lite/run-p5-qualification.py",
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
           "bootstrap/runtime",
           "repository tooling"
         ],
@@ -26093,8 +26333,8 @@
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
           "scripts/dev/lite/qualification_controller.py",
-          "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-          "scripts/dev/lite/run-isolated-runtime-qualification.py"
+          "scripts/dev/lite/qualification_machine_controller.py",
+          "scripts/dev/lite/run-coordinated-runtime-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -26293,8 +26533,7 @@
       {
         "affected_components": [
           "FastAPI",
-          "bootstrap/runtime",
-          "repository tooling"
+          "bootstrap/runtime"
         ],
         "affects_release": true,
         "affects_runtime": true,
@@ -26316,7 +26555,7 @@
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_assurance_faults.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py",
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py",
-          "scripts/dev/lite/coordinated_runtime_promotion.py"
+          "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -27302,11 +27541,11 @@
         "secret": false,
         "source": [
           "pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py",
+          "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_host_policy.py",
           "scripts/dev/lite/coordinated_runtime_promotion.py",
           "scripts/dev/lite/qualification_controller.py",
-          "scripts/dev/lite/run-coordinated-runtime-qualification.py",
-          "tests/backend/test_lite_lifecycle_release_execution.py",
-          "tests/backend/test_lite_qualification_controller.py"
+          "scripts/dev/lite/qualification_machine_controller.py",
+          "scripts/dev/lite/run-coordinated-runtime-qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -27779,6 +28018,7 @@
         "source": [
           "scripts/dev/lite/coordinated_runtime_promotion.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "tests/backend/test_lite_coordinated_runtime_qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -27857,6 +28097,7 @@
         "source": [
           "scripts/dev/lite/coordinated_runtime_promotion.py",
           "scripts/dev/lite/qualification_controller.py",
+          "scripts/dev/lite/qualification_machine_controller.py",
           "tests/backend/test_lite_coordinated_runtime_qualification.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -44736,7 +44977,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 581,
+      "page_count": 594,
       "top_level": [
         "start-here",
         "use",
@@ -52620,9 +52861,9 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "9a99fb7f69e72cf8301f32b4d5ae8babb09b1bcd4106b9b49864177447be8386",
-        "openapi": "582181f99288a3870935f77fa0289bf1a5cd6b91f63d92a8fc03f617ef6a6cf3",
-        "operational_health": "2ce002d0f1595dc311b9fcb68292072190447bce145ecf685553661942718484"
+        "documentation": "bb0b504e14ee192a3bad07908b82c9f1c90bbcad294632ccd7efd28a06ae0750",
+        "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
+        "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
       "frontend_version": "1.0.0",
       "implementation_status": "implemented",
@@ -94829,6 +95070,7 @@
         "lite:docs:tools:check"
       ],
       "Recovery-diagnostics loop": [
+        "lite:dev:qualification:regression:recovery",
         "lite:dev:storage:p3:recovery",
         "lite:docs:recovery",
         "lite:harness:recovery:authorize",
@@ -94983,6 +95225,1290 @@
           "network_or_external_tools": false,
           "repository_mutation": false,
           "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_credentials.py revoke {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:credentials:revoke",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_credentials.py"
+        ],
+        "name": "lite:dev:qualification:credentials:revoke",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Revoke one approved role-specific independent credential through the custodian",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_credentials.py rotate {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:credentials:rotate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_credentials.py"
+        ],
+        "name": "lite:dev:qualification:credentials:rotate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Rotate one approved role-specific independent credential through the custodian",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py bootstrap {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:fresh-bootstrap",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:qualification:fresh-bootstrap",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Initialize supported P3 evidence and bootstrap the fresh P4 trust anchor",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": true,
+        "safe_local": false,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": true
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py establish {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:fresh-establish",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:qualification:fresh-establish",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Complete the supported fresh QTC/QL-I establishment sequence after Owner staging",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py fresh-qualify {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:fresh-qualify",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:qualification:fresh-qualify",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Legacy QL-I infrastructure-only bridge; use the fixed P5 preparation and qualification tasks for execution",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B /opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_p5_authorization.py authorize --owner-public-key \"{{.OWNER_PUBLIC_KEY}}\" --private-key \"{{.OWNER_PRIVATE_KEY}}\" --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:authorize",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [],
+        "name": "lite:dev:qualification:p5:authorize",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Sign the fixed pending P5 run with the existing Owner key through protected source custody",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": true,
+        "safe_local": false,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": true
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py fresh-prepare --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:fresh-prepare",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-p5-qualification.py"
+        ],
+        "name": "lite:dev:qualification:p5:fresh-prepare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Establish fresh P3/P4/QL-I state, then prepare one bounded P5 approval",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py prepare --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:prepare",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-p5-qualification.py"
+        ],
+        "name": "lite:dev:qualification:p5:prepare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Establish delegated candidate eligibility and run-bound containment for one P5 approval",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py qualify --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:qualify",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-p5-qualification.py"
+        ],
+        "name": "lite:dev:qualification:p5:qualify",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute the exact Owner-authorized P5 lanes through the pinned containment launcher",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py resume --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:resume",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-p5-qualification.py"
+        ],
+        "name": "lite:dev:qualification:p5:resume",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Resume only the exact authorized P5 run and preserve completed lane receipts",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py status --json"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:p5:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-p5-qualification.py"
+        ],
+        "name": "lite:dev:qualification:p5:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only exact P5 authorization, lane and qualification status",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_host_admin.py request-reconcile {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:admin-request",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_host_admin.py"
+        ],
+        "name": "lite:dev:qualification:qtc:admin-request",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Request only the fixed administrator QTC reconciliation operation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:enrollment:prepare",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_host_enrollment.py"
+        ],
+        "name": "lite:dev:qualification:qtc:enrollment:prepare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Prepare a bounded reviewable Stage Zero Owner-enrollment plan after one-time OS setup",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare-review-package {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:enrollment:review-package",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_host_enrollment.py"
+        ],
+        "name": "lite:dev:qualification:qtc:enrollment:review-package",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Generate the exact unprivileged Owner-review package without protected staging or enrollment",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py status {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:enrollment:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_host_enrollment.py"
+        ],
+        "name": "lite:dev:qualification:qtc:enrollment:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only Stage Zero Owner-enrollment status",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=scripts/dev/lite sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/dev/lite/qualification_host_enrollment.py prepare-upgrade-review-package {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:enrollment:upgrade-review-package",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_host_enrollment.py"
+        ],
+        "name": "lite:dev:qualification:qtc:enrollment:upgrade-review-package",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Generate the exact existing-host upgrade package from fixed protected readback",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:qtc:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_trust_capsule.py"
+        ],
+        "name": "lite:dev:qualification:qtc:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only QTC standing-authority, trusted-bundle, service and candidate observation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:authority",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_authority.py"
+        ],
+        "name": "lite:dev:qualification:regression:authority",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred backend authority, OPA, bootstrap and one-shot grant regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_external.py -k c3"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:c3",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_external.py"
+        ],
+        "name": "lite:dev:qualification:regression:c3",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred C3 identity, peer, custody, continuity and privileged-entrypoint regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k cli"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:cli",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_orchestration.py"
+        ],
+        "name": "lite:dev:qualification:regression:cli",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred CLI, JSON status, schema and storage-lifecycle regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k orchestration"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:orchestration",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_orchestration.py"
+        ],
+        "name": "lite:dev:qualification:regression:orchestration",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred durable run-state, resume, terminal and resource reconciliation regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_producers.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:producers",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_producers.py"
+        ],
+        "name": "lite:dev:qualification:regression:producers",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred producer scope, effective egress, Enhanced resource and receipt regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=scripts/dev/lite:tests/dev PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_enrollment.py tests/dev/test_dev_storage_qtc_ote.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:qtc",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qtc_containment.py",
+          "tests/dev/test_dev_storage_qtc_enrollment.py",
+          "tests/dev/test_dev_storage_qtc_ote.py",
+          "tests/dev/test_dev_storage_qtc_owner_package.py",
+          "tests/dev/test_dev_storage_qtc_readiness.py",
+          "tests/dev/test_dev_storage_qtc_source.py"
+        ],
+        "name": "lite:dev:qualification:regression:qtc",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred QTC/OTE trusted-installation, first-enrollment, reconciliation, custody, containment, authorization and sequencing regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k recovery"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:recovery",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_orchestration.py"
+        ],
+        "name": "lite:dev:qualification:regression:recovery",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred uncertain-effect, recovery authorization and cleanup regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Recovery-diagnostics loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k runtime"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:runtime",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_orchestration.py"
+        ],
+        "name": "lite:dev:qualification:regression:runtime",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred coordinated-runtime cutover and lifecycle regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_runtime_readback.py -k \"signer or readback\""
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:signer",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_authority.py",
+          "tests/dev/test_dev_storage_qli_runtime_readback.py"
+        ],
+        "name": "lite:dev:qualification:regression:signer",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred independent signer binding, replay and custody regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k storage"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:regression:storage",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_orchestration.py"
+        ],
+        "name": "lite:dev:qualification:regression:storage",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred protected-storage, NAS identity and cleanup-disposition regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:runtime:machine-activate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_machine_controller.py"
+        ],
+        "name": "lite:dev:qualification:runtime:machine-activate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Use separately signed promotion and recovery authority with the native coordinated owner",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py prepare {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:runtime:machine-prepare",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_machine_controller.py"
+        ],
+        "name": "lite:dev:qualification:runtime:machine-prepare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Prepare the exact isolated machine-authorized checkpoint; independent signatures still required",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:runtime:machine-revoke",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_machine_controller.py"
+        ],
+        "name": "lite:dev:qualification:runtime:machine-revoke",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Revoke the exact terminal runtime machine principal after recovery disposition",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:setup",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:qualification:setup",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Discovery-first idempotent QL-I/QTC host readiness; no qualification side effect",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/qualification_os_prerequisites.py install {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:qualification:setup:os",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/qualification_os_prerequisites.py"
+        ],
+        "name": "lite:dev:qualification:setup:os",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "One-time bounded noninteractive nftables prerequisite installation before Owner setup",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": true,
+        "safe_local": false,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": true
         },
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
@@ -95176,6 +96702,406 @@
         "outputs": [],
         "promotes_evidence": false,
         "purpose": "Read-only bounded P3 producer metadata inventory",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:assisted",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:assisted",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Prepare exact reviewed archive proposals with P3 approval",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:automatic",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:automatic",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Evaluate automatic eligibility and fail closed without standing authority",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:observe",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:observe",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Observe bounded developer storage without lifecycle mutation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:pause",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:pause",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Pause new maintenance runs",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:preview",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:preview",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only maintenance preview",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:resume",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:resume",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Resume new maintenance observations",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:schedule:disable",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:schedule:disable",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Disable future Observe timer invocations",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:schedule:enable",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:schedule:enable",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicitly enable optional user Observe timer",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:schedule:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:schedule:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only user timer status",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:maintenance:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage:maintenance:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only cached maintenance status",
         "related_tasks": [],
         "repository_mutation": false,
         "requires_termux": false,
@@ -97444,6 +99370,1252 @@
         },
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:accounting",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_accounting.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "name": "lite:dev:storage:p5:accounting",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 R01 allocation accounting qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_admission.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:admission",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_admission.py"
+        ],
+        "name": "lite:dev:storage:p5:admission",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 admission qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:policy",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_policy.py"
+        ],
+        "name": "lite:dev:storage:p5:policy",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 policy qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_p5_sqlite.py -k r01_",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_migration_continuity.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:authority",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p4_authority.py",
+          "tests/dev/test_dev_storage_p4_dependencies.py",
+          "tests/dev/test_dev_storage_p4_migration_continuity.py",
+          "tests/dev/test_dev_storage_p5_policy.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py",
+          "tests/dev/test_dev_storage_policy.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:authority",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run isolated real-authority derivative and R01 source boundary fixtures (not production activation)",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_authority_matrix.py --ref HEAD"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:authority-matrix",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_authority_matrix.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:authority-matrix",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only R01-001-B authority interaction matrix consistency (not qualification)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_r01_benchmark_contract.py -k \"not oversized\""
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:deterministic",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_accounting.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py",
+          "tests/dev/test_dev_storage_r01_benchmark_contract.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:deterministic",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused R01 accounting regression and publication fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k \"rollback or corruption or unsafe or reader or process_exit or real_process_lease or dirty_notification_during or resource_deferral\""
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:durability",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_orchestration.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:durability",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run disposable SQLite rollback, quarantine, contention and publication fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py qualify {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:qualify",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:qualify",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run the unified source-owned QL-I workflow; live qualification remains separately authorized",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_os_prerequisites.py tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_c3_transition.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_p4_receipts.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_qli_authority.py",
+          "tests/dev/test_dev_storage_qli_c3_transition.py",
+          "tests/dev/test_dev_storage_qli_external.py",
+          "tests/dev/test_dev_storage_qli_orchestration.py",
+          "tests/dev/test_dev_storage_qli_p4_receipts.py",
+          "tests/dev/test_dev_storage_qli_producers.py",
+          "tests/dev/test_dev_storage_qli_runtime_readback.py",
+          "tests/dev/test_dev_storage_qtc_containment.py",
+          "tests/dev/test_dev_storage_qtc_os_prerequisites.py",
+          "tests/dev/test_dev_storage_qtc_owner_package.py",
+          "tests/dev/test_dev_storage_qtc_readiness.py",
+          "tests/dev/test_dev_storage_qtc_source.py",
+          "tests/dev/test_dev_storage_r01_live_driver.py",
+          "tests/dev/test_dev_storage_r01_live_policy.py",
+          "tests/dev/test_dev_storage_r01_live_source.py",
+          "tests/dev/test_dev_storage_r01_managed_http.py",
+          "tests/dev/test_r01_machine_controller.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Deferred QL-I/QTC behavioral regressions (no live effects)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py resume {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:resume",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:resume",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Reconcile started stages and continue only safe never-started stages",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:run-status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:run-status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only independently pinned live run status; no network or service start",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_r01_live_status.py {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:source-status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_r01_live_status.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:source-status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only historical source-status schema (not live readiness)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:live:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/run-r01-live-qualification.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:live:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only current QL-I prerequisites, durable observations and historical qualification",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k \"native_cookie or oversized or nonempty_cross_cycle\""
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:native",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_accounting.py",
+          "tests/dev/test_dev_storage_p5_orchestration.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:native",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run disposable ext4 native continuation and synthetic coordinator convergence fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "task lite:dev:storage:p5:r01:package-c:source",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_c.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-c",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_r01_package_c.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-c",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute the deferred R01-001-C producer/coordinator regression source",
+        "related_tasks": [
+          "lite:dev:storage:p5:r01:package-c:source"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_package_c_integration.py --mode source"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-c:source",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_package_c_integration.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-c:source",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect the source-bound R01-001-C producer/coordinator manifest (future qualification input)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "task lite:dev:storage:p5:r01:package-d:source",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_d.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-d",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_r01_package_d.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-d",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute the deferred R01-001-D trust/current-proof and preservation regression source",
+        "related_tasks": [
+          "lite:dev:storage:p5:r01:package-d:source"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_package_d_trust.py --mode source"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-d:source",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_package_d_trust.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-d:source",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect the source-bound R01-001-D trust and preservation manifest (future qualification input)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "task lite:dev:storage:p5:r01:package-e:source",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_e.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-e",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_r01_package_e.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-e",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute the deferred R01-001-E native filesystem and convergence regression source",
+        "related_tasks": [
+          "lite:dev:storage:p5:r01:package-e:source"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_package_e_filesystem.py --mode source"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-e:source",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_package_e_filesystem.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-e:source",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect the source-bound R01-001-E filesystem/accounting manifest (future qualification input)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "task lite:dev:storage:p5:r01:package-f:source",
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_r01_source_reconciliation.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-f",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_r01_source_reconciliation.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-f",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute the deferred R01-001-F source traceability regressions",
+        "related_tasks": [
+          "lite:dev:storage:p5:r01:package-f:source"
+        ],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_source_reconciliation.py --mode source"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-f:source",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_source_reconciliation.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-f:source",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect the source-bound R01-001-F requirement reconciliation (future qualification input)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "test -f docs/development/developer-storage-r01-package-q-qualification-handover.md",
+          "echo PACKAGE Q PREPARED — DEFERRED — NOT EXECUTED — SEPARATE USER AUTHORIZATION REQUIRED"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:package-q:handover",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "generated drift"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "docs/development/developer-storage-r01-package-q-qualification-handover.md"
+        ],
+        "name": "lite:dev:storage:p5:r01:package-q:handover",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Display the prepared Package Q qualification handover without executing qualification",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Documentation loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "timeout --kill-after=5s 1860s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 100 --profile mixed"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:performance",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/dev_storage_r01_benchmark.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:performance",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Measure synthetic R01 coordinator at the small scale; output JSON to stdout",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/r01_source_census.py --ref HEAD"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:source-census",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/r01_source_census.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:source-census",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only tracked source census consistency and closure gate (not runtime qualification)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "timeout --kill-after=5s 3660s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 8192 --seconds 3600"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:stress",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/dev_storage_r01_benchmark.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:stress",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Measure synthetic R01 coordinator at the record ceiling; output JSON to stdout",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --validate-result {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r01:validate-result",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/dev_storage_r01_benchmark.py"
+        ],
+        "name": "lite:dev:storage:p5:r01:validate-result",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Validate a previously captured synthetic benchmark JSON result (pass path after --)",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_accounting.py",
+          "tests/dev/test_dev_storage_p5_admission.py",
+          "tests/dev/test_dev_storage_p5_orchestration.py",
+          "tests/dev/test_dev_storage_p5_policy.py",
+          "tests/dev/test_dev_storage_p5_scheduler.py",
+          "tests/dev/test_dev_storage_p5_sqlite.py"
+        ],
+        "name": "lite:dev:storage:p5:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 regression qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_scheduler.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:scheduler",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_scheduler.py"
+        ],
+        "name": "lite:dev:storage:p5:scheduler",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 scheduler qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py -k contract"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:validate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_policy.py"
+        ],
+        "name": "lite:dev:storage:p5:validate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run focused P5 validate qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
         "workflow_group": "Development loop"
       },
       {
@@ -131420,5 +134592,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "2da75b16bec524da3b91deddd7b1d035c5ac1a6b58f056036c4907fc105e610d"
+  "source_fingerprint": "1999191e75aa684c4ec6a19a34463b447d251816f8490474b2550fbb6b95df3c"
 }

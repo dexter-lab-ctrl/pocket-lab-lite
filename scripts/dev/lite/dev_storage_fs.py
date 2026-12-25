@@ -14,6 +14,7 @@ import sys
 import time
 
 from dev_storage_policy import PolicyError, digest, safe_path
+import dev_storage_observation as observation
 
 # Standard managed producer roots include bounded producer output plus the
 # append-only qualification/dependency journals.  Keep traversal finite while
@@ -97,6 +98,10 @@ def absolute_dir(path):
             if part in ("", ".", ".."):
                 raise PolicyError("P3_ROOT_INVALID")
             new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            info = os.fstat(new)
+            if not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2:
+                os.close(new)
+                raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
             os.close(fd)
             fd = new
         yield fd
@@ -117,9 +122,16 @@ def relative_dir(root, relative, *, create=False, private=False):
                     os.fsync(fd)
                 except FileExistsError:
                     pass
-            new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            try:
+                new = os.open(part, DIR_FLAGS, dir_fd=fd)
+            except FileNotFoundError:
+                observation.missing(fd)
+                raise
             try:
                 same_mount(new, root)
+                info = os.fstat(new)
+                if not stat.S_ISDIR(info.st_mode) or info.st_nlink < 2:
+                    raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
                 if private:
                     require_private(new)
             except BaseException:
@@ -127,7 +139,9 @@ def relative_dir(root, relative, *, create=False, private=False):
                 raise
             os.close(fd)
             fd = new
+        observation.remember(fd)
         yield fd
+        observation.remember(fd)
     finally:
         os.close(fd)
 
@@ -154,7 +168,11 @@ def parent_dir(root, relative):
 def open_member(parent, name, *, directory=False, metadata_only=False, private=False):
     component(name)
     parent_identity = identity(parent)
-    before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    try:
+        before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        observation.missing(parent)
+        raise
     if directory:
         if not stat.S_ISDIR(before.st_mode):
             raise PolicyError("P3_NOT_DIRECTORY")
@@ -165,6 +183,8 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
     fd = os.open(name, flags, dir_fd=parent)
     try:
         after = os.fstat(fd)
+        if directory and (not stat.S_ISDIR(after.st_mode) or after.st_nlink < 2):
+            raise PolicyError("P3_DIRECTORY_CUSTODY_INVALID")
         if stat_key(before) != stat_key(after):
             raise PolicyError("P3_SOURCE_CHANGED")
         if identity(parent) != parent_identity:
@@ -174,7 +194,9 @@ def open_member(parent, name, *, directory=False, metadata_only=False, private=F
             require_private(fd)
             if not directory and after.st_nlink != 1:
                 raise PolicyError("P3_HARDLINK_AMBIGUITY")
+        observation.remember(fd)
         yield fd
+        observation.remember(fd)
     finally:
         changed = False
         try:
@@ -204,8 +226,10 @@ def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     os.lseek(fd, 0, os.SEEK_SET)
     total = 0
     h = hashlib.sha256()
-    deadline = time.monotonic() + seconds
+    deadline = time.monotonic() + observation.remaining(seconds)
+    observation.remember(fd)
     while True:
+        observation.tick()
         data = os.read(fd, 1024 * 1024)
         if not data:
             break
@@ -216,6 +240,7 @@ def hash_fd(fd, limit=MAX_PAYLOAD, *, seconds=30):
     if total != before.st_size or stat_key(before) != stat_key(os.fstat(fd)):
         raise PolicyError("P3_SOURCE_CHANGED")
     os.lseek(fd, 0, os.SEEK_SET)
+    observation.remember(fd)
     return h.hexdigest()
 
 
@@ -238,9 +263,10 @@ def rename_noreplace(source_fd, source, dest_fd, dest):
         raise OSError(error, "P3_RENAME_FAILED")
 
 
-def measure(root, relative):
+def measure(root, relative, *, deadline=None):
     """Stat-only bounded observation. Never reports guaranteed reclaimable bytes."""
-    deadline = time.monotonic() + MAX_SECONDS
+    local_deadline = time.monotonic() + MAX_SECONDS
+    deadline = min(deadline, local_deadline) if deadline is not None else local_deadline
     entries, apparent, allocated = 0, 0, 0
     seen = set()
     records = []
@@ -256,14 +282,20 @@ def measure(root, relative):
         with open_member(parent, name, directory=directory, metadata_only=True) as fd:
             same_mount(fd, root)
             initial = os.fstat(fd)
-            key = (initial.st_dev, initial.st_ino)
+            # Device/inode pairs are scoped by the native mount identity.  The
+            # same descriptor-bound mount check already rejects a crossing,
+            # but retaining the mount in the allocation key prevents a future
+            # caller from treating an inode alias from another mount as
+            # verified shared allocation.
+            native_mount = mount_id(fd)
+            key = (initial.st_dev, initial.st_ino, native_mount)
             if not directory and initial.st_nlink != 1:
                 hardlinks = True
             if key not in seen:
                 seen.add(key)
                 apparent += initial.st_size
                 allocated += initial.st_blocks * 512
-            records.append([logical, mount_id(fd), stat_key(initial)])
+            records.append([logical, native_mount, stat_key(initial)])
             if directory:
                 # Enumerate at most the remaining budget before sorting.
                 names = []

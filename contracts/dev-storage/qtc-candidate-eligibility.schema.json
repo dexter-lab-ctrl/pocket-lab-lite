@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC exact-source candidate eligibility",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "repository", "branch", "candidate_commit", "candidate_tree", "baseline_commit", "workspace_identity", "artifact_digests", "trusted_bundle_digest", "policy_revision", "authority_epoch", "delegation_revision", "environment", "expires_at", "revoked", "production_access", "qualification_execution", "approver_key_id", "delegation_scope_digest", "artifact_manifest_digest", "signature"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-candidate-eligibility/v1"},
+    "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+    "branch": {"const": "feat/dev-storage-p5-automated-maintenance"},
+    "candidate_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "candidate_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "artifact_digests": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}},
+    "trusted_bundle_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "policy_revision": {"type": "string"},
+    "authority_epoch": {"type": "string"},
+    "delegation_revision": {"type": "string"},
+    "environment": {"const": "development-only"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "revoked": {"const": false},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "approver_key_id": {"type": "string"},
+    "delegation_scope_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "artifact_manifest_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "signature": {"type": "string", "minLength": 1}
+  }
+}

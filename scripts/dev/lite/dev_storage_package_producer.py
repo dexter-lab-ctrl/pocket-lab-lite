@@ -38,14 +38,18 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
     if repo != p.ROOT:
         raise p.PolicyError("P4_REPOSITORY_REQUIRED")
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
     reject_tracked(repo / NAMESPACE)
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
         raise p.PolicyError("P4_PACKAGE_CLEAN_SOURCE_REQUIRED")
+    run = uuid.uuid4().hex
+    paths = [repo / NAMESPACE, *tool_paths(temporary=True)]
+    reservation = require_if_selected(repo, "source-package", paths, scope=run)
+    recheck(repo, "source-package", reservation, paths, scope=run)
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE, create=True) as namespace:
         require_private(namespace)
         with lock(namespace):
-            run = uuid.uuid4().hex
             os.mkdir(run, 0o700, dir_fd=namespace)
             os.fsync(namespace)
             with relative_dir(namespace, run, private=True) as fd:
@@ -113,6 +117,7 @@ def create(repo, *, intent):
                                 "promotion_supported": False, "reference_complete": False,
                                 "execution_authorization": False}
                     atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
+                    notify_many(repo, "developer-packages")
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
                     import dev_storage_dependency_authority as dependencies
@@ -125,6 +130,8 @@ def create(repo, *, intent):
                         source_artifact_class="tracked-source-package-input",
                         source_profile="p4-source-package-input/v1",
                         at=observed["completed_at"])
+                if outcome == "completed":
+                    complete(repo, "source-package", reservation, terminal, scope=run)
                 return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 

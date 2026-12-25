@@ -92,7 +92,10 @@ def load_json(path, limit=MAX_INPUT):
     if path.is_symlink() or not path.is_file():
         raise PolicyError("INPUT_NOT_REGULAR")
     with path.open("rb") as handle:
+        from dev_storage_observation import remember
+        remember(handle.fileno())
         raw = handle.read(limit + 1)
+        remember(handle.fileno())
     if not raw or len(raw) > limit:
         raise PolicyError("INPUT_SIZE_LIMIT")
     return decode(raw)
@@ -202,9 +205,18 @@ def validate_policy(policy, registry):
 
 
 def owner_for(path, namespaces):
-    matches = [(len(ns), owner) for ns, (_, owner) in namespaces.items()
-               if within(path, namespaces[ns][0])]
-    return max(matches)[1] if matches else None
+    # Select the longest case-folded namespace first. A noncanonical spelling
+    # of a nested namespace must not fall through to its canonical parent.
+    # This is lexical recognition only; it does not verify ownership.
+    if not safe_path(path):
+        return None
+    matches = [(len(ns), canonical, owner)
+               for ns, (canonical, owner) in namespaces.items()
+               if within(path.casefold(), ns)]
+    if not matches:
+        return None
+    _, canonical, owner = max(matches)
+    return owner if within(path, canonical) else None
 
 
 def artifact_id(row):
@@ -373,6 +385,13 @@ def decide(row, policy, producers, namespaces, refs, now, duplicate_path=False):
     }
 
 
+def accounting_bucket(row):
+    """Shared P2 allocation classification; measurement never changes it."""
+    return ("persistent_evidence" if row["artifact_type"] in EVIDENCE_TYPES else
+            "managed" if row["artifact_type"] in MANAGED_TYPES and row["protection"] not in {"unknown", "protected"}
+            and row["proposed_storage_tier"] == "local_working" else "protected")
+
+
 def accounting(decisions, now, freshness, complete):
     """Only disjoint, current exact allocation is included. Unknown is not zero."""
     buckets = {name: {"measured_bytes": 0, "measured_records": 0, "unmeasured_records": 0}
@@ -387,9 +406,7 @@ def accounting(decisions, now, freshness, complete):
             if within(a, b) or within(b, a) or (ai is not None and ai == bi):
                 conflicts.update((first["artifact_id"], second["artifact_id"]))
     for row in present:
-        bucket = ("persistent_evidence" if row["artifact_type"] in EVIDENCE_TYPES else
-                  "managed" if row["artifact_type"] in MANAGED_TYPES and row["protection"] not in {"unknown", "protected"}
-                  and row["proposed_storage_tier"] == "local_working" else "protected")
+        bucket = accounting_bucket(row)
         out, m = buckets[bucket], row["measurement"]
         if (row["existence"] == "present" and m["measurement_status"] == "current"
                 and m["measured_scope"] in {"exact", "subtree"} and m["allocated_bytes"] is not None

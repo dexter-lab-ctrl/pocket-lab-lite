@@ -5138,6 +5138,26 @@
     },
     {
       "confidence": "source-derived",
+      "description": "The qualification-only machine principal, session, or bounded authority could not be proven for a release-preparation request.",
+      "domain": "identity",
+      "event_mapping": [],
+      "http_status": 403,
+      "id": "reason:qualification_machine_authority_unproved",
+      "name": "qualification_machine_authority_unproved",
+      "projection_mapping": [],
+      "retryable": true,
+      "severity": "warning",
+      "source_refs": [
+        "contracts/generated/reason-codes.json",
+        "contracts/metadata/documentation-platform.json"
+      ],
+      "terminal": false,
+      "type": "reason-code",
+      "ui_mapping": [],
+      "user_interpretation": "Qualification machine authorization could not be proven; re-establish the bounded qualification session before retrying."
+    },
+    {
+      "confidence": "source-derived",
       "description": "The bounded queue cannot accept more work.",
       "domain": "projections",
       "event_mapping": [],
@@ -6687,6 +6707,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

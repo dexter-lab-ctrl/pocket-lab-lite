@@ -36,6 +36,7 @@ lite_system_health_request_authority
 lite_lifecycle_service_delegations
 lite_lifecycle_candidate_consent
 auth_session_assurance
+qli_authority_operations
 policy_runtime_state
 owner_operation_challenges
 lite_system_health_maintenance_resolutions
@@ -60,6 +61,7 @@ release_runtime_projection
 recovery_current_state
 recovery_codes
 recovery_backup_location_events
+qli_stage_attempts
 owner_operation_events
 owner_operation_client_pairing_events
 lite_system_health_repair_denials
@@ -99,6 +101,7 @@ webauthn_credentials
 security_database_restores
 recovery_code_batches
 policy_activation_operations
+qli_qualification_runs
 security_scan_runs
 policy_approvals
 device_system_profiles

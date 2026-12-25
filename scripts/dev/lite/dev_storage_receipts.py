@@ -11,6 +11,7 @@ import stat
 import uuid
 
 import dev_storage_policy as p
+import dev_storage_observation as observation
 from dev_storage_fs import (absolute_dir, component, identity, open_member, read_bounded,
                             relative_dir, rename_noreplace, require_private, same_mount, descriptor_lease)
 from dev_storage_planning import admit_plan, check_id
@@ -67,16 +68,20 @@ def record(fd, name, schema=None, *, limit=MAX_RECORD):
 @contextmanager
 def lock(fd, *, shared=False, timeout=LOCK_SECONDS, cancelled=None):
     """Existing receipt/producer lock domain; optionally coordinate readers."""
-    with descriptor_lease(fd, shared=shared, timeout=timeout, cancelled=cancelled):
+    with descriptor_lease(fd, shared=shared, timeout=observation.remaining(timeout), cancelled=cancelled):
         yield
 
 
 def exists(fd, name):
     component(name)
     try:
-        os.stat(name, dir_fd=fd, follow_symlinks=False)
+        info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+        if observation.active():
+            with open_member(fd, name, directory=stat.S_ISDIR(info.st_mode), metadata_only=True):
+                pass
         return True
     except FileNotFoundError:
+        observation.missing(fd)
         return False
 
 

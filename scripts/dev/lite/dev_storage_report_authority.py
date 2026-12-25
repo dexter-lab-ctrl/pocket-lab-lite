@@ -160,7 +160,10 @@ class ReportAuthority(SummaryAuthority):
         run_id(run)
         _repository(self.root, store)
         reject_tracked(self.root / self.base / run)
-        with relative_dir(store.root, self.base + "/" + run, private=True) as fd:
+        # Shared namespace parents are allowed; the exact producer run remains
+        # private and is checked explicitly at the authority boundary.
+        with relative_dir(store.root, self.base + "/" + run) as fd:
+            require_private(fd)
             owner = record(fd, "owner.json", "p4-report-owner")
             expected, _ = expected_owner(store.root, self.producer_id, run, fd)
             if owner != expected:
@@ -188,7 +191,8 @@ class ReportAuthority(SummaryAuthority):
         if quarantine:
             raise p.PolicyError("P4_REPORT_QUARANTINE_UNSUPPORTED")
         relative = self.base + "/" + owner["run_id"]
-        parent = stack.enter_context(relative_dir(store.root, relative, private=True))
+        parent = stack.enter_context(relative_dir(store.root, relative))
+        require_private(parent)
         if p.digest(identity(parent)) != owner["root_identity"]:
             raise p.PolicyError("P4_REPORT_ROOT_CHANGED")
         fd = stack.enter_context(open_member(parent, NAME, directory=True, private=True))

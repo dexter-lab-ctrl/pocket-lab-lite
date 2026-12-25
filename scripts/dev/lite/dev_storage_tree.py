@@ -13,6 +13,7 @@ import time
 import tarfile
 
 import dev_storage_policy as p
+import dev_storage_observation as observation
 import dev_storage_profiles as profiles
 from dev_storage_fs import (open_member, identity, same_mount, stat_key, parent_dir,
                             component, hash_fd, DIR_FLAGS)
@@ -106,12 +107,13 @@ def validate_members(members):
 
 def observe(fd, logical_name):
     """Content and identity inventory. Does not open unknown special files."""
-    deadline = time.monotonic() + profiles.limit("work_seconds", WORK_SECONDS)
+    deadline = time.monotonic() + observation.remaining(profiles.limit("work_seconds", WORK_SECONDS))
     members, identities = [], {}
     allocation, total = 0, 0
     def visit(current, name, depth):
         nonlocal allocation, total
         tick(deadline)
+        observation.remember(current)
         if len(members) >= profiles.limit("max_members", MAX_MEMBERS) or depth > profiles.limit("max_depth", MAX_DEPTH):
             raise p.PolicyError("P3_TREE_MEMBER_LIMIT")
         member_name(name)
@@ -148,6 +150,7 @@ def observe(fd, logical_name):
                     visit(opened, name + "/" + child, depth + 1)
         if stat_key(before) != stat_key(os.fstat(current)):
             raise p.PolicyError("P3_SOURCE_CHANGED")
+        observation.remember(current)
     visit(fd, logical_name, 0)
     validate_members(members)
     return {"members": members, "identities": identities, "allocated": allocation,

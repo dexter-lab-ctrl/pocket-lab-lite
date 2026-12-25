@@ -1529,6 +1529,51 @@ Bounded projection scheduler state
 | Indexes | idx_projection_refresh_ready, sqlite_autoindex_projection_refresh_state_1 |
 | Confidence | source-derived |
 
+## `qli_authority_operations`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Field | Value |
+| --- | --- |
+| Domain | control_plane |
+| Owner | not a prepared projection |
+| Writer | source-defined control-plane service |
+| Readers | — |
+| Retention | domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance |
+| Classification | internal operational metadata |
+| Indexes | qli_authority_operations_run, sqlite_autoindex_qli_authority_operations_1 |
+| Confidence | inferred |
+
+## `qli_qualification_runs`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Field | Value |
+| --- | --- |
+| Domain | control_plane |
+| Owner | not a prepared projection |
+| Writer | source-defined control-plane service |
+| Readers | — |
+| Retention | domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance |
+| Classification | restricted operational metadata |
+| Indexes | qli_qualification_runs_active, qli_qualification_runs_candidate_policy, sqlite_autoindex_qli_qualification_runs_1 |
+| Confidence | inferred |
+
+## `qli_stage_attempts`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Field | Value |
+| --- | --- |
+| Domain | control_plane |
+| Owner | not a prepared projection |
+| Writer | source-defined control-plane service |
+| Readers | — |
+| Retention | domain-owned bounded retention or explicit lifecycle policy; verify the owning service before destructive maintenance |
+| Classification | restricted operational metadata |
+| Indexes | qli_stage_attempts_single_active, sqlite_autoindex_qli_stage_attempts_1 |
+| Confidence | inferred |
+
 ## `recovery_backup_location_events`
 
 Source-derived recovery persistence object; detailed ownership is conservatively inferred from its migration-defined name.

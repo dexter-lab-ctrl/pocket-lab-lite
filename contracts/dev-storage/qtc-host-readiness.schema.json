@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC host readiness observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "observed_at", "status", "reason_codes", "trusted_installation", "standing_policy", "services", "candidate_eligibility", "containment", "resource_scope", "reconciliation", "execution_authorization", "production_access", "qualification_execution", "sanitized"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-host-readiness/v1"},
+    "observed_at": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["INITIAL_TRUST_REQUIRED", "ENROLLMENT_PREPARED", "OWNER_AUTHORIZATION_REQUIRED", "ENROLLED", "RECONCILED", "INFRASTRUCTURE_READY", "TRUSTED_INSTALLATION_REQUIRED", "HOST_PREPARATION_BLOCKED", "CANDIDATE_NOT_ELIGIBLE", "CONTAINMENT_UNPROVED", "READY_FOR_QUALIFICATION"]},
+    "reason_codes": {"type": "array", "items": {"type": "string"}},
+    "trusted_installation": {"type": "object"},
+    "standing_policy": {"type": "object"},
+    "services": {"type": "object"},
+    "candidate_eligibility": {"type": "object"},
+    "containment": {"type": "object"},
+    "resource_scope": {"type": "object"},
+    "reconciliation": {"type": "object"},
+    "execution_authorization": {"const": false},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}

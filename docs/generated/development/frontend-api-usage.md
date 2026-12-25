@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: 1dd23164309416f7baf8b830cf5f5f078b3acd1c634d6cfa2cb07e156853f7f7
+source_fingerprint: 2b4d7f93e7df1c6a582738c6ed1e68f63d3366a346ea69d49e38d767c866a386
 schema_revision: 1
 validation_status: generated
 ---
@@ -441,6 +441,7 @@ validation_status: generated
 - `/api/lite/identity/passkeys/login/options`
 - `/api/lite/identity/passkeys/login/verify`
 - `/api/lite/identity/rotate`
+- `/api/lite/lifecycle/release/qualification/preparation`
 - `/api/lite/owner-operations/client-pairings`
 - `/api/lite/owner-operations/client-pairings/cancel-challenge`
 - `/api/lite/owner-operations/client-pairings/challenge`

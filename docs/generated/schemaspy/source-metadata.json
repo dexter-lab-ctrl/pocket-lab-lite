@@ -2,7 +2,7 @@
   "database": "temporary data-free SQLite generated from repository migrations",
   "generated_at": "uncommitted",
   "generator": "scripts/docs/sqlite/generate_schemaspy.py",
-  "migration_count": 69,
+  "migration_count": 70,
   "migration_fingerprints": {
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0001_security_store.sql": "515a92f95d514ca001502d916eef117704933efbdf2e252a442c409dce06fc3f",
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0002_security_delivery_lifecycle.sql": "4bd90ce24827810900642f810df31e8024a2e22c9b414554869c59ba6964f004",
@@ -72,7 +72,8 @@
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0066_lifecycle_release_execution.sql": "79acbfba9a8a6c24d8051c69f84304536d71393fd4e00757bc259f76baf75701",
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0067_runtime_identity_projection.sql": "029ce6b0e212749c1febb2165441407782b66eb2f3782094a34b8ccb42833a43",
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0068_lifecycle_capability_activation.sql": "699175d83120ae29ebca2d53d81bf650110b0129b8a139b34c57ee03cae8588e",
-    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql": "3f9927269b4642440387558f1b8bfe432c1b075eadb973fa3e7231cc71b2f7fc"
+    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql": "3f9927269b4642440387558f1b8bfe432c1b075eadb973fa3e7231cc71b2f7fc",
+    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql": "5f81d0d26de2ba3cbb63c94568082cccc1d5f69bd470e4e3f4b7c333b1101e87"
   },
   "migrations": [
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0001_security_store.sql",
@@ -143,7 +144,8 @@
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0066_lifecycle_release_execution.sql",
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0067_runtime_identity_projection.sql",
     "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0068_lifecycle_capability_activation.sql",
-    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql"
+    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0069_lifecycle_release_execution_committed.sql",
+    "pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql"
   ],
   "row_count_enforced": 0,
   "schema_revision": 1,

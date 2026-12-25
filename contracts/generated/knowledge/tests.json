@@ -1243,6 +1243,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/backend/test_lite_r01_machine_authority.py",
+      "name": "tests/backend/test_lite_r01_machine_authority.py",
+      "source_refs": [
+        "tests/backend/test_lite_r01_machine_authority.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/backend/test_lite_recovery.py",
       "name": "tests/backend/test_lite_recovery.py",
       "source_refs": [
@@ -2123,6 +2133,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/dev_storage_r01_benchmark.py",
+      "name": "tests/dev/dev_storage_r01_benchmark.py",
+      "source_refs": [
+        "tests/dev/dev_storage_r01_benchmark.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/p3_storage_fixture.py",
       "name": "tests/dev/p3_storage_fixture.py",
       "source_refs": [
@@ -2157,6 +2177,16 @@
       "name": "tests/dev/test_dev_storage_adapters.py",
       "source_refs": [
         "tests/dev/test_dev_storage_adapters.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
+      "name": "tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_fresh_qualification_bootstrap.py"
       ],
       "type": "test"
     },
@@ -2583,10 +2613,310 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_accounting.py",
+      "name": "tests/dev/test_dev_storage_p5_accounting.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_accounting.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_admission.py",
+      "name": "tests/dev/test_dev_storage_p5_admission.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_admission.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_orchestration.py",
+      "name": "tests/dev/test_dev_storage_p5_orchestration.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_orchestration.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_policy.py",
+      "name": "tests/dev/test_dev_storage_p5_policy.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_qualification.py",
+      "name": "tests/dev/test_dev_storage_p5_qualification.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_qualification.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_scheduler.py",
+      "name": "tests/dev/test_dev_storage_p5_scheduler.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_scheduler.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_sqlite.py",
+      "name": "tests/dev/test_dev_storage_p5_sqlite.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_sqlite.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_policy.py",
       "name": "tests/dev/test_dev_storage_policy.py",
       "source_refs": [
         "tests/dev/test_dev_storage_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_authority.py",
+      "name": "tests/dev/test_dev_storage_qli_authority.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_authority.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_c3_transition.py",
+      "name": "tests/dev/test_dev_storage_qli_c3_transition.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_c3_transition.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_external.py",
+      "name": "tests/dev/test_dev_storage_qli_external.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_external.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_orchestration.py",
+      "name": "tests/dev/test_dev_storage_qli_orchestration.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_orchestration.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_p4_receipts.py",
+      "name": "tests/dev/test_dev_storage_qli_p4_receipts.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_p4_receipts.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_producers.py",
+      "name": "tests/dev/test_dev_storage_qli_producers.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qli_runtime_readback.py",
+      "name": "tests/dev/test_dev_storage_qli_runtime_readback.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qli_runtime_readback.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_containment.py",
+      "name": "tests/dev/test_dev_storage_qtc_containment.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_containment.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_enrollment.py",
+      "name": "tests/dev/test_dev_storage_qtc_enrollment.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_enrollment.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_os_prerequisites.py",
+      "name": "tests/dev/test_dev_storage_qtc_os_prerequisites.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_os_prerequisites.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_ote.py",
+      "name": "tests/dev/test_dev_storage_qtc_ote.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_ote.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_owner_package.py",
+      "name": "tests/dev/test_dev_storage_qtc_owner_package.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_owner_package.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_readiness.py",
+      "name": "tests/dev/test_dev_storage_qtc_readiness.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_qtc_source.py",
+      "name": "tests/dev/test_dev_storage_qtc_source.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_qtc_source.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_benchmark_contract.py",
+      "name": "tests/dev/test_dev_storage_r01_benchmark_contract.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_benchmark_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_live_driver.py",
+      "name": "tests/dev/test_dev_storage_r01_live_driver.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_live_driver.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_live_policy.py",
+      "name": "tests/dev/test_dev_storage_r01_live_policy.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_live_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_live_source.py",
+      "name": "tests/dev/test_dev_storage_r01_live_source.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_live_source.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_managed_http.py",
+      "name": "tests/dev/test_dev_storage_r01_managed_http.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_managed_http.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_package_c.py",
+      "name": "tests/dev/test_dev_storage_r01_package_c.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_package_c.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_package_d.py",
+      "name": "tests/dev/test_dev_storage_r01_package_d.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_package_d.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_package_e.py",
+      "name": "tests/dev/test_dev_storage_r01_package_e.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_package_e.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_r01_package_qr.py",
+      "name": "tests/dev/test_dev_storage_r01_package_qr.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_r01_package_qr.py"
       ],
       "type": "test"
     },
@@ -2627,6 +2957,46 @@
       "name": "tests/dev/test_pytest_temp_policy.py",
       "source_refs": [
         "tests/dev/test_pytest_temp_policy.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_r01_authority_matrix.py",
+      "name": "tests/dev/test_r01_authority_matrix.py",
+      "source_refs": [
+        "tests/dev/test_r01_authority_matrix.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_r01_machine_controller.py",
+      "name": "tests/dev/test_r01_machine_controller.py",
+      "source_refs": [
+        "tests/dev/test_r01_machine_controller.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_r01_source_census.py",
+      "name": "tests/dev/test_r01_source_census.py",
+      "source_refs": [
+        "tests/dev/test_r01_source_census.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_r01_source_reconciliation.py",
+      "name": "tests/dev/test_r01_source_reconciliation.py",
+      "source_refs": [
+        "tests/dev/test_r01_source_reconciliation.py"
       ],
       "type": "test"
     },
@@ -4067,6 +4437,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

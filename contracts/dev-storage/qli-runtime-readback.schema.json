@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I protected runtime readback",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "status", "request_nonce", "operation_id", "purpose",
+    "binding_digest", "observation", "issued_at", "expires_at",
+    "signature", "public_key", "sanitized"
+  ],
+  "properties": {
+    "schema": {"const": "pocketlab-lite.ql-i-runtime-readback/v1"},
+    "status": {"const": "observed"},
+    "request_nonce": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "purpose": {"enum": ["promotion", "recovery"]},
+    "binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version", "operation_id", "purpose", "qualification_run_id",
+        "grant_id", "candidate_sha", "current_production_sha", "artifact_sha256",
+        "checkpoint_sha256", "preflight_sha256", "journal_digest", "journal_state",
+        "authoritative_backend", "authoritative_backend_digest", "recovery_chronology",
+        "newer_write_state", "convergence_state", "state_digest", "observed_at", "sanitized"
+      ],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.ql-i-runtime-readback/v1"},
+        "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "purpose": {"enum": ["promotion", "recovery"]},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "grant_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "candidate_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "current_production_sha": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "artifact_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "checkpoint_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "preflight_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "journal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "journal_state": {"enum": ["not_started", "present"]},
+        "journal_phase": {"type": ["string", "null"], "maxLength": 120},
+        "journal_status": {"type": ["string", "null"], "maxLength": 120},
+        "authoritative_backend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema_version", "database", "qli_run", "grant", "opa_decision",
+                        "machine_principal", "machine_session", "stage_attempts", "revocation"],
+          "properties": {
+            "schema_version": {"const": "pocketlab-lite.ql-i-authoritative-runtime-state/v1"},
+            "database": {
+              "type": "object", "additionalProperties": false,
+              "required": ["relative_path", "read_only", "query_only"],
+              "properties": {
+                "relative_path": {"const": "state/pocketlab-lite.sqlite3"},
+                "read_only": {"const": true}, "query_only": {"const": true}
+              }
+            },
+            "qli_run": {"type": "object", "additionalProperties": true},
+            "grant": {"type": "object", "additionalProperties": true},
+            "opa_decision": {"type": "object", "additionalProperties": true},
+            "machine_principal": {"type": "object", "additionalProperties": true},
+            "machine_session": {"type": "object", "additionalProperties": true},
+            "stage_attempts": {
+              "type": "array", "items": {
+                "type": "object", "additionalProperties": false,
+                "required": ["stage_identity", "attempt_identity", "operation_identity", "state",
+                              "binding_digest", "observation_digest", "evidence_digest",
+                              "recovery_reference", "started_at", "terminal_at", "updated_at"],
+                "properties": {
+                  "stage_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+                  "attempt_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+                  "operation_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+                  "state": {"enum": ["never_started", "started", "observed", "uncertain", "reconciled"]},
+                  "binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                  "observation_digest": {"type": ["string", "null"]},
+                  "evidence_digest": {"type": ["string", "null"]},
+                  "recovery_reference": {"type": ["string", "null"]},
+                  "started_at": {"type": ["string", "null"]},
+                  "terminal_at": {"type": ["string", "null"]},
+                  "updated_at": {"type": "string"}
+                }
+              }
+            },
+            "revocation": {
+              "type": "object", "additionalProperties": false,
+              "required": ["grant", "run", "principal", "session"],
+              "properties": {
+                "grant": {"type": ["string", "null"]},
+                "run": {"enum": ["active", "revoked"]},
+                "principal": {"type": ["string", "null"]},
+                "session": {"type": ["string", "null"]}
+              }
+            }
+          }
+        },
+        "authoritative_backend_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "recovery_chronology": {"type": "array"},
+        "newer_write_state": {"enum": ["not_applicable_before_recovery",
+          "blocked_newer_writes_observed", "terminal_journal_requires_no_restore",
+          "must_be_excluded_before_checkpoint_restore"]},
+        "convergence_state": {"enum": ["not_started", "not_established",
+          "observed_from_native_journal_and_backend_pointer"]},
+        "state_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observed_at": {"type": "string", "format": "date-time"},
+        "sanitized": {"const": true}
+      }
+    },
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "signature": {"type": "string", "minLength": 80, "maxLength": 128},
+    "public_key": {"type": "string", "minLength": 40, "maxLength": 64},
+    "sanitized": {"const": true}
+  }
+}

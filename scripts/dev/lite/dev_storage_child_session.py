@@ -175,7 +175,7 @@ def run_child(owned, result, argv, *, cwd, env, on_start=None):
         return code
 
 
-def verified_terminal(fd, run, expected_digest):
+def verified_drain(fd, run, expected_digest):
     start = record(fd, START, "p4-child-session")
     end = record(fd, END, "p4-child-session")
     if (start["schema_version"] != VERSION or end["schema_version"] != VERSION
@@ -183,7 +183,14 @@ def verified_terminal(fd, run, expected_digest):
             or start["run_id"] != run or end["run_id"] != run
             or end["start_digest"] != p.digest(start) or p.digest(end) != expected_digest
             or p.instant(end["at"]) < p.instant(start["at"])
-            or end["state"] != "contained_quiescent" or end["remaining"] != 0 or end["exit_code"] != 0):
+            or end["state"] != "contained_quiescent" or end["remaining"] != 0 or type(end["exit_code"]) is not int):
+        raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
+    return end
+
+
+def verified_terminal(fd, run, expected_digest):
+    end = verified_drain(fd, run, expected_digest)
+    if end["exit_code"] != 0:
         raise p.PolicyError("P4_CHILD_SESSION_NOT_QUIESCENT")
     return end
 

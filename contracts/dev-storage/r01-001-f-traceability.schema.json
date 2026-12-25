@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R01-001-F canonical source traceability",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "package", "status", "execution", "qualification_boundary",
+    "historical_validation_as_current", "package_dispositions", "requirements",
+    "findings", "census_findings", "current_source", "package_q",
+    "orphaned_requirements", "orphaned_findings", "orphaned_source_changes", "orphaned_regressions"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.r01-001-f-traceability/v1"},
+    "package": {"const": "R01-001-F"},
+    "status": {"const": "source_reconciled"},
+    "execution": {"const": "not_executed"},
+    "qualification_boundary": {"const": "IMPLEMENTED IN SOURCE — NOT EXECUTED — PACKAGE Q QUALIFICATION PENDING"},
+    "historical_validation_as_current": {"const": false},
+    "package_dispositions": {"type": "object", "minProperties": 6},
+    "requirements": {"type": "array", "minItems": 30, "maxItems": 30},
+    "findings": {"type": "array", "minItems": 5, "maxItems": 5},
+    "census_findings": {"type": "array", "minItems": 5, "maxItems": 5},
+    "current_source": {"type": "object"},
+    "package_q": {"type": "object"},
+    "orphaned_requirements": {"type": "array", "maxItems": 0},
+    "orphaned_findings": {"type": "array", "maxItems": 0},
+    "orphaned_source_changes": {"type": "array", "maxItems": 0},
+    "orphaned_regressions": {"type": "array", "maxItems": 0}
+  }
+}

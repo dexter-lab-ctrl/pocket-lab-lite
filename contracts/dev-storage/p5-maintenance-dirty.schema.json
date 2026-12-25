@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded advisory producer change hints",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "workspace",
+    "hints"
+  ],
+  "properties": {
+    "workspace": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "hints": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{1,50}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "first_at",
+          "last_at"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "first_at": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          },
+          "last_at": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "schema_version": {
+      "const": "pocketlab-lite.dev-storage-maintenance/v1"
+    }
+  }
+}

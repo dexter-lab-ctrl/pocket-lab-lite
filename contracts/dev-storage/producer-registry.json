@@ -9,6 +9,10 @@
       "source_contract": [
         "scripts/dev/lite/docs_scratch_lifecycle.py",
         "scripts/dev/lite/run-docs-tests.py",
+        "scripts/dev/lite/dev_storage_child_session.py",
+        "scripts/dev/lite/dev-scratch.sh",
+        "playwright.docs.config.ts",
+        "scripts/dev/lite/dev_storage_admission.py",
         "scripts/dev/lite/docs_mkdocs_server.py",
         "scripts/dev/lite/dev_storage_summary_authority.py",
         "scripts/dev/lite/dev_storage_activation.py",
@@ -181,7 +185,7 @@
         "coordinated run terminal"
       ],
       "lifecycle_authority": "producer-owned evidence only",
-      "state_normalization": "cleanup.root_removed and retained-root semantics; root identity not persisted",
+      "state_normalization": "cleanup.root_removed and retained-root semantics; managed owner root identity is persisted and rechecked",
       "consumer_reference_sources": [
         "explicit owner and consumer records",
         "fixed component summary manager namespace lock and holds"
@@ -576,9 +580,7 @@
       "producer_id": "historical-archive",
       "display_name": "Historical and externally migrated archives",
       "owner": "Pocket Lab Lite repository maintainers",
-      "source_contract": [
-        "scripts/dev/release-dry-run.sh"
-      ],
+      "source_contract": [],
       "namespaces": [
         "historical/archive"
       ],
@@ -714,6 +716,56 @@
         "protected_local"
       ],
       "limitations": "Synthetic isolated fixture only; never registers/imports existing developer or historical artifacts."
+    },
+    {
+      "owner": "Pocket Lab Lite repository maintainers",
+      "source_contract": [
+        "scripts/dev/lite/dev_storage_maintenance.py",
+        "scripts/dev/lite/dev_storage_schedule.py",
+        "scripts/dev/lite/dev_storage_admission.py",
+        "scripts/dev/lite/dev_storage_pressure.py",
+        "scripts/dev/lite/dev_storage_reservation.py"
+      ],
+      "schema_versions": [
+        "1"
+      ],
+      "manifest_types": [
+        "P5 workspace-bound local configuration",
+        "P5 bounded observation cursor"
+      ],
+      "receipt_types": [
+        "P5 non-authoritative latest review summary",
+        "P5 serialized producer reservation and terminal digest"
+      ],
+      "consumer_reference_sources": [],
+      "promotion_reference_sources": [],
+      "lease_process_sources": [
+        "P5 private directory lease"
+      ],
+      "checkpoint_recovery_sources": [
+        "P5 unresolved reservation slot"
+      ],
+      "dependencies": [],
+      "containment": "canonical relative namespace; no symlink or mount traversal",
+      "policy_version": "pocketlab-lite.dev-storage-policy/v1",
+      "producer_id": "developer-storage-maintenance",
+      "display_name": "P5 maintenance convenience state",
+      "namespaces": [
+        ".pocketlab-dev/storage-p5"
+      ],
+      "artifact_types": [
+        "lifecycle_metadata",
+        "recovery_state"
+      ],
+      "sensitivity": "restricted",
+      "capability": "partial",
+      "lifecycle_authority": "No lifecycle execution authority; preserve unresolved publication",
+      "state_normalization": "Bounded non-authoritative observation and hints",
+      "regeneration_cost": "irreplaceable",
+      "storage_tiers": [
+        "protected_local"
+      ],
+      "limitations": "No inventory adoption, automatic retirement or qualification grant."
     },
     {
       "producer_id": "unknown",

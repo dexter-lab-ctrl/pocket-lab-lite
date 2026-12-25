@@ -74,12 +74,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--config", default="playwright.docs.config.ts")
     args, passthrough = parser.parse_known_args(argv)
 
-    namespace = _playwright_namespace()
     # Pass the configured path through the lifecycle helper without resolving
     # it first; a symlinked override must fail closed rather than silently
     # becoming an external scratch root.
     configured_root = lifecycle.configured_scratch_root(REPO_ROOT)
-    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True)
+    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
+    import uuid
+    run_id = uuid.uuid4().hex
+    storage_paths = [configured_root, REPO_ROOT / ".pocketlab-dev/validation/docs-scratch", *tool_paths(npm=True)]
+    reservation = require_if_selected(REPO_ROOT, "docs", storage_paths, scope=run_id)
+    namespace = _playwright_namespace()
+    manifest = lifecycle.create_run(REPO_ROOT, scratch_root=configured_root, require_child_containment=True, reserved_run_id=run_id)
     manifest_path = Path(manifest["manifest_path"])
     run_root = Path(manifest["owned_scratch_path"])
     persistent_evidence = Path(manifest["persistent_evidence_path"])
@@ -146,6 +151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "--grep",
                 "documentation portal navigation, theme, search, and accessibility",
             ])
+        recheck(REPO_ROOT, "docs", reservation, storage_paths, scope=run_id)
         raw_status = children.run_child(persistent_evidence, result, command,
                                         cwd=REPO_ROOT, env=environment, on_start=on_start)
     except BaseException:
@@ -153,6 +159,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # containment leaves both scratch and persistent evidence protected.
         try:
             receipt = lifecycle.finalize_run(manifest_path, outcome="startup-failure", exit_code=2)
+            notify_many(REPO_ROOT, "docs")
             print("DOCS_TEST_CLEANUP " + json.dumps({
                 "run_id": receipt.get("run_id"),
                 "test_status": receipt.get("test_outcome", {}).get("status"),
@@ -172,8 +179,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     status = 128 + interrupted_signal if interrupted_signal is not None else (raw_status if raw_status >= 0 else 128 + -raw_status)
     outcome = "interrupted" if interrupted_signal is not None else ("success" if status == 0 else "failed")
     shutdown = {"signalled": [], "remaining": [], "unresolved": []}
+    shutdown_verified = False
     try:
         shutdown = lifecycle.stop_owned_processes(manifest_path)
+        shutdown_verified = not shutdown.get("remaining") and not shutdown.get("unresolved")
     except (lifecycle.LifecycleSafetyError, OSError) as exc:
         print(f"WARNING owned documentation process shutdown was not established: {exc}", file=sys.stderr)
     try:
@@ -203,6 +212,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 publish_report_tree(REPO_ROOT, lifecycle.PRODUCER, receipt["run_id"])
             except (OSError, ValueError, KeyError, TypeError):
                 print("WARNING P4 sanitized report tree not published; original evidence preserved", file=sys.stderr)
+        drained = False
+        if shutdown_verified and result.get("child_terminal_digest"):
+            try:
+                from dev_storage_fs import absolute_dir
+                with absolute_dir(persistent_evidence) as evidence_fd:
+                    terminal = children.verified_drain(evidence_fd, run_id, result["child_terminal_digest"])
+                    drained = terminal["exit_code"] == raw_status
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        if drained:
+            complete(REPO_ROOT, "docs", reservation, receipt, scope=run_id)
         print(
             "DOCS_TEST_CLEANUP "
             + json.dumps(
@@ -225,6 +245,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # Cleanup is a distinct outcome.  Never replace the original
         # Playwright exit status with a cleanup result.
         print(f"WARNING documentation scratch retained: {exc}", file=sys.stderr)
+    notify_many(REPO_ROOT, "docs", "docs-summaries", "docs-report-trees")
     return status
 
 

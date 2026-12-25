@@ -16,6 +16,7 @@ import sys
 
 from jsonschema import Draft202012Validator
 import dev_storage_policy as p
+import dev_storage_observation as observation
 from dev_storage_authority import workspace_identity
 from dev_storage_fs import absolute_dir
 
@@ -28,10 +29,13 @@ CATALOG = "p4-qualification-scenarios.json"
 def git(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1")
-    result = subprocess.run(["git", "-c", "safe.directory=" + str(root),
-                             "-C", str(root), *args], env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            timeout=10, check=False)
+    try:
+        result = subprocess.run(["git", "-c", "safe.directory=" + str(root),
+                                 "-C", str(root), *args], env=env,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                timeout=observation.remaining(10), check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise p.PolicyError("P4_PREFLIGHT_GIT_UNAVAILABLE") from exc
     if result.returncode or len(result.stdout) > 4096:
         raise p.PolicyError("P4_PREFLIGHT_GIT_UNAVAILABLE")
     return result.stdout.decode().strip()

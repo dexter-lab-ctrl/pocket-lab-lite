@@ -8,6 +8,7 @@ new authority until exact local-state reconciliation.
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 from pathlib import Path
 import re
@@ -26,9 +27,10 @@ DB = "anchor.sqlite3"
 
 
 class Ledger:
-    def __init__(self, connection, workspace):
+    def __init__(self, connection, workspace, transition_review_context=None):
         self.db = connection
         self.workspace = workspace
+        self.transition_review_context = transition_review_context
 
     @classmethod
     def initialize(cls, connection, workspace):
@@ -41,6 +43,178 @@ class Ledger:
         connection.execute("INSERT INTO identity VALUES (?)", (workspace,))
         connection.commit()
         return cls(connection, workspace)
+
+    def configure_transition_review(self, context):
+        if not isinstance(context, dict):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_CONTEXT_INVALID")
+        self.transition_review_context = dict(context)
+
+    def _require_transition_review(self, candidate, review):
+        """Verify QL-I's signed operation review at the C3 service boundary."""
+        outer_keys = {
+            "schema_version", "operation_id", "qualification_run_id", "grant_identity",
+            "candidate_commit", "candidate_tree", "policy_digest", "policy_revision",
+            "authority_epoch", "delegation_revision", "transition", "scope",
+            "predecessor_digest", "checkpoint_digest", "review_binding_digest",
+            "reviewer_binding_digest", "receipt_digest", "request", "response",
+        }
+        context = self.transition_review_context
+        if (not isinstance(context, dict) or not isinstance(review, dict)
+                or set(review) != outer_keys
+                or review["schema_version"] != "pocketlab-lite.qli-c3-transition-review/v1"
+                or review["scope"] != "pocketlab-lite:ql-i"
+                or review["transition"] != candidate["transition"]
+                or review["predecessor_digest"] != candidate["previous"]
+                or review["checkpoint_digest"] != p.digest(candidate)
+                or review["policy_digest"] != context.get("policy_digest")
+                or review["policy_revision"] != context.get("policy_revision")
+                or review["authority_epoch"] != context.get("authority_epoch")
+                or review["delegation_revision"] != context.get("delegation_revision")
+                or review["candidate_commit"] != context.get("candidate_commit")
+                or review["candidate_tree"] != context.get("candidate_tree")
+                or not re.fullmatch(r"[a-f0-9]{32}", review["operation_id"])
+                or not re.fullmatch(r"[a-f0-9]{32}", review["qualification_run_id"])
+                or not re.fullmatch(r"[a-f0-9]{32}", review["grant_identity"])
+                or not re.fullmatch(r"[a-f0-9]{40}", review["candidate_commit"])
+                or not re.fullmatch(r"[a-f0-9]{40}", review["candidate_tree"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["policy_digest"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["predecessor_digest"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["checkpoint_digest"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["review_binding_digest"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["reviewer_binding_digest"])
+                or not re.fullmatch(r"[a-f0-9]{64}", review["receipt_digest"])):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_BINDING_INVALID")
+
+        request = review["request"]
+        request_keys = {"schema_version", "nonce", "operation_id", "purpose", "binding", "claims"}
+        binding_keys = {
+            "repository", "branch", "candidate_commit", "candidate_tree", "baseline_commit",
+            "workspace_identity", "runtime_identity", "qualification_run_id", "target_identity",
+            "principal_identity", "session_identity", "grant_identity", "capability", "purpose",
+            "artifact_identity", "artifact_digest", "policy_digest", "policy_revision",
+            "authority_epoch", "delegation_revision", "resource_scope", "trusted_key_pins",
+            "expires_at", "operation_id", "revocation_state",
+        }
+        claim_keys = {
+            "case_id", "receipt_digest", "artifact_digest", "source_commit", "source_tree",
+            "run_id", "grant_id", "target_identity", "reviewer_attestation", "audit_identity",
+        }
+        if (not isinstance(request, dict) or set(request) != request_keys
+                or request["schema_version"] != "pocketlab-lite.ql-i-independent-authority/v1"
+                or request["operation_id"] != review["operation_id"]
+                or request["purpose"] != "evidence"
+                or not re.fullmatch(r"[a-f0-9]{64}", request["nonce"])
+                or not isinstance(request["binding"], dict)
+                or set(request["binding"]) != binding_keys
+                or not isinstance(request["claims"], dict)
+                or set(request["claims"]) != claim_keys):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_REQUEST_INVALID")
+
+        binding = request["binding"]
+        for key in ("repository", "branch", "candidate_commit", "candidate_tree",
+                    "workspace_identity", "runtime_identity", "target_identity",
+                    "policy_digest", "policy_revision", "authority_epoch",
+                    "delegation_revision", "resource_scope", "trusted_key_pins",
+                    "baseline_commit"):
+            if key in context and binding[key] != context[key]:
+                raise p.PolicyError("P4_ANCHOR_REVIEW_SOURCE_BINDING_INVALID")
+        if (binding["candidate_commit"] != review["candidate_commit"]
+                or binding["candidate_tree"] != review["candidate_tree"]
+                or binding["qualification_run_id"] != review["qualification_run_id"]
+                or binding["grant_identity"] != review["grant_identity"]
+                or binding["operation_id"] != review["operation_id"]
+                or binding["policy_digest"] != review["policy_digest"]
+                or binding["capability"] != "external-anchor-review"
+                or binding["purpose"] != "qualification-evidence"
+                or binding["artifact_identity"] != "c3-checkpoint"
+                or binding["artifact_digest"] != review["predecessor_digest"]
+                or binding["revocation_state"] != "active"
+                or p.instant(binding["expires_at"]) <= p.instant(now_utc())):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_SOURCE_BINDING_INVALID")
+        claims = request["claims"]
+        expected_claim_receipt = p.digest({
+            "qualification_run_id": review["qualification_run_id"],
+            "grant_identity": review["grant_identity"],
+            "checkpoint_digest": review["predecessor_digest"],
+        })
+        if (claims["case_id"] != "C3-QLI"
+                or claims["receipt_digest"] != expected_claim_receipt
+                or claims["artifact_digest"] != review["predecessor_digest"]
+                or claims["source_commit"] != review["candidate_commit"]
+                or claims["source_tree"] != review["candidate_tree"]
+                or claims["run_id"] != review["qualification_run_id"]
+                or claims["grant_id"] != review["grant_identity"]
+                or claims["target_identity"] != binding["target_identity"]
+                or not isinstance(claims["reviewer_attestation"], dict)):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_CLAIMS_INVALID")
+        reviewer_binding = {"reviewer": "qli-independent-c3-review",
+                            "binding_digest": p.digest(binding),
+                            "operation_id": review["operation_id"]}
+        if (review["review_binding_digest"] != p.digest(binding)
+                or review["reviewer_binding_digest"] != p.digest(reviewer_binding)):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_BINDING_INVALID")
+
+        response = review["response"]
+        response_keys = {"status", "request_nonce", "operation_id", "purpose", "receipt",
+                         "signature", "public_key", "key_role", "policy_digest", "audit_digest"}
+        expected_key = context.get("reviewer_public_key")
+        if (not isinstance(expected_key, str) or not re.fullmatch(r"[a-f0-9]{64}", expected_key)
+                or not isinstance(response, dict) or set(response) != response_keys
+                or response["status"] != "signed"
+                or response["request_nonce"] != request["nonce"]
+                or response["operation_id"] != review["operation_id"]
+                or response["purpose"] != "evidence"
+                or response["policy_digest"] != review["policy_digest"]
+                or response["key_role"] != "evidence_public_key"):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_RESPONSE_INVALID")
+        try:
+            from cryptography.exceptions import InvalidSignature
+            public_key = base64.urlsafe_b64decode(
+                response["public_key"] + "=" * (-len(response["public_key"]) % 4))
+            signature = base64.urlsafe_b64decode(
+                response["signature"] + "=" * (-len(response["signature"]) % 4))
+            if public_key != bytes.fromhex(expected_key):
+                raise ValueError("wrong public key")
+            if response["audit_digest"] != p.digest({
+                    "operation_id": request["operation_id"], "purpose": request["purpose"],
+                    "binding": binding}):
+                raise ValueError("audit binding")
+            receipt = response["receipt"]
+            receipt_keys = {
+                "schema", "authority", "purpose", "single_use", "issued_at", "expires_at",
+                "qualification_authority", "qualification_run_id", "operation_id", "binding_digest",
+                "policy_digest", "policy_revision", "authority_epoch", "delegation_revision",
+                "key_role", *claim_keys,
+            }
+            if not isinstance(receipt, dict) or set(receipt) != receipt_keys:
+                raise ValueError("receipt fields")
+            if (receipt["schema"] != "pocketlab.backend-promotion-authorization/v1"
+                    or receipt["authority"] != "qualification-evidence"
+                    or receipt["purpose"] != "qualification-evidence"
+                    or receipt["single_use"] is not True
+                    or receipt["qualification_authority"] != "ql-i-independent-signer"
+                    or receipt["qualification_run_id"] != review["qualification_run_id"]
+                    or receipt["operation_id"] != review["operation_id"]
+                    or receipt["binding_digest"] != p.digest(binding)
+                    or receipt["policy_digest"] != review["policy_digest"]
+                    or receipt["policy_revision"] != review["policy_revision"]
+                    or receipt["authority_epoch"] != review["authority_epoch"]
+                    or receipt["delegation_revision"] != review["delegation_revision"]
+                    or receipt["key_role"] != "evidence_public_key"
+                    or receipt["expires_at"] != binding["expires_at"]
+                    or any(receipt[key] != value for key, value in claims.items())
+                    or p.instant(receipt["issued_at"]) > p.instant(now_utc())
+                    or p.instant(receipt["expires_at"]) <= p.instant(now_utc())):
+                raise ValueError("receipt binding")
+            Ed25519PublicKey = __import__(
+                "cryptography.hazmat.primitives.asymmetric.ed25519",
+                fromlist=["Ed25519PublicKey"],).Ed25519PublicKey
+            Ed25519PublicKey.from_public_bytes(public_key).verify(
+                signature, p.canonical(receipt))
+        except (InvalidSignature, ValueError, TypeError, KeyError, OverflowError) as exc:
+            raise p.PolicyError("P4_ANCHOR_REVIEW_SIGNATURE_INVALID") from exc
+        if review["receipt_digest"] != p.digest(response["receipt"]):
+            raise p.PolicyError("P4_ANCHOR_REVIEW_RECEIPT_CHANGED")
 
     def establish_reviewed_checkpoint(self, review, key, intent):
         """Offline administrator path only; deliberately not exposed by dispatch."""
@@ -283,12 +457,15 @@ class Ledger:
                 raise p.PolicyError("P4_ANCHOR_ACTIVATION_GENERATION_CONFLICT")
 
     def dispatch(self, request):
-        if (not isinstance(request, dict) or set(request) != {"workspace","nonce","action","expected","checkpoint"}
+        base_keys = {"workspace", "nonce", "action", "expected", "checkpoint"}
+        if (not isinstance(request, dict)
+                or set(request) not in (base_keys, base_keys | {"transition_review"})
                 or request["workspace"] != self.workspace
                 or not isinstance(request["nonce"], str)
                 or not re.fullmatch(r"[a-f0-9]{64}", request["nonce"])):
             raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
         action, expected, checkpoint = request["action"], request["expected"], request["checkpoint"]
+        transition_review = request.get("transition_review")
         self.db.execute("BEGIN IMMEDIATE")
         try:
             current, pending, generations = self.state()
@@ -300,7 +477,7 @@ class Ledger:
                 if first["schema_version"] == MIGRATION_VERSION:
                     origin = p.digest(migration_steps(self._migration_review(), first["at"])[-1])
             if action == "read":
-                if expected is not None or checkpoint is not None:
+                if expected is not None or checkpoint is not None or transition_review is not None:
                     raise p.PolicyError("P4_ANCHOR_REQUEST_INVALID")
             elif action == "prepare":
                 if (not isinstance(checkpoint, dict) or checkpoint.get("transition") == "migrated"
@@ -309,6 +486,12 @@ class Ledger:
                 if pending is not None or expected != (p.digest(current) if current else None):
                     raise p.PolicyError("P4_ANCHOR_PREDECESSOR_CONFLICT")
                 self.check_transition(current, checkpoint, generations)
+                if checkpoint.get("scope") == "pocketlab-lite:ql-i":
+                    if transition_review is None:
+                        raise p.PolicyError("P4_ANCHOR_REVIEW_REQUIRED")
+                    self._require_transition_review(checkpoint, transition_review)
+                elif transition_review is not None:
+                    raise p.PolicyError("P4_ANCHOR_REVIEW_SCOPE_INVALID")
                 self._rotation_approval(current, checkpoint)
                 self.db.execute("INSERT INTO pending VALUES (1, ?)", (p.canonical(checkpoint),))
                 pending = checkpoint
@@ -316,10 +499,22 @@ class Ledger:
                 if pending is None:
                     if current is None or checkpoint != current or expected != p.digest(current):
                         raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+                    if checkpoint.get("scope") == "pocketlab-lite:ql-i":
+                        if transition_review is None:
+                            raise p.PolicyError("P4_ANCHOR_REVIEW_REQUIRED")
+                        self._require_transition_review(checkpoint, transition_review)
+                    elif transition_review is not None:
+                        raise p.PolicyError("P4_ANCHOR_REVIEW_SCOPE_INVALID")
                     # The exact current commit may be retried after response loss.
                 else:
                     if checkpoint != pending or expected != p.digest(pending):
                         raise p.PolicyError("P4_ANCHOR_PREPARE_CONFLICT")
+                    if pending.get("scope") == "pocketlab-lite:ql-i":
+                        if transition_review is None:
+                            raise p.PolicyError("P4_ANCHOR_REVIEW_REQUIRED")
+                        self._require_transition_review(pending, transition_review)
+                    elif transition_review is not None:
+                        raise p.PolicyError("P4_ANCHOR_REVIEW_SCOPE_INVALID")
                     self._rotation_approval(current, pending)
                     self.db.execute("INSERT INTO checkpoints VALUES (?, ?, ?)",
                                     (pending["sequence"], p.digest(pending), p.canonical(pending)))
@@ -336,13 +531,18 @@ class Ledger:
                 "status": "ok", "reason": None}
 
 
+def _blocked_response(ledger, key, request, reason="P4_ANCHOR_REQUEST_BLOCKED"):
+    body = {"workspace": ledger.workspace, "nonce": request.get("nonce"),
+            "current": None, "pending": None, "migration_origin": None,
+            "status": "blocked", "reason": reason}
+    return {"body": body, "signature": key.sign(p.canonical(body)).hex()}
+
+
 def signed_response(ledger, key, request):
     try:
         body = ledger.dispatch(request)
     except (p.PolicyError, sqlite3.Error, TypeError, KeyError):
-        body = {"workspace": ledger.workspace, "nonce": request.get("nonce"),
-                "current": None, "pending": None, "migration_origin": None, "status": "blocked",
-                "reason": "P4_ANCHOR_REQUEST_BLOCKED"}
+        return _blocked_response(ledger, key, request)
     return {"body": body, "signature": key.sign(p.canonical(body)).hex()}
 
 
@@ -368,8 +568,45 @@ def open_database(state_dir, workspace, *, initialize=False):
         return ledger
 
 
-def serve(ledger, key, path, client_uid):
-    if client_uid == os.geteuid() or not path.is_absolute() or ".." in path.parts:
+def initialize_database_as_administrator(state_dir, workspace, service_uid):
+    """Create the empty C3 ledger once, then transfer custody to its service.
+
+    This narrow enrollment helper is not a general database initializer: it
+    accepts only the fixed administrator transaction, creates the exact
+    existing Ledger schema, and never imports a client-supplied checkpoint.
+    """
+    if os.geteuid() != 0 or type(service_uid) is not int or service_uid <= 0:
+        raise p.PolicyError("P4_ANCHOR_ADMINISTRATOR_INITIALIZATION_REQUIRED")
+    state_dir = Path(state_dir)
+    if state_dir.is_symlink() or not state_dir.is_dir():
+        raise p.PolicyError("P4_ANCHOR_STATE_DIRECTORY_INVALID")
+    info = state_dir.stat()
+    if info.st_uid != 0 or info.st_mode & 0o022:
+        raise p.PolicyError("P4_ANCHOR_STATE_DIRECTORY_CUSTODY_INVALID")
+    path = state_dir / DB
+    if path.exists() or path.is_symlink():
+        raise p.PolicyError("P4_ANCHOR_STATE_ALREADY_EXISTS")
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    os.close(descriptor)
+    connection = None
+    try:
+        connection = sqlite3.connect(str(path), timeout=3)
+        connection.execute("PRAGMA synchronous=FULL")
+        connection.execute("PRAGMA journal_mode=DELETE")
+        Ledger.initialize(connection, workspace)
+        connection.close()
+        os.chown(path, service_uid, -1)
+        os.chmod(path, 0o600)
+    except BaseException:
+        if connection is not None:
+            connection.close()
+        raise
+    return path
+
+
+def serve(ledger, key, path, client_uid, *, allow_administrator_read=False):
+    if (client_uid == os.geteuid() or not path.is_absolute() or ".." in path.parts
+            or type(allow_administrator_read) is not bool):
         raise p.PolicyError("P4_ANCHOR_ENDPOINT_NOT_INDEPENDENT")
     with absolute_dir(path.parent) as fd:
         info = os.fstat(fd)
@@ -389,12 +626,20 @@ def serve(ledger, key, path, client_uid):
                     try:
                         _, uid, _ = struct.unpack("3i", connection.getsockopt(
                             socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
-                        if uid != client_uid:
+                        administrative_read = (
+                            allow_administrator_read and uid == 0
+                        )
+                        if uid != client_uid and not administrative_read:
                             continue
                         request = receive(connection)
                         if not isinstance(request, dict):
                             continue
-                        send(connection, signed_response(ledger, key, request))
+                        if administrative_read and request.get("action") != "read":
+                            send(connection, _blocked_response(
+                                ledger, key, request,
+                                "P4_ANCHOR_ADMINISTRATIVE_READ_ONLY"))
+                        else:
+                            send(connection, signed_response(ledger, key, request))
                     except (OSError, ValueError, TypeError, KeyError):
                         continue
 

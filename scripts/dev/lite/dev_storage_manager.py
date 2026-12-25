@@ -133,6 +133,11 @@ def bind_plan_selection(plan, args):
 
 
 def main(argv=None):
+    import sys
+    selected = list(sys.argv[1:] if argv is None else argv)
+    if selected and selected[0] == "maintenance":
+        from dev_storage_maintenance import main as maintenance_main
+        return maintenance_main(selected[1:])
     cli = parser()
     args = cli.parse_args(argv)
     command = args.command

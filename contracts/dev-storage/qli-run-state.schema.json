@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QL-I durable run state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "binding", "created_at", "updated_at", "stages", "terminal", "cleanup", "terminal_history", "authority_binding", "resource_reservation", "execution_authorization", "production_access"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qli-run-state/v1"},
+    "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "binding": {"$ref": "#/$defs/binding"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "stages": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"$ref": "#/$defs/stage"}
+    },
+    "terminal": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "object", "additionalProperties": false, "required": ["status", "reason", "at", "execution_authorization", "production_access"], "properties": {
+          "status": {"enum": ["complete", "blocked", "failed", "recovery-required"]},
+          "reason": {"type": "string", "minLength": 1, "maxLength": 160},
+          "at": {"type": "string", "format": "date-time"},
+          "execution_authorization": {"const": false},
+          "production_access": {"const": false}
+        }}
+      ]
+    },
+    "cleanup": {"type": "object", "additionalProperties": true},
+    "terminal_history": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "authority_binding": {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": true}]},
+    "resource_reservation": {"type": "object", "additionalProperties": true, "required": ["state", "scope", "scope_digest", "observation"], "properties": {
+      "state": {"enum": ["policy_bound", "reserved", "executing", "observed", "released", "uncertain"]},
+      "scope": {"type": "object", "minProperties": 1},
+      "scope_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+      "observation": {"type": "string", "minLength": 1},
+      "observations": {"type": "object", "additionalProperties": {"type": "object"}}
+    }},
+    "execution_authorization": {"const": false},
+    "production_access": {"const": false},
+    "recovery_required": {"type": "boolean"},
+    "uncertain_stages": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "branch", "candidate_commit", "candidate_tree", "baseline_commit", "workspace_identity", "runtime_identity", "qualification_run_id", "target_identity", "principal_identity", "session_identity", "grant_identity", "capability", "purpose", "artifact_identity", "artifact_digest", "policy_digest", "policy_revision", "authority_epoch", "delegation_revision", "resource_scope", "trusted_key_pins", "expires_at", "operation_id", "revocation_state"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1, "maxLength": 240},
+        "branch": {"type": "string", "minLength": 1, "maxLength": 240},
+        "candidate_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "candidate_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "baseline_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "workspace_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "runtime_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "qualification_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "target_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "principal_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+        "session_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+        "grant_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+        "capability": {"type": "string", "minLength": 1, "maxLength": 160},
+        "purpose": {"type": "string", "minLength": 1, "maxLength": 160},
+        "artifact_identity": {"type": "string", "minLength": 1, "maxLength": 160},
+        "artifact_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "policy_revision": {"type": "string", "minLength": 1, "maxLength": 160},
+        "authority_epoch": {"type": "string", "minLength": 1, "maxLength": 160},
+        "delegation_revision": {"type": "string", "minLength": 1, "maxLength": 160},
+        "resource_scope": {"type": "object", "minProperties": 1},
+        "trusted_key_pins": {"type": "object", "minProperties": 1},
+        "expires_at": {"type": "string", "format": "date-time"},
+        "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "revocation_state": {"const": "active"}
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["state"],
+      "properties": {
+        "state": {"enum": ["never_started", "started", "observed"]},
+        "operation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "started_at": {"type": "string", "format": "date-time"},
+        "completed_at": {"type": "string", "format": "date-time"},
+        "binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observation": {"type": "object"}
+      }
+    }
+  }
+}

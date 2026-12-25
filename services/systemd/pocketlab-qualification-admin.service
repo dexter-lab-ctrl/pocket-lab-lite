@@ -1,0 +1,35 @@
+[Unit]
+Description=Pocket Lab Lite fixed QTC administrator reconciliation boundary
+After=local-fs.target
+ConditionPathExists=/opt/pocketlab-qualification/current/scripts/dev/lite/qualification_host_admin.py
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 -B /opt/pocketlab-qualification/current/scripts/dev/lite/qualification_host_admin.py serve
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+Environment=PYTHONPATH=
+Environment=PYTHONHOME=
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=full
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=net
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER CAP_SETUID CAP_SETGID CAP_NET_ADMIN CAP_SYS_ADMIN
+ReadWritePaths=/opt/pocketlab-qualification /etc/pocketlab-lite /etc/systemd/system /etc/passwd /etc/group /etc/shadow /etc/gshadow /var/lib/pocketlab-qualification /run/pocketlab-qualification /sys/fs/cgroup/pocketlab-qualification
+MemoryMax=256M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

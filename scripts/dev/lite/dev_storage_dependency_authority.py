@@ -8,12 +8,14 @@ unknown records, partial records and ambiguous endpoints fail closed.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 import re
 import secrets
 from pathlib import Path
 
 import dev_storage_policy as p
+import dev_storage_observation as observation
 import dev_storage_profiles as profiles
 from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
 from dev_storage_receipts import atomic_record, lock, record
@@ -134,7 +136,10 @@ def _check_endpoint(endpoint, *, target=None):
     if not isinstance(endpoint, dict):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ENDPOINT_INVALID")
     if endpoint["identity_kind"] == "artifact-root":
-        if endpoint["root_identity"] is None:
+        if (endpoint["root_identity"] is None
+                or endpoint["artifact_class"] not in profiles.classes_for(endpoint["producer_id"])
+                or endpoint["profile_id"] != profiles.profile_for_class(
+                    endpoint["producer_id"], endpoint["artifact_class"])):
             raise p.PolicyError("P4_REFERENCE_DEPENDENCY_ENDPOINT_INVALID")
         expected = p.digest([endpoint["producer_id"], endpoint["run_id"],
                              endpoint["artifact_class"], endpoint["profile_id"],
@@ -176,7 +181,9 @@ def endpoint_for_owner(owner):
                 profile, owner.get("workspace"), owner.get("root_identity"))
     if (not all(isinstance(value, str) and value for value in required)
             or not _hex(owner["workspace"]) or not _hex(owner["root_identity"])
-            or not _run(owner["run_id"])):
+            or not _run(owner["run_id"])
+            or artifact_class not in profiles.classes_for(owner["producer_id"])
+            or profile != profiles.profile_for_class(owner["producer_id"], artifact_class)):
         raise p.PolicyError("P4_REFERENCE_DEPENDENCY_OWNER_INVALID")
     return _endpoint(
         identity_kind="artifact-root", producer_id=owner["producer_id"],
@@ -383,6 +390,7 @@ def _relations(fd):
     rows = []
     with os.scandir(fd) as entries:
         for entry in entries:
+            observation.tick()
             if len(rows) >= MAX_RELATIONS:
                 raise p.PolicyError("P4_REFERENCE_DEPENDENCY_LIMIT")
             if entry.name == TRANSACTIONS and entry.is_dir(follow_symlinks=False):
@@ -413,6 +421,9 @@ def _transaction_records(fd):
         rows = []
         with os.scandir(transaction_fd) as entries:
             for entry in entries:
+                observation.tick()
+                if len(rows) >= MAX_RELATIONS:
+                    raise p.PolicyError("P4_REFERENCE_DEPENDENCY_LIMIT")
                 match = _TRANSACTION_FILE.fullmatch(entry.name)
                 if not match or not entry.is_file(follow_symlinks=False):
                     raise p.PolicyError("P4_REFERENCE_DEPENDENCY_TRANSACTION_UNCERTAIN")
@@ -984,12 +995,43 @@ def require_publication(root, owner):
     return rows[0]
 
 
-def target_status(root, owner):
+_ACCOUNTING_VIEW = ContextVar("p5_dependency_accounting_view", default=None)
+
+
+@contextmanager
+def accounting_scope(root, deadline):
+    """Invocation-local shared read only; never used for effect admission."""
+    token = _ACCOUNTING_VIEW.set({"root": Path(root), "deadline": deadline, "view": None})
+    try:
+        yield
+    finally:
+        _ACCOUNTING_VIEW.reset(token)
+
+
+def _accounting_registry(root):
+    context = _ACCOUNTING_VIEW.get()
+    if context is None or context["root"] != Path(root):
+        raise p.PolicyError("P5_ACCOUNTING_DEPENDENCY_SCOPE_INVALID")
+    if context["view"] is None:
+        with observation.capture(root, context["deadline"]) as trace:
+            with _registry(root, create=False, shared=True) as (_, fd):
+                rows = _relations(fd)
+                transaction_records = _transaction_records(fd)
+        context["view"] = (rows, transaction_records, trace)
+    rows, transaction_records, trace = context["view"]
+    observation.include(trace)
+    return rows, transaction_records
+
+
+def target_status(root, owner, *, accounting=False):
     """Return one coherent, fail-closed projection for an exact target."""
     target = endpoint_for_owner(owner)
-    with _registry(root, create=False, shared=True) as (_, fd):
-        rows = _relations(fd)
-        transaction_records = _transaction_records(fd)
+    if accounting and _ACCOUNTING_VIEW.get() is not None:
+        rows, transaction_records = _accounting_registry(root)
+    else:
+        with _registry(root, create=False, shared=True) as (_, fd):
+            rows = _relations(fd)
+            transaction_records = _transaction_records(fd)
     direct = [row for row in rows if row["target"] == target]
     reverse = [row for row in rows if row["source"] == target]
     projection = _reference_projection(rows, target, transaction_records)

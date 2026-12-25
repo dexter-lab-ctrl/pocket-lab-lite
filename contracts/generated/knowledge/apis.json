@@ -7388,6 +7388,29 @@
     },
     {
       "confidence": "contract-derived",
+      "description": "Admit Machine Release Preparation",
+      "domain": "lifecycle",
+      "id": "api:post:/api/lite/lifecycle/release/qualification/preparation",
+      "method": "POST",
+      "name": "POST /api/lite/lifecycle/release/qualification/preparation",
+      "operation_id": "admit_machine_release_preparation_api_lite_lifecycle_release_qualification_preparation_post",
+      "response_statuses": [
+        "200",
+        "409",
+        "422",
+        "503"
+      ],
+      "route": "/api/lite/lifecycle/release/qualification/preparation",
+      "source_refs": [
+        "contracts/generated/lite-openapi.json"
+      ],
+      "tags": [
+        "lite-trusted-lifecycle"
+      ],
+      "type": "api"
+    },
+    {
+      "confidence": "contract-derived",
       "description": "Request Client Pairing",
       "domain": "owner-operations",
       "id": "api:post:/api/lite/owner-operations/client-pairings",
@@ -9138,6 +9161,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

@@ -46,13 +46,40 @@ def _hex(value, size):
     return bytes.fromhex(value)
 
 
-def _initial_trust(store, root):
+def _trust_workspace(store, root, *, workspace=None):
+    """Resolve the explicitly recorded P4 workspace without guessing one.
+
+    Fresh installation keeps the P3 evidence domain in the repository, while
+    the enrolled C3 service may be bound to a protected qualification
+    workspace.  Once the trust record exists, that root-owned record is the
+    only acceptable source for the external workspace.  Before it exists, the
+    historical repository-local default is retained for compatibility.
+    """
+    if workspace is not None:
+        if (not isinstance(workspace, str)
+                or not re.fullmatch(r"[a-f0-9]{64}", workspace)):
+            raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
+        return workspace
     if not exists(store.domain, TRUST):
-        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+        return workspace_identity(root, store.root)
     body = store.unseal(record(store.domain, TRUST))
     if (set(body) != {"schema_version", "workspace", "key", "key_id"}
             or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
-            or body["workspace"] != workspace_identity(root, store.root)
+            or not isinstance(body["workspace"], str)
+            or not re.fullmatch(r"[a-f0-9]{64}", body["workspace"])
+            or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
+    return body["workspace"]
+
+
+def _initial_trust(store, root, *, workspace=None):
+    if not exists(store.domain, TRUST):
+        raise p.PolicyError("P4_QUALIFICATION_TRUST_REQUIRED")
+    body = store.unseal(record(store.domain, TRUST))
+    target_workspace = _trust_workspace(store, root, workspace=workspace)
+    if (set(body) != {"schema_version", "workspace", "key", "key_id"}
+            or body["schema_version"] != "pocketlab-lite.p4-qualification-trust/v1"
+            or body["workspace"] != target_workspace
             or body["key_id"] != hashlib.sha256(_hex(body["key"], 64)).hexdigest()):
         raise p.PolicyError("P4_QUALIFICATION_TRUST_INVALID")
     return body
@@ -71,8 +98,8 @@ def _verify_signature(key, signature, body, *, failure="P4_QUALIFICATION_SIGNATU
         raise p.PolicyError(failure) from exc
 
 
-def _trust_history(store, root):
-    initial = _initial_trust(store, root)
+def _trust_history(store, root, *, workspace=None):
+    initial = _initial_trust(store, root, workspace=workspace)
     if not exists(store.domain, TRUST_EVENTS):
         return initial, []
     events = []
@@ -107,8 +134,8 @@ def _trust_history(store, root):
     return initial, events
 
 
-def _trust(store, root, at=None):
-    initial, events = _trust_history(store, root)
+def _trust(store, root, at=None, *, workspace=None):
+    initial, events = _trust_history(store, root, workspace=workspace)
     for event in events:
         body = event["body"]
         if at is not None and p.instant(body["at"]) > p.instant(at):
@@ -201,28 +228,63 @@ def rotate_trust(store, root, event, intent, at):
 
 
 def trust_status(store, root):
-    checkpoint = _current_anchor(store, root, now_utc())
+    checkpoint = _current_anchor(store, root, now_utc(), read_only=True)
     initial, events = _trust_history(store, root)
     return {"key_id": _trust(store, root)["key_id"], "generation": len(events) + 1,
             "history_digest": p.digest(events[-1]) if events else p.digest(initial),
             "anchor_checkpoint": p.digest(checkpoint), "execution_authorization": False}
 
 
-def provision_trust(store, root, public_key, intent, *, at=None):
+def provision_trust(store, root, public_key, intent, *, at=None, client=None, workspace=None):
     store.require_clear()
     raw = _hex(public_key, 64)
     key_id = hashlib.sha256(raw).hexdigest()
     if intent != "trust-qualifier:" + key_id:
         raise p.PolicyError("P4_EXPLICIT_TRUST_REQUIRED")
-    if exists(store.domain, TRUST):
-        raise p.PolicyError("P4_QUALIFICATION_TRUST_ALREADY_RECORDED")
+    target_workspace = (workspace if workspace is not None
+                        else workspace_identity(root, store.root))
+    if (not isinstance(target_workspace, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", target_workspace)):
+        raise p.PolicyError("P4_QUALIFICATION_WORKSPACE_INVALID")
     body = {"schema_version": "pocketlab-lite.p4-qualification-trust/v1",
-            "workspace": workspace_identity(root, store.root),
+            "workspace": target_workspace,
             "key": public_key, "key_id": key_id}
-    client, candidate = _prepare_anchor(store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc())
+    client = client or anchor.client_for(root)
+    if exists(store.domain, TRUST):
+        # Exact replay is safe only when both the local trust record and the
+        # externally anchored first checkpoint are present and identical.
+        # A record without its committed checkpoint remains uncertain.
+        existing = _initial_trust(store, root, workspace=target_workspace)
+        if existing != body:
+            raise p.PolicyError("P4_QUALIFICATION_TRUST_CHANGED")
+        state = _anchor_state(store, root, workspace=target_workspace)
+        view = client.request(state["workspace"], "read")
+        current, pending = view["current"], view["pending"]
+        expected_state = {"workspace": state["workspace"],
+                          "trust": {"generation": 1, "head": p.digest(body)},
+                          "scopes": {}}
+        if (pending is not None or current is None
+                or current.get("sequence") != 1
+                or current.get("previous") is not None
+                or current.get("previous_record") is not None
+                or current.get("scope") != "trust"
+                or current.get("transition") != "bootstrap"
+                or current.get("activation_generation") != 0
+                or current.get("trust_generation") != 1
+                or current.get("revoked") is not False
+                or current.get("state") != expected_state
+                or current.get("state_digest") != p.digest(expected_state)
+                or state != expected_state):
+            raise p.PolicyError("P4_QUALIFICATION_TRUST_RECONCILIATION_REQUIRED")
+        return {"key_id": key_id, "checkpoint_digest": p.digest(current),
+                "execution_authorization": False, "replayed": True}
+    client, candidate = _prepare_anchor(
+        store, root, "trust", p.digest(body), None, "bootstrap", at or now_utc(),
+        client=client, workspace=target_workspace)
     atomic_record(store.domain, TRUST, store.seal(body))
-    _commit_anchor(store, client, _anchor_state(store, root), candidate)
-    return {"key_id": key_id, "execution_authorization": False}
+    _commit_anchor(store, client, _anchor_state(store, root, workspace=target_workspace), candidate)
+    return {"key_id": key_id, "checkpoint_digest": p.digest(candidate),
+            "execution_authorization": False, "replayed": False}
 
 
 SUMMARY_CLASS = "deterministic-completion-summary"
@@ -415,12 +477,12 @@ def _anchor_scope(producer, artifact_class, capability):
     return ":".join((producer, artifact_class, capability or "legacy", CLASS_PROFILES[artifact_class]))
 
 
-def _anchor_state(store, root):
+def _anchor_state(store, root, *, workspace=None):
     store.stable()
-    workspace = workspace_identity(root, store.root)
+    workspace = _trust_workspace(store, root, workspace=workspace)
     trust = None
     if exists(store.domain, TRUST):
-        initial, rotations = _trust_history(store, root)
+        initial, rotations = _trust_history(store, root, workspace=workspace)
         trust = {"generation": len(rotations) + 1,
                  "head": p.digest(rotations[-1]) if rotations else p.digest(initial)}
     elif exists(store.domain, TRUST_EVENTS):
@@ -444,9 +506,10 @@ def _anchor_state(store, root):
     return {"workspace": workspace, "trust": trust, "scopes": scopes}
 
 
-def _prepare_anchor(store, root, scope, head, previous, transition, at):
-    state = _anchor_state(store, root)
-    client = anchor.client_for(root)
+def _prepare_anchor(store, root, scope, head, previous, transition, at, *, client=None,
+                    workspace=None):
+    state = _anchor_state(store, root, workspace=workspace)
+    client = client or anchor.client_for(root)
     next_state = {**state, "scopes": dict(state["scopes"])}
     if scope == "trust":
         old = state["trust"]
@@ -649,7 +712,7 @@ def _require_migration_intent(store, state, checkpoint, key):
     return value
 
 
-def _require_migration_receipt(store, state, checkpoint, key, *, origin):
+def _require_migration_receipt(store, state, checkpoint, key, *, origin, read_only=False):
     # The external nonce-bound view distinguishes a never-migrated workspace
     # from one whose local receipt or entire lineage was deleted.
     local_records = any(exists(store.domain, name) for name in
@@ -705,6 +768,8 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
                 or lineage["pending_state_digest"] != checkpoint["state_digest"]
                 or lineage["pending_previous"] != checkpoint["previous"]):
             raise p.PolicyError("P4_ANCHOR_MIGRATION_CONTINUITY_CHANGED")
+        if read_only:
+            raise p.PolicyError("P4_ANCHOR_MIGRATION_RECONCILIATION_REQUIRED")
         _write_migration_lineage(store, checkpoint)
         lineage = _read_migration_lineage(store)
     if (lineage["current_checkpoint_digest"] != digest
@@ -715,12 +780,50 @@ def _require_migration_receipt(store, state, checkpoint, key, *, origin):
     return receipt
 
 
-def _current_anchor(store, root, at):
+def _current_anchor(store, root, at, *, read_only=False):
     state = _anchor_state(store, root)
     client = anchor.client_for(root)
     checkpoint, origin = client.current(state, at, with_origin=True)
-    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin)
+    _require_migration_receipt(store, state, checkpoint, client.key, origin=origin, read_only=read_only)
     return checkpoint
+
+
+def current_proof(store, root, at=None, *, read_only=True):
+    """Return a fresh, invocation-bound external anchor observation.
+
+    A signed checkpoint is historical evidence until an external read is made
+    for this invocation and its age is within the canonical policy window.
+    This helper is intentionally read-only by default: a missing or interrupted
+    migration raises instead of repairing local lineage as a side effect of a
+    package, accounting or status read.
+    """
+    checked_at = p.utc(at or now_utc())
+    checkpoint = _current_anchor(store, root, checked_at, read_only=read_only)
+    policy = p.load_json(p.CONTRACT / "policy.json")
+    freshness = policy["evidence_max_age_seconds"]
+    observed_at = checkpoint["at"]
+    age = (p.instant(checked_at) - p.instant(observed_at)).total_seconds()
+    if age < 0:
+        raise p.PolicyError("P4_CURRENT_PROOF_FUTURE_DATED")
+    if age > freshness:
+        raise p.PolicyError("P4_CURRENT_PROOF_STALE")
+    proof = {
+        "schema_version": "pocketlab-lite.p4-current-external-proof/v1",
+        "workspace": checkpoint["workspace"],
+        "anchor_digest": p.digest(checkpoint),
+        "state_digest": checkpoint["state_digest"],
+        "observed_at": observed_at,
+        "checked_at": checked_at,
+        "freshness_seconds": int(age),
+        "trust_generation": checkpoint["trust_generation"],
+        "invocation_digest": p.digest({
+            "workspace": checkpoint["workspace"], "checked_at": checked_at,
+            "anchor_digest": p.digest(checkpoint),
+        }),
+        "execution_authorization": False,
+    }
+    p.validate_schema("p4-current-external-proof", proof)
+    return proof
 
 
 def anchor_status(store, root):
@@ -730,7 +833,8 @@ def anchor_status(store, root):
     current, pending = view["current"], view["pending"]
     reconciliation_pending = False
     try:
-        _require_migration_receipt(store, state, current, client.key, origin=view["migration_origin"])
+        _require_migration_receipt(store, state, current, client.key,
+                                   origin=view["migration_origin"], read_only=True)
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError):
         reconciliation_pending = True
     reconciliation_pending = reconciliation_pending or (exists(store.domain, MIGRATION_INTENT) and current is None)
@@ -1088,7 +1192,7 @@ def admit(store, root, producer, expected, at, *, capability=None):
     event = events[-1]
     if p.instant(at) < p.instant(event["at"]):
         raise p.PolicyError("P4_ACTIVATION_FUTURE")
-    _current_anchor(store, root, at)
+    _current_anchor(store, root, at, read_only=True)
     verify(store, root, event["evidence"], expected, at)
     return p.digest(event)
 
@@ -1103,7 +1207,7 @@ def historical_admission(store, root, producer, expected, activation_id, approve
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
         if index + 1 < len(events) and p.instant(events[index + 1]["at"]) <= p.instant(approved_at):
             raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")
-        _current_anchor(store, root, now_utc())
+        _current_anchor(store, root, now_utc(), read_only=True)
         verify(store, root, event["evidence"], expected, approved_at, historical=True)
         return activation_id
     raise p.PolicyError("P4_RECOVERY_ACTIVATION_INVALID")

@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: b1689af6a6cee4ba9cc04fde660c7830b98026444a1762708a4a0eebb17a7c11
+source_fingerprint: 18976b11f2dace21afe9728f8d05bde8f8498a7a5f679b52df923d3e8965390f
 schema_revision: 1
 validation_status: generated
 ---
@@ -129,6 +129,9 @@ Semantic rows marked **inferred** are conservative source-derived ownership hint
 | `policy_temporary_exceptions` | table | 15 | 2 | 2 | control_plane | source-defined control-plane service | internal operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0028_policy_approvals_exceptions_p3.sql, pocket-lab-final-structure/runtime/api_fastapi/db/schema/0039_app_resource_governance.sql |
 | `projection_dirty_signals` | table | 7 | 0 | 2 | projections | prepared projection scheduler | internal operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0018_projection_semantic_hardening.sql |
 | `projection_refresh_state` | table | 30 | 0 | 2 | projections | projection scheduler | internal metadata | verified | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0014_transactional_lifecycle_projection_scheduler.sql, pocket-lab-final-structure/runtime/api_fastapi/db/schema/0018_projection_semantic_hardening.sql |
+| `qli_authority_operations` | table | 15 | 1 | 2 | control_plane | source-defined control-plane service | internal operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql |
+| `qli_qualification_runs` | table | 39 | 0 | 3 | control_plane | source-defined control-plane service | restricted operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql |
+| `qli_stage_attempts` | table | 12 | 1 | 2 | control_plane | source-defined control-plane service | restricted operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0070_qli_independent_run_state.sql |
 | `recovery_backup_location_events` | table | 11 | 0 | 2 | recovery | Recovery services and worker completion handlers | internal operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0033_recovery_backup_locations.sql |
 | `recovery_backup_locations` | table | 19 | 0 | 3 | recovery | Recovery services and worker completion handlers | restricted operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0033_recovery_backup_locations.sql |
 | `recovery_code_batches` | table | 5 | 1 | 2 | recovery | Recovery services and worker completion handlers | internal operational metadata | inferred | pocket-lab-final-structure/runtime/api_fastapi/db/schema/0024_identity_rules_authorization.sql |
@@ -2243,6 +2246,96 @@ Bounded projection scheduler state
 | `execution_owner` | TEXT | no | 'unknown' | 0 |
 | `executor_build_version` | TEXT | no | 'unavailable' | 0 |
 | `executor_process_generation` | TEXT | no | 'unknown' | 0 |
+
+<a id="qli-authority-operations"></a>
+## `qli_authority_operations`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Column | Type | Nullable | Default | Primary key |
+| --- | --- | --- | --- | --- |
+| `operation_id` | TEXT | yes | — | 1 |
+| `run_id` | TEXT | no | — | 0 |
+| `purpose` | TEXT | no | — | 0 |
+| `binding_digest` | TEXT | no | — | 0 |
+| `policy_digest` | TEXT | no | — | 0 |
+| `authority_epoch` | TEXT | no | — | 0 |
+| `delegation_revision` | TEXT | no | — | 0 |
+| `key_role` | TEXT | no | — | 0 |
+| `expires_at` | TEXT | no | — | 0 |
+| `state` | TEXT | no | — | 0 |
+| `receipt_digest` | TEXT | yes | — | 0 |
+| `issued_at` | TEXT | no | — | 0 |
+| `consumed_at` | TEXT | yes | — | 0 |
+| `revoked_at` | TEXT | yes | — | 0 |
+| `reason_code` | TEXT | no | '' | 0 |
+
+<a id="qli-qualification-runs"></a>
+## `qli_qualification_runs`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Column | Type | Nullable | Default | Primary key |
+| --- | --- | --- | --- | --- |
+| `run_id` | TEXT | yes | — | 1 |
+| `schema_version` | TEXT | no | — | 0 |
+| `repository` | TEXT | no | — | 0 |
+| `branch` | TEXT | no | — | 0 |
+| `candidate_commit` | TEXT | no | — | 0 |
+| `candidate_tree` | TEXT | no | — | 0 |
+| `baseline_commit` | TEXT | no | — | 0 |
+| `workspace_identity` | TEXT | no | — | 0 |
+| `runtime_identity` | TEXT | no | — | 0 |
+| `target_identity` | TEXT | no | — | 0 |
+| `policy_digest` | TEXT | no | — | 0 |
+| `policy_revision` | TEXT | no | — | 0 |
+| `authority_epoch` | TEXT | no | — | 0 |
+| `delegation_revision` | TEXT | no | — | 0 |
+| `principal_identity` | TEXT | no | — | 0 |
+| `session_identity` | TEXT | no | — | 0 |
+| `grant_identity` | TEXT | no | — | 0 |
+| `capability` | TEXT | no | — | 0 |
+| `purpose` | TEXT | no | — | 0 |
+| `artifact_identity` | TEXT | no | — | 0 |
+| `artifact_digest` | TEXT | no | — | 0 |
+| `resource_scope_json` | TEXT | no | '{}' | 0 |
+| `trusted_key_pins_json` | TEXT | no | '{}' | 0 |
+| `expires_at` | TEXT | no | — | 0 |
+| `operation_id` | TEXT | no | — | 0 |
+| `revocation_state` | TEXT | no | — | 0 |
+| `stage_identity` | TEXT | no | — | 0 |
+| `attempt_identity` | TEXT | no | — | 0 |
+| `state` | TEXT | no | — | 0 |
+| `evidence_digest` | TEXT | yes | — | 0 |
+| `resource_reservation_json` | TEXT | no | '{}' | 0 |
+| `recovery_reference` | TEXT | yes | — | 0 |
+| `cleanup_disposition_json` | TEXT | no | '{}' | 0 |
+| `terminal_reason` | TEXT | no | '' | 0 |
+| `terminal_history_json` | TEXT | no | '[]' | 0 |
+| `started_at` | TEXT | no | — | 0 |
+| `terminal_at` | TEXT | yes | — | 0 |
+| `terminal_status` | TEXT | yes | — | 0 |
+| `updated_at` | TEXT | no | — | 0 |
+
+<a id="qli-stage-attempts"></a>
+## `qli_stage_attempts`
+
+Source-derived control plane persistence object; detailed ownership is conservatively inferred from its migration-defined name.
+
+| Column | Type | Nullable | Default | Primary key |
+| --- | --- | --- | --- | --- |
+| `run_id` | TEXT | no | — | 1 |
+| `stage_identity` | TEXT | no | — | 2 |
+| `attempt_identity` | TEXT | no | — | 3 |
+| `operation_identity` | TEXT | no | — | 0 |
+| `state` | TEXT | no | — | 0 |
+| `binding_digest` | TEXT | no | — | 0 |
+| `observation_digest` | TEXT | yes | — | 0 |
+| `evidence_digest` | TEXT | yes | — | 0 |
+| `recovery_reference` | TEXT | yes | — | 0 |
+| `started_at` | TEXT | yes | — | 0 |
+| `terminal_at` | TEXT | yes | — | 0 |
+| `updated_at` | TEXT | no | — | 0 |
 
 <a id="recovery-backup-location-events"></a>
 ## `recovery_backup_location_events`

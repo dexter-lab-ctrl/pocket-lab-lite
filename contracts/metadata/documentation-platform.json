@@ -1055,6 +1055,21 @@
     },
     {
       "audit_severity": "warning",
+      "code": "qualification_machine_authority_unproved",
+      "deprecated_aliases": [],
+      "domain": "identity",
+      "event_mapping": [],
+      "http_status": 403,
+      "meaning": "The qualification-only machine principal, session, or bounded authority could not be proven for a release-preparation request.",
+      "projection_mapping": [],
+      "retryable": true,
+      "source": "pocket-lab-final-structure/runtime/api_fastapi/routers/lite_trusted_lifecycle.py and services/lite_lifecycle_release_machine.py",
+      "terminal": false,
+      "ui_mapping": [],
+      "user_message": "Qualification machine authorization could not be proven; re-establish the bounded qualification session before retrying."
+    },
+    {
+      "audit_severity": "warning",
       "code": "qualification_enrollment_invalid",
       "deprecated_aliases": [],
       "domain": "validation",

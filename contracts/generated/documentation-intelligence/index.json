@@ -4857,6 +4857,18 @@
         "user_message": "The isolated qualification enrollment service is unavailable."
       },
       {
+        "code": "qualification_machine_authority_unproved",
+        "domain": "identity",
+        "http_status": 403,
+        "meaning": "The qualification-only machine principal, session, or bounded authority could not be proven for a release-preparation request.",
+        "next_action": "Correct the prerequisite and retry through the owning backend workflow.",
+        "observed_in_current_health": [],
+        "retryable": true,
+        "severity": "warning",
+        "terminal": false,
+        "user_message": "Qualification machine authorization could not be proven; re-establish the bounded qualification session before retrying."
+      },
+      {
         "code": "queue_full",
         "domain": "projections",
         "http_status": 200,
@@ -8362,5 +8374,5 @@
     "schema_version": "1.0.0"
   },
   "schema_version": "1.0.0",
-  "source_fingerprint": "24fe4a114bf5ce6ac5e47ce78151e7915f5cc846316ba69aa8b0092408af98be"
+  "source_fingerprint": "1100b650dbd7c642bbc9013f1a79a6c49e86fad871fd8cfded19a1f0ea0a40fe"
 }

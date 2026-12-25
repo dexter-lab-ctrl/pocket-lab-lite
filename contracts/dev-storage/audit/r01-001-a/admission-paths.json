@@ -1,0 +1,1449 @@
+{
+  "branches": [
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 95,
+      "id": "admission-branch-01",
+      "node": "admission.require",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "predicate": "Invalid admission mode; non-repository fixture without explicit selection; prior P4 reservation",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Reject, unsupported/no reservation, or reuse existing exact evidence respectively",
+      "start": 85,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 179,
+      "id": "admission-branch-02",
+      "node": "admission.release_cli",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "predicate": "Unsafe version, no valid caller, unrelated process ancestry",
+      "producer_ids": [
+        "source-packaging",
+        "developer-storage-maintenance"
+      ],
+      "result": "Block release guard/complete",
+      "start": 155,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 68,
+      "id": "admission-branch-03",
+      "node": "reservation.gate",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Unexpected/unsafe slot member",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Publication uncertain",
+      "start": 62,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 171,
+      "id": "admission-branch-04",
+      "node": "reservation.assess",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Unknown producer or existing active reservation",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Block",
+      "start": 167,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 161,
+      "id": "admission-branch-05",
+      "node": "reservation.observations",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Unsupported platform, readonly/inode/host capacity unknown",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Reject",
+      "start": 131,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 201,
+      "id": "admission-branch-06",
+      "node": "reservation.assess",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Changed FS, inadequate capacity, WSL host unknown",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Block",
+      "start": 182,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 246,
+      "id": "admission-branch-07",
+      "node": "reservation.exact",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Wrong active token/producer/scope",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Reject",
+      "start": 243,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 257,
+      "id": "admission-branch-08",
+      "node": "reservation.recheck",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Changed path/head/tree/policy",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Reject",
+      "start": 253,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 273,
+      "id": "admission-branch-09",
+      "node": "reservation.complete",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Missing token no-op; invalid terminal, wrong run",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "No transition or reject",
+      "start": 263,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 385,
+      "id": "admission-branch-10",
+      "node": "reservation.p4_read",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "predicate": "Invalid transport, wrong workspace/case/source, inactive/expired, unproven filesystem, changed descriptor",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "result": "Reject, no reservation created",
+      "start": 314,
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 74,
+      "id": "admission-branch-11",
+      "node": "schedule.schedule",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "predicate": "Systemd unavailable or status-only",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "result": "Deferred or observed; no grant",
+      "start": 61,
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "end": 109,
+      "id": "admission-branch-12",
+      "node": "schedule.schedule",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "predicate": "Missing venv, unsafe XDG/unit, enable/disable failure",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "result": "Reject or persist disabled on enable failure",
+      "start": 75,
+      "status": "in_review"
+    }
+  ],
+  "continuation": {
+    "branches": "branch-census.json",
+    "external_boundaries": "external-boundaries.json",
+    "graph": "graph-closure.json",
+    "lifecycle": "artifact-lifecycle.json",
+    "regression": "regression-source-census.json",
+    "selectors_profiles": "selector-profile-census.json",
+    "source_universe": "discovery-07.json",
+    "status": "source_reconciled"
+  },
+  "edges": [
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Producer terminal callback",
+      "end": 126,
+      "evidence": "observed_source_callsite",
+      "failure": "Invalid terminal or scope rejects",
+      "from": "admission.complete",
+      "id": "admission.complete->reservation.complete@125",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 125,
+      "status": "source_reconciled",
+      "to": "reservation.complete",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Current active slot",
+      "end": 73,
+      "evidence": "observed_source_callsite",
+      "failure": "Blocked explanation",
+      "from": "admission.preflight",
+      "id": "admission.preflight->reservation.assess@73",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 73,
+      "status": "source_reconciled",
+      "to": "reservation.assess",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Shared read-only",
+      "end": 73,
+      "evidence": "observed_source_callsite",
+      "failure": "Blocked explanation",
+      "from": "admission.preflight",
+      "id": "admission.preflight->reservation.current@73",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 73,
+      "status": "source_reconciled",
+      "to": "reservation.current",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Shared read-only",
+      "end": 72,
+      "evidence": "observed_source_callsite",
+      "failure": "Blocked explanation",
+      "from": "admission.preflight",
+      "id": "admission.preflight->reservation.gate@72",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 72,
+      "status": "source_reconciled",
+      "to": "reservation.gate",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Existing qualification reservation",
+      "end": 104,
+      "evidence": "observed_source_callsite",
+      "failure": "Changed ID rejects",
+      "from": "admission.recheck",
+      "id": "admission.recheck->reservation.p4_read@101",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 101,
+      "status": "source_reconciled",
+      "to": "reservation.p4_read",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "P5 token present",
+      "end": 106,
+      "evidence": "observed_source_callsite",
+      "failure": "Exact token/source/capacity rejects",
+      "from": "admission.recheck",
+      "id": "admission.recheck->reservation.recheck@106",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 106,
+      "status": "source_reconciled",
+      "to": "reservation.recheck",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Repo or explicitly selected fixture",
+      "end": 94,
+      "evidence": "observed_source_callsite",
+      "failure": "Invalid P4 evidence rejects",
+      "from": "admission.require",
+      "id": "admission.require->reservation.p4_read@92",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 92,
+      "status": "source_reconciled",
+      "to": "reservation.p4_read",
+      "type": "direct_call"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "No exact P4 reservation",
+      "end": 95,
+      "evidence": "observed_source_callsite",
+      "failure": "Active slot/capacity rejects",
+      "from": "admission.require",
+      "id": "admission.require->reservation.reserve@95",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 95,
+      "status": "source_reconciled",
+      "to": "reservation.reserve",
+      "type": "direct_call"
+    },
+    {
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Verified terminal",
+      "end": 139,
+      "evidence": "observed_source_callsite",
+      "failure": "Terminal binding rejects",
+      "from": "cache.regenerate",
+      "id": "cache.regenerate->admission.complete@138",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "start": 138,
+      "status": "source_reconciled",
+      "to": "admission.complete",
+      "type": "direct_call"
+    },
+    {
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before allocation",
+      "end": 87,
+      "evidence": "observed_source_callsite",
+      "failure": "Recheck blocks",
+      "from": "cache.regenerate",
+      "id": "cache.regenerate->admission.recheck@87",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "start": 87,
+      "status": "source_reconciled",
+      "to": "admission.recheck",
+      "type": "direct_call"
+    },
+    {
+      "blob": "1e976378556706cededcfa603392bd398a4d48b8",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before generation allocation",
+      "end": 86,
+      "evidence": "observed_source_callsite",
+      "failure": "Admission blocks",
+      "from": "cache.regenerate",
+      "id": "cache.regenerate->admission.require@86",
+      "path": "scripts/dev/lite/dev_storage_cache_generation.py",
+      "producer_ids": [
+        "developer-tool-cache"
+      ],
+      "start": 86,
+      "status": "source_reconciled",
+      "to": "admission.require",
+      "type": "direct_call"
+    },
+    {
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Cleanup OK and exact marker/reservation",
+      "end": 3368,
+      "evidence": "observed_source_callsite",
+      "failure": "Terminal binding rejects",
+      "from": "controller.cleanup",
+      "id": "controller.cleanup->admission.complete@3367",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "start": 3367,
+      "status": "source_reconciled",
+      "to": "admission.complete",
+      "type": "direct_call"
+    },
+    {
+      "blob": "253a002b9486fd645a39cf21bddad5a640ad29aa",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before root mkdir",
+      "end": 1474,
+      "evidence": "observed_source_callsite",
+      "failure": "Admission blocks",
+      "from": "controller.prepare",
+      "id": "controller.prepare->admission.require@1474",
+      "path": "scripts/dev/lite/qualification_controller.py",
+      "producer_ids": [
+        "qualification-controller"
+      ],
+      "start": 1474,
+      "status": "source_reconciled",
+      "to": "admission.require",
+      "type": "direct_call"
+    },
+    {
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Completed only",
+      "end": 134,
+      "evidence": "observed_source_callsite",
+      "failure": "Terminal binding rejects",
+      "from": "package.create",
+      "id": "package.create->admission.complete@134",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "start": 134,
+      "status": "source_reconciled",
+      "to": "admission.complete",
+      "type": "direct_call"
+    },
+    {
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before allocation",
+      "end": 49,
+      "evidence": "observed_source_callsite",
+      "failure": "Recheck blocks",
+      "from": "package.create",
+      "id": "package.create->admission.recheck@49",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "start": 49,
+      "status": "source_reconciled",
+      "to": "admission.recheck",
+      "type": "direct_call"
+    },
+    {
+      "blob": "e85d8bfa65672a737396ea943bed811006aacc6f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before namespace mkdir",
+      "end": 48,
+      "evidence": "observed_source_callsite",
+      "failure": "Admission blocks",
+      "from": "package.create",
+      "id": "package.create->admission.require@48",
+      "path": "scripts/dev/lite/dev_storage_package_producer.py",
+      "producer_ids": [
+        "source-packaging"
+      ],
+      "start": 48,
+      "status": "source_reconciled",
+      "to": "admission.require",
+      "type": "direct_call"
+    },
+    {
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Exact checksum terminal and advisory notify",
+      "end": 120,
+      "evidence": "observed_source_callsite",
+      "failure": "Completion failure blocks; notify advisory",
+      "from": "release.dry_run",
+      "id": "release.dry_run->admission.release_cli@119",
+      "path": "scripts/dev/release-dry-run.sh",
+      "producer_ids": [
+        "source-packaging",
+        "developer-storage-maintenance"
+      ],
+      "start": 119,
+      "status": "source_reconciled",
+      "to": "admission.release_cli",
+      "type": "shell_cli_dispatch"
+    },
+    {
+      "blob": "faf6ad5c6c8966229f6cf95a033c963457b8d81f",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Guard CLI before dry-run claim",
+      "end": 32,
+      "evidence": "observed_source_callsite",
+      "failure": "Shell failure",
+      "from": "release.dry_run",
+      "id": "release.dry_run->admission.release_cli@32",
+      "path": "scripts/dev/release-dry-run.sh",
+      "producer_ids": [
+        "source-packaging",
+        "developer-storage-maintenance"
+      ],
+      "start": 32,
+      "status": "source_reconciled",
+      "to": "admission.release_cli",
+      "type": "shell_cli_dispatch"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Fixed producer allowance",
+      "end": 177,
+      "evidence": "observed_source_callsite",
+      "failure": "Unproven capacity blocks",
+      "from": "reservation.assess",
+      "id": "reservation.assess->reservation.observations@177",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 177,
+      "status": "source_reconciled",
+      "to": "reservation.observations",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Terminal callback",
+      "end": 269,
+      "evidence": "observed_source_callsite",
+      "failure": "Binding invalid",
+      "from": "reservation.complete",
+      "id": "reservation.complete->reservation.exact@269",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 269,
+      "status": "source_reconciled",
+      "to": "reservation.exact",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Exact run/scope",
+      "end": 273,
+      "evidence": "observed_source_callsite",
+      "failure": "Publication uncertain",
+      "from": "reservation.complete",
+      "id": "reservation.complete->reservation.publish@273",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 273,
+      "status": "source_reconciled",
+      "to": "reservation.publish",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Real repository, no qualification context",
+      "end": 283,
+      "evidence": "observed_source_callsite",
+      "failure": "Unresolved slot rejects",
+      "from": "reservation.lifecycle_guard",
+      "id": "reservation.lifecycle_guard->reservation.gate@283",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 283,
+      "status": "source_reconciled",
+      "to": "reservation.gate",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Source/scope unchanged",
+      "end": 258,
+      "evidence": "observed_source_callsite",
+      "failure": "Conservative capacity recheck",
+      "from": "reservation.recheck",
+      "id": "reservation.recheck->reservation.assess@258",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 258,
+      "status": "source_reconciled",
+      "to": "reservation.assess",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Existing active token",
+      "end": 252,
+      "evidence": "observed_source_callsite",
+      "failure": "Binding invalid",
+      "from": "reservation.recheck",
+      "id": "reservation.recheck->reservation.exact@252",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 252,
+      "status": "source_reconciled",
+      "to": "reservation.exact",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before reservation",
+      "end": 227,
+      "evidence": "observed_source_callsite",
+      "failure": "Blocked capacity rejects",
+      "from": "reservation.reserve",
+      "id": "reservation.reserve->reservation.assess@227",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 227,
+      "status": "source_reconciled",
+      "to": "reservation.assess",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Existing slot",
+      "end": 223,
+      "evidence": "observed_source_callsite",
+      "failure": "Active slot rejects",
+      "from": "reservation.reserve",
+      "id": "reservation.reserve->reservation.current@223",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 223,
+      "status": "source_reconciled",
+      "to": "reservation.current",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "P3 clear",
+      "end": 226,
+      "evidence": "observed_source_callsite",
+      "failure": "Unresolved P3 rejects",
+      "from": "reservation.reserve",
+      "id": "reservation.reserve->reservation.fence@226",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 226,
+      "status": "source_reconciled",
+      "to": "reservation.fence",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Exclusive serialized admission",
+      "end": 222,
+      "evidence": "observed_source_callsite",
+      "failure": "Unsafe state rejects",
+      "from": "reservation.reserve",
+      "id": "reservation.reserve->reservation.gate@222",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 222,
+      "status": "source_reconciled",
+      "to": "reservation.gate",
+      "type": "direct_call"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Exact durable active state",
+      "end": 239,
+      "evidence": "observed_source_callsite",
+      "failure": "Publication uncertain rejects",
+      "from": "reservation.reserve",
+      "id": "reservation.reserve->reservation.publish@239",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 239,
+      "status": "source_reconciled",
+      "to": "reservation.publish",
+      "type": "direct_call"
+    },
+    {
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Cleanup PASS and owner",
+      "end": 1027,
+      "evidence": "observed_source_callsite",
+      "failure": "Terminal binding rejects",
+      "from": "runtime.main",
+      "id": "runtime.main->admission.complete@1026",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "start": 1026,
+      "status": "source_reconciled",
+      "to": "admission.complete",
+      "type": "direct_call"
+    },
+    {
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before allocation",
+      "end": 816,
+      "evidence": "observed_source_callsite",
+      "failure": "Recheck blocks",
+      "from": "runtime.main",
+      "id": "runtime.main->admission.recheck@816",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "start": 816,
+      "status": "source_reconciled",
+      "to": "admission.recheck",
+      "type": "direct_call"
+    },
+    {
+      "blob": "7c145c123951cabb0301d08bcdf4ba88093ac51c",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Before temp root",
+      "end": 815,
+      "evidence": "observed_source_callsite",
+      "failure": "Admission blocks",
+      "from": "runtime.main",
+      "id": "runtime.main->admission.require@815",
+      "path": "scripts/dev/lite/run-coordinated-runtime-qualification.py",
+      "producer_ids": [
+        "coordinated-runtime"
+      ],
+      "start": 815,
+      "status": "source_reconciled",
+      "to": "admission.require",
+      "type": "direct_call"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Explicit action",
+      "end": 55,
+      "evidence": "observed_source_callsite",
+      "failure": "Invalid workspace/path rejects",
+      "from": "schedule.schedule",
+      "id": "schedule.schedule->schedule.render@55",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 55,
+      "status": "source_reconciled",
+      "to": "schedule.render",
+      "type": "direct_call"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "condition": "Default callback only, injected command possible",
+      "end": 57,
+      "evidence": "observed_source_callsite",
+      "failure": "Unavailable defers",
+      "from": "schedule.schedule",
+      "id": "schedule.schedule->schedule.systemctl@57",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 57,
+      "status": "source_reconciled",
+      "to": "schedule.systemctl",
+      "type": "callback_invocation"
+    }
+  ],
+  "historical_checkpoint": {
+    "reviewed_commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+    "source": "prior published Package A artifact retained for traceability",
+    "status": "in_review"
+  },
+  "limitations": " Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts. Historical records remain preserved; complete current records are normalized in the continuation artifacts.",
+  "nodes": [
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Pure nonauthorizing standard application boundary decision.",
+      "end": 45,
+      "id": "admission.boundary",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 22,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Internal callback to reservation completion.",
+      "end": 126,
+      "id": "admission.complete",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 124,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Advisory dirty notifications only; no producer outcome depends on them.",
+      "end": 140,
+      "id": "admission.notify",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 129,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Separate current verified physical backing; not additive guest/host.",
+      "end": 64,
+      "id": "admission.physical",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 48,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Shared-lock read-only assessment; never creates reservation.",
+      "end": 77,
+      "id": "admission.preflight",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 67,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Exact existing P4 reservation or P5 token readback.",
+      "end": 107,
+      "id": "admission.recheck",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 98,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Explicit release guard/complete/notify; actual ancestor binding, exact claim/checksum readback.",
+      "end": 220,
+      "id": "admission.release_cli",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "source-packaging",
+        "developer-storage-maintenance"
+      ],
+      "start": 143,
+      "status": "in_review"
+    },
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Mandatory repository admission, fixture exclusion, existing P4 reservation or P5 reserve.",
+      "end": 95,
+      "id": "admission.require",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 80,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Fixed per-producer allowances; current capacity, conservative recheck.",
+      "end": 206,
+      "id": "reservation.assess",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 166,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Exact token, scope and terminal run; no public generic release.",
+      "end": 273,
+      "id": "reservation.complete",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 261,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Read current exact workspace and terminal-state consistency.",
+      "end": 79,
+      "id": "reservation.current",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 71,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Active token/producer/scope identity.",
+      "end": 246,
+      "id": "reservation.exact",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 243,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Existing P3 clear-state read.",
+      "end": 215,
+      "id": "reservation.fence",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 209,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Private, workspace-bound single slot and lease.",
+      "end": 68,
+      "id": "reservation.gate",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 46,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Admission before P3 domain lock, blocks unresolved slot; fixture/qualification context exception.",
+      "end": 287,
+      "id": "reservation.lifecycle_guard",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 276,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Actual filesystem grouping; independent WSL host mapping.",
+      "end": 163,
+      "id": "reservation.observations",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 127,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Existing exact executing P4 Standard journal, readonly URI and sidecar descriptor, source/contract/producer/case/FS bindings.",
+      "end": 389,
+      "id": "reservation.p4_read",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 300,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Schema checked replacement via exclusive partial and atomic rename.",
+      "end": 91,
+      "id": "reservation.publish",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 82,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Exact source head/tree/policy/paths and capacity.",
+      "end": 258,
+      "id": "reservation.recheck",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 249,
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Serialized no active conflict, P3 fence, exact source/scope, durable active slot.",
+      "end": 240,
+      "id": "reservation.reserve",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "producer_ids": [
+        "browser-tests",
+        "coordinated-runtime",
+        "developer-storage-maintenance",
+        "developer-tool-cache",
+        "pocketlab-lite.docs-playwright",
+        "qualification-controller",
+        "source-packaging"
+      ],
+      "start": 218,
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Explicit one-shot Observe service and timer, no daemon.",
+      "end": 40,
+      "id": "schedule.render",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 21,
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Explicit action, safe unit files, status-only or enable/disable with persisted fence.",
+      "end": 114,
+      "id": "schedule.schedule",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 52,
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "commit": "bbcc79c460cbcfb6bad2297a0aad4500321fe9e4",
+      "description": "Bounded external user systemd invocation.",
+      "end": 49,
+      "id": "schedule.systemctl",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "producer_ids": [
+        "developer-storage-maintenance"
+      ],
+      "start": 43,
+      "status": "in_review"
+    }
+  ],
+  "open": [
+    "Capacity/provider and accounting enforcement; P4 journal service and exact source preflight; full manager and scheduling consumers, tests; systemd/external interface closure not complete."
+  ],
+  "regions": [
+    {
+      "blob": "8d6773e1b50b539ace310bd083ae4370d68090ed",
+      "line_count": 220,
+      "notes": "Read-only explanation; explicit repository admission, P4 reuse vs private fixture exclusion; tool destination paths, terminal callback, advisory dirty notifications, release ancestor and scope checks.",
+      "path": "scripts/dev/lite/dev_storage_admission.py",
+      "reviewed_ranges": [
+        [
+          1,
+          220
+        ]
+      ],
+      "status": "in_review"
+    },
+    {
+      "blob": "9eb95ad3b98d2bc8480333cfa357e569787b03be",
+      "line_count": 389,
+      "notes": "One durable active slot; exact workspace/producer/scope/head/tree/policy, conservative per-filesystem and physical-host allowance, terminal completion, P3 fence and read-only existing P4 Standard journal reuse.",
+      "path": "scripts/dev/lite/dev_storage_reservation.py",
+      "reviewed_ranges": [
+        [
+          1,
+          389
+        ]
+      ],
+      "status": "in_review"
+    },
+    {
+      "blob": "0be9878f22d55e0f8a07bc59ee5757df8deed4b0",
+      "line_count": 114,
+      "notes": "Optional explicit systemd user oneshot Observe timer, no authorization; status read, failure deferral, disable timer only.",
+      "path": "scripts/dev/lite/dev_storage_schedule.py",
+      "reviewed_ranges": [
+        [
+          1,
+          114
+        ]
+      ],
+      "status": "in_review"
+    },
+    {
+      "blob": "0a67f2749954313abee668938ca87f75274f6da5",
+      "line_count": null,
+      "notes": "CLI choices/authority selection, inventory/explain and explicit lifecycle plan/apply; actual dispatch bodies still open.",
+      "path": "scripts/dev/lite/dev_storage_manager.py",
+      "reviewed_ranges": [
+        [
+          1,
+          60
+        ]
+      ],
+      "status": "in_review"
+    }
+  ],
+  "reviewed_commit": "de06a838b946648e28bab85ae10a62b4f645511b",
+  "schema_version": "pocketlab-lite.r01-001-a-admission-paths/v1",
+  "status": "source_reconciled"
+}

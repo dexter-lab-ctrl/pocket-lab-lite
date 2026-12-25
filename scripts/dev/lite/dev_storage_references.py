@@ -128,7 +128,9 @@ def shared_view(owner, artifact_class, *, profile_reference_digest, holds,
     The P2 evidence digest and P3 exact plan bind the resulting projection.
     """
     producer, profile = owner["producer_id"], owner["profile"]
-    if artifact_class not in profiles.classes_for(producer) or profile not in profiles.PROFILES:
+    if (artifact_class not in profiles.classes_for(producer)
+            or profile != profiles.profile_for_class(producer, artifact_class)
+            or owner.get("artifact_class", artifact_class) != artifact_class):
         raise p.PolicyError("P4_SHARED_REFERENCE_SCOPE_UNSUPPORTED")
     mutable = artifact_class == profiles.CACHE_CLASS
     reverse = sorted(set(reverse_reference_digests))

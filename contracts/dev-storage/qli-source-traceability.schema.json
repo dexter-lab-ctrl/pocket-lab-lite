@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite Package QL-I source traceability",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "package", "source_identity", "qualification_execution", "gates"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qli-source-traceability/v1"},
+    "package": {"const": "QL-I"},
+    "source_identity": {"type": "object", "additionalProperties": false, "required": ["repository", "branch", "predecessor_commit", "predecessor_tree"], "properties": {
+      "repository": {"type": "string", "minLength": 1}, "branch": {"type": "string", "minLength": 1}, "predecessor_commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "predecessor_tree": {"type": "string", "pattern": "^[a-f0-9]{40}$"}, "final_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"}, "final_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"}
+    }},
+    "qualification_execution": {"const": "DEFERRED_EXECUTION"},
+    "gates": {"type": "array", "minItems": 30, "maxItems": 30, "items": {"$ref": "#/$defs/gate"}}
+  },
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gate_id", "requirement", "workstream", "previous_disposition", "implementation_paths", "existing_infrastructure_reused", "source_symbols", "execution_path", "regression_source", "source_disposition", "deferred_activity", "remaining_blocker", "explanation"],
+      "properties": {
+        "gate_id": {"type": "string", "pattern": "^QLI-G(?:0[1-9]|[12][0-9]|30)$"},
+        "requirement": {"type": "string", "minLength": 1},
+        "workstream": {"type": "string", "minLength": 1},
+        "previous_disposition": {"type": "string", "minLength": 1},
+        "implementation_paths": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "existing_infrastructure_reused": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "source_symbols": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "execution_path": {"type": "string", "minLength": 1},
+        "regression_source": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "source_disposition": {"enum": ["SOURCE_IMPLEMENTED_UNVALIDATED", "EXISTING_REUSED", "PARTIAL_SOURCE", "BLOCKED_SOURCE", "DEFERRED_EXECUTION", "NOT_APPLICABLE_WITH_JUSTIFICATION"]},
+        "deferred_activity": {"type": "string", "minLength": 1},
+        "remaining_blocker": {"type": ["string", "null"]},
+        "explanation": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

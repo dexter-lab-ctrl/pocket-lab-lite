@@ -82,6 +82,390 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_release_source_package.py tests/dev/test_docs_scratch_lifecycle.py'
 
+  lite:dev:storage:p5:validate:
+    desc: Run focused P5 validate qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py -k contract'
+
+  lite:dev:storage:p5:policy:
+    desc: Run focused P5 policy qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py'
+
+  lite:dev:storage:p5:admission:
+    desc: Run focused P5 admission qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_admission.py'
+
+  lite:dev:storage:p5:scheduler:
+    desc: Run focused P5 scheduler qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_scheduler.py'
+
+  lite:dev:storage:p5:accounting:
+    desc: Run focused P5 R01 allocation accounting qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py'
+
+  lite:dev:storage:p5:regression:
+    desc: Run focused P5 regression qualification fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py'
+
+  lite:dev:storage:p5:r01:deterministic:
+    desc: Run focused R01 accounting regression and publication fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_r01_benchmark_contract.py -k "not oversized"'
+
+  lite:dev:storage:p5:r01:native:
+    desc: Run disposable ext4 native continuation and synthetic coordinator convergence fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "native_cookie or oversized or nonempty_cross_cycle"'
+
+  lite:dev:storage:p5:r01:authority:
+    desc: Run isolated real-authority derivative and R01 source boundary fixtures (not production activation)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_authority.py tests/dev/test_dev_storage_p4_dependencies.py tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_policy.py tests/dev/test_dev_storage_p5_sqlite.py -k r01_'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p4_migration_continuity.py'
+
+  lite:dev:storage:p5:r01:durability:
+    desc: Run disposable SQLite rollback, quarantine, contention and publication fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_orchestration.py -k "rollback or corruption or unsafe or reader or process_exit or real_process_lease or dirty_notification_during or resource_deferral"'
+
+  lite:dev:storage:p5:r01:performance:
+    desc: Measure synthetic R01 coordinator at the small scale; output JSON to stdout
+    cmds:
+      - 'timeout --kill-after=5s 1860s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 100 --profile mixed'
+
+  lite:dev:storage:p5:r01:stress:
+    desc: Measure synthetic R01 coordinator at the record ceiling; output JSON to stdout
+    cmds:
+      - 'timeout --kill-after=5s 3660s {{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --disposable --scale 8192 --seconds 3600'
+
+  lite:dev:storage:p5:r01:validate-result:
+    desc: Validate a previously captured synthetic benchmark JSON result (pass path after --)
+    cmds:
+      - '{{.PYTHON}} tests/dev/dev_storage_r01_benchmark.py --validate-result {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:package-c:source:
+    desc: Inspect the source-bound R01-001-C producer/coordinator manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_c_integration.py --mode source'
+
+  lite:dev:storage:p5:r01:package-c:
+    desc: Execute the deferred R01-001-C producer/coordinator regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-c:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_c.py'
+
+  lite:dev:storage:p5:r01:package-d:source:
+    desc: Inspect the source-bound R01-001-D trust and preservation manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_d_trust.py --mode source'
+
+  lite:dev:storage:p5:r01:package-d:
+    desc: Execute the deferred R01-001-D trust/current-proof and preservation regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-d:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_d.py'
+
+  lite:dev:storage:p5:r01:package-e:source:
+    desc: Inspect the source-bound R01-001-E filesystem/accounting manifest (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_package_e_filesystem.py --mode source'
+
+  lite:dev:storage:p5:r01:package-e:
+    desc: Execute the deferred R01-001-E native filesystem and convergence regression source
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-e:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_e.py'
+
+  lite:dev:storage:p5:r01:package-f:source:
+    desc: Inspect the source-bound R01-001-F requirement reconciliation (future qualification input)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_source_reconciliation.py --mode source'
+
+  lite:dev:storage:p5:r01:package-f:
+    desc: Execute the deferred R01-001-F source traceability regressions
+    cmds:
+      - task: lite:dev:storage:p5:r01:package-f:source
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_r01_source_reconciliation.py'
+
+  lite:dev:storage:p5:r01:package-q:handover:
+    desc: Display the prepared Package Q qualification handover without executing qualification
+    cmds:
+      - 'test -f docs/development/developer-storage-r01-package-q-qualification-handover.md'
+      - 'echo PACKAGE Q PREPARED — DEFERRED — NOT EXECUTED — SEPARATE USER AUTHORIZATION REQUIRED'
+
+  lite:dev:storage:p5:r01:live:status:
+    desc: Read-only current QL-I prerequisites, durable observations and historical qualification
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:source-status:
+    desc: Read-only historical source-status schema (not live readiness)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r01_live_status.py {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:qualify:
+    desc: Run the unified source-owned QL-I workflow; live qualification remains separately authorized
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py qualify {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:resume:
+    desc: Reconcile started stages and continue only safe never-started stages
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py resume {{.CLI_ARGS}}'
+
+  lite:dev:qualification:setup:
+    desc: Discovery-first idempotent QL-I/QTC host readiness; no qualification side effect
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}'
+
+  lite:dev:qualification:fresh-bootstrap:
+    desc: Initialize supported P3 evidence and bootstrap the fresh P4 trust anchor
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py bootstrap {{.CLI_ARGS}}'
+
+  lite:dev:qualification:fresh-establish:
+    desc: Complete the supported fresh QTC/QL-I establishment sequence after Owner staging
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py establish {{.CLI_ARGS}}'
+
+  lite:dev:qualification:fresh-qualify:
+    desc: Legacy QL-I infrastructure-only bridge; use the fixed P5 preparation and qualification tasks for execution
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py fresh-qualify {{.CLI_ARGS}}'
+
+  lite:dev:qualification:p5:prepare:
+    desc: Establish delegated candidate eligibility and run-bound containment for one P5 approval
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py prepare --json'
+
+  lite:dev:qualification:p5:fresh-prepare:
+    desc: Establish fresh P3/P4/QL-I state, then prepare one bounded P5 approval
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py fresh-prepare --json'
+
+  lite:dev:qualification:p5:authorize:
+    desc: Sign the fixed pending P5 run with the existing Owner key through protected source custody
+    silent: true
+    cmds:
+      - 'sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B /opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_p5_authorization.py authorize --owner-public-key "{{.OWNER_PUBLIC_KEY}}" --private-key "{{.OWNER_PRIVATE_KEY}}" --json'
+
+  lite:dev:qualification:p5:qualify:
+    desc: Execute the exact Owner-authorized P5 lanes through the pinned containment launcher
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py qualify --json'
+
+  lite:dev:qualification:p5:resume:
+    desc: Resume only the exact authorized P5 run and preserve completed lane receipts
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py resume --json'
+
+  lite:dev:qualification:p5:status:
+    desc: Read-only exact P5 authorization, lane and qualification status
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py status --json'
+
+  lite:dev:qualification:setup:os:
+    desc: One-time bounded noninteractive nftables prerequisite installation before Owner setup
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_os_prerequisites.py install {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:status:
+    desc: Read-only QTC standing-authority, trusted-bundle, service and candidate observation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:enrollment:prepare:
+    desc: Prepare a bounded reviewable Stage Zero Owner-enrollment plan after one-time OS setup
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:enrollment:review-package:
+    desc: Generate the exact unprivileged Owner-review package without protected staging or enrollment
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare-review-package {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:enrollment:upgrade-review-package:
+    desc: Generate the exact existing-host upgrade package from fixed protected readback
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/dev/lite/qualification_host_enrollment.py prepare-upgrade-review-package {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:enrollment:status:
+    desc: Read-only Stage Zero Owner-enrollment status
+    silent: true
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py status {{.CLI_ARGS}}'
+
+  lite:dev:qualification:qtc:admin-request:
+    desc: Request only the fixed administrator QTC reconciliation operation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_host_admin.py request-reconcile {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:run-status:
+    desc: Read-only independently pinned live run status; no network or service start
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py status {{.CLI_ARGS}}'
+
+  lite:dev:qualification:runtime:machine-prepare:
+    desc: Prepare the exact isolated machine-authorized checkpoint; independent signatures still required
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py prepare {{.CLI_ARGS}}'
+
+  lite:dev:qualification:runtime:machine-activate:
+    desc: Use separately signed promotion and recovery authority with the native coordinated owner
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}'
+
+  lite:dev:qualification:credentials:revoke:
+    desc: Revoke one approved role-specific independent credential through the custodian
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_credentials.py revoke {{.CLI_ARGS}}'
+
+  lite:dev:qualification:credentials:rotate:
+    desc: Rotate one approved role-specific independent credential through the custodian
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_credentials.py rotate {{.CLI_ARGS}}'
+
+  lite:dev:qualification:runtime:machine-revoke:
+    desc: Revoke the exact terminal runtime machine principal after recovery disposition
+    internal: true
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r01:live:regression:
+    desc: Deferred QL-I/QTC behavioral regressions (no live effects)
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_os_prerequisites.py tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_c3_transition.py tests/dev/test_dev_storage_qli_producers.py tests/dev/test_dev_storage_qli_p4_receipts.py tests/dev/test_dev_storage_qli_external.py tests/dev/test_dev_storage_qli_orchestration.py tests/dev/test_dev_storage_qli_runtime_readback.py tests/dev/test_dev_storage_r01_live_source.py tests/dev/test_dev_storage_r01_managed_http.py tests/dev/test_dev_storage_r01_live_policy.py tests/dev/test_dev_storage_r01_live_driver.py tests/dev/test_r01_machine_controller.py'
+
+  lite:dev:qualification:regression:qtc:
+    desc: Deferred QTC/OTE trusted-installation, first-enrollment, reconciliation, custody, containment, authorization and sequencing regressions
+    cmds:
+      - 'PYTHONPATH=scripts/dev/lite:tests/dev PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_enrollment.py tests/dev/test_dev_storage_qtc_ote.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py'
+
+  lite:dev:qualification:regression:authority:
+    desc: Deferred backend authority, OPA, bootstrap and one-shot grant regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py'
+
+  lite:dev:qualification:regression:producers:
+    desc: Deferred producer scope, effective egress, Enhanced resource and receipt regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_producers.py'
+
+  lite:dev:qualification:regression:signer:
+    desc: Deferred independent signer binding, replay and custody regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_runtime_readback.py -k "signer or readback"'
+
+  lite:dev:qualification:regression:c3:
+    desc: Deferred C3 identity, peer, custody, continuity and privileged-entrypoint regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_external.py -k c3'
+
+  lite:dev:qualification:regression:runtime:
+    desc: Deferred coordinated-runtime cutover and lifecycle regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k runtime'
+
+  lite:dev:qualification:regression:recovery:
+    desc: Deferred uncertain-effect, recovery authorization and cleanup regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k recovery'
+
+  lite:dev:qualification:regression:orchestration:
+    desc: Deferred durable run-state, resume, terminal and resource reconciliation regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k orchestration'
+
+  lite:dev:qualification:regression:cli:
+    desc: Deferred CLI, JSON status, schema and storage-lifecycle regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k cli'
+
+  lite:dev:qualification:regression:storage:
+    desc: Deferred protected-storage, NAS identity and cleanup-disposition regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k storage'
+
+  lite:dev:storage:maintenance:observe:
+    desc: Observe bounded developer storage without lifecycle mutation
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text'
+
+  lite:dev:storage:maintenance:assisted:
+    desc: Prepare exact reviewed archive proposals with P3 approval
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text'
+
+  lite:dev:storage:maintenance:automatic:
+    desc: Evaluate automatic eligibility and fail closed without standing authority
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text'
+
+  lite:dev:storage:maintenance:preview:
+    desc: Read-only maintenance preview
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview'
+
+  lite:dev:storage:maintenance:status:
+    desc: Read-only cached maintenance status
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status'
+
+  lite:dev:storage:maintenance:pause:
+    desc: Pause new maintenance runs
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause'
+
+  lite:dev:storage:maintenance:resume:
+    desc: Resume new maintenance observations
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume'
+
+  lite:dev:storage:maintenance:schedule:enable:
+    desc: Explicitly enable optional user Observe timer
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable'
+
+  lite:dev:storage:maintenance:schedule:disable:
+    desc: Disable future Observe timer invocations
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable'
+
+  lite:dev:storage:maintenance:schedule:status:
+    desc: Read-only user timer status
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status'
+
   lite:dev:storage:inventory:
     desc: Read-only bounded P3 producer metadata inventory
     cmds:
@@ -423,3 +807,13 @@ tasks:
     cmds:
       - 'test -n "$POCKETLAB_P2_REAL_SYFT"'
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_p2_release_contracts.py -k real_syft'
+
+  lite:dev:storage:p5:r01:source-census:
+    desc: Read-only tracked source census consistency and closure gate (not runtime qualification)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_source_census.py --ref HEAD'
+
+  lite:dev:storage:p5:r01:authority-matrix:
+    desc: Read-only R01-001-B authority interaction matrix consistency (not qualification)
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/r01_authority_matrix.py --ref HEAD'

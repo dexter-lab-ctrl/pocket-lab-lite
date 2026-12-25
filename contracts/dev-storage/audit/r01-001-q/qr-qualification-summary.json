@@ -1,0 +1,23 @@
+{
+  "schema_version":"pocketlab-lite.r01-001-qr-qualification-summary/v1",
+  "session_id":"r01-001-qr-jHUJjT",
+  "repository":"dexter-lab-ctrl/pocket-lab-lite",
+  "feature_branch":"feat/dev-storage-p5-automated-maintenance",
+  "pr":{"number":668,"state":"OPEN","draft":true,"merged":false,"base":"main"},
+  "starting_published_source":{"commit":"1edd758f31e44c02b04fabd0c19c3fe7bccdd9a7","tree":"ef4f5e11398e50f17c3f4c3aa50d6580a84d4764"},
+  "previous_tested_source":{"commit":"ee6f6f67b325c484c8acfad46fe387fa7ed569d6","tree":"c8b14da813cae7a7f86aafd69efaeda90c5d0e37"},
+  "final_tested_implementation":{"commit":"0626dd8647e0ef058ab0022ba57b2ab1310a3873","tree":"a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29"},
+  "publication_source":{"commit":"b924c36eace708d5988d4693256ed390d4228f6c","tree":"6d421adb19a4b1861bde1aad8929fce65f422ff9","verified_by":"local content publication commit; final metadata-only publication identity is read back externally"},
+  "stage_dispositions":{"QR-0":"PASS","QR-1":"PASS","QR-2":"PASS","QR-3":"PASS","QR-4":"PARTIAL","QR-5":"PASS","QR-6":"PASS","QR-7":"PARTIAL","QR-8":"PASS"},
+  "historical_q_disposition":"Q0 PASS; Q1 PASS; Q2 PARTIAL; Q3 PARTIAL; Q4 PARTIAL; Q5 PARTIAL; Q6 PASS with Syft skip; Q7 FAILED; Q8 PARTIAL; Q9 partial completion",
+  "corrections":["stale refresh starvation","broad dirty-generation invalidation","retained namespace observation rebasing","overflow acceptance disposition","invalid dirty continuation reset","detached runtime runner retained the approved virtualenv interpreter directory","virtualenv symlink parent preserved after the first correction over-resolved python3"],
+  "continuation_observations":{"controller_case":{"case_id":"QR-R2-Q4-007-CONTROLLER","qualified_commit":"ffe95451cb5d33cbbbdece9157a7888195332790","qualified_tree":"60f5d44f28ee0903eb96fb8bcf2cdf775adcdd44","status":"PASS","result":"Exact controller prepare/cleanup/reference readback passed in a private PID namespace; no services started, no qualification or production authority granted, and no owned process remained."},"runtime_local_case":{"case_id":"QR-R2-Q4-008-RUNTIME-LOCAL","qualified_commit":"0626dd8647e0ef058ab0022ba57b2ab1310a3873","qualified_tree":"a72768282ae5dcdbfbf1f3b32edffa7d7ce2fa29","status":"PASS","result":"Local coordinated-runtime package/PWA, service, identity, converged projection, execution eligibility, cleanup and summary readback passed; owner-authorized cutover was not attempted and the terminal report remained BLOCKED by human_owner_authorization_required."},"remaining_route_boundaries":["coordinated-runtime owner-authorized cutover/full transition","live GitHub/PyPI producer routes","live external trust-anchor service"]},
+  "coverage":{"original_cde_static_only":119,"behaviorally_reused":111,"behaviorally_added":6,"bounded_fault_model":1,"unsupported":1,"partial":0},
+  "performance":{"matrix_cases":16,"matrix_passed":16,"task_performance":"passed","task_stress":"passed convergence-bounded workload","scale_5000_mixed":"passed under original 1800-second case budget"},
+  "remaining_mandatory_boundaries":["live external producer/download authority","live external trust-anchor qualification","full producer/external boundary regression beyond local fixtures"],
+  "overall_status":"PARTIAL",
+  "overall_disposition":"R01-001 PACKAGE Q-R CORRECTIVE CONTINUATION COMPLETE — PACKAGE Q REMAINS PARTIALLY QUALIFIED",
+  "recommendation":"Partial qualification; keep PR #668 open and draft. Separate merge review may consider the bounded corrected implementation, but the named external/full-boundary requirements remain outstanding.",
+  "main_unchanged":true,
+  "operational_state_touched":false
+}

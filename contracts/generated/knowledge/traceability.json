@@ -2676,6 +2676,17 @@
       "verification_status": "test-linked"
     },
     {
+      "entity": "api:post:/api/lite/lifecycle/release/qualification/preparation",
+      "name": "POST /api/lite/lifecycle/release/qualification/preparation",
+      "note": "A test link does not by itself prove runtime verification.",
+      "tests": [
+        "test:tests/backend/test_lite_development_documentation_platform.py",
+        "test:tests/parity/test_api_contract_fences.py"
+      ],
+      "type": "api",
+      "verification_status": "test-linked"
+    },
+    {
       "entity": "api:post:/api/lite/owner-operations/client-pairings",
       "name": "POST /api/lite/owner-operations/client-pairings",
       "note": "A test link does not by itself prove runtime verification.",
@@ -5294,6 +5305,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "098a9de238f4a27e254cbe696c56adc5a0d4307b2c64fc7aaad6ac565b0f5b3f"
+    "source_fingerprint": "2b9d9f088c55eaf8b7189125818068097f83c5137e21f42777aa6cb79348383c"
   }
 }

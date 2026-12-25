@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: 73d6ee8893c81c1a9d935fab6dae1c9b17c2e1ea23c48021bd480148c599abea
+source_fingerprint: b5d20b1fbf94809977b6a4344a19c5e8d336047edcf06a1721d1cc6c3be0450d
 schema_revision: 1
 validation_status: generated
 ---
@@ -272,6 +272,7 @@ validation_status: generated
 | `qualification_authentication_required` | identity | A synthetic qualification principal was rejected because the explicit qualification environment, direct-local proof, or authentication guard was not satisfied. | yes | no | 401 | warning | structured reason/failure fields in Lite backend or contracts metadata |
 | `qualification_enrollment_invalid` | validation | The isolated qualification enrollment request did not satisfy the server-owned synthetic-device or qualification-context contract. | no | yes | 422 | warning | pocket-lab-final-structure/runtime/api_fastapi/routers/harness.py |
 | `qualification_enrollment_unavailable` | validation | The isolated qualification context could not issue its bounded synthetic bootstrap token. | yes | no | 503 | warning | pocket-lab-final-structure/runtime/api_fastapi/routers/harness.py |
+| `qualification_machine_authority_unproved` | identity | The qualification-only machine principal, session, or bounded authority could not be proven for a release-preparation request. | yes | no | 403 | warning | pocket-lab-final-structure/runtime/api_fastapi/routers/lite_trusted_lifecycle.py and services/lite_lifecycle_release_machine.py |
 | `queue_full` | projections | The bounded queue cannot accept more work. | yes | no | 200 | warning | structured reason/failure fields in Lite backend or contracts metadata |
 | `read_degraded` | system | A safe last-known read is shown while refresh is unavailable. | yes | no | 200 | warning | structured reason/failure fields in Lite backend or contracts metadata |
 | `registered_tool_result_missing` | validation | Structured Runtime Security Assurance outcome; inspect the bounded run or preflight result for the sanitized reason. | yes | no | 409 | warning | contracts/metadata/documentation-platform.json security_assurance_reason_codes |

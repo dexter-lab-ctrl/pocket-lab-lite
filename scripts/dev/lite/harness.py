@@ -314,21 +314,28 @@ def bootstrap_session(*, principal_id: str, key_file: str, ttl_seconds: int | No
     The returned session token is intentionally available only to the caller's
     process.  Command-line output removes it recursively before printing.
     """
-    key = _private_key(key_file)
+    return bootstrap_with_key(principal_id=principal_id, key=_private_key(key_file),
+                              ttl_seconds=ttl_seconds)
+
+
+def bootstrap_with_key(*, principal_id: str, key: Ed25519PrivateKey,
+                       ttl_seconds: int | None = None, request=None) -> dict:
+    """Reuse the exact bootstrap protocol with an in-memory disposable key."""
+    request = request or _request
     public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     encoded_public = _b64u(public)
-    grant = _request(
+    grant = request(
         "POST",
         "/api/lite/harness/bootstrap/grants",
         {"principal_id": principal_id, "public_key": encoded_public},
     )
-    challenge = _request(
+    challenge = request(
         "POST",
         "/api/lite/harness/bootstrap/challenge",
         {"grant_id": grant["grant_id"]},
     )
     signature = _b64u(key.sign(str(challenge["signing_payload"]).encode("utf-8")))
-    return _request(
+    return request(
         "POST",
         "/api/lite/harness/bootstrap/complete",
         {

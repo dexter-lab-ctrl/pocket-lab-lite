@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite QTC fresh anchor binding state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "status", "checkpoint_digest", "old_qli_digest",
+    "new_qli_digest", "old_qtc_digest", "new_qtc_digest",
+    "production_access", "qualification_execution", "sanitized"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.qtc-fresh-anchor-binding/v1"},
+    "status": {"enum": ["PREPARED", "COMMITTED"]},
+    "checkpoint_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "old_qli_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "new_qli_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "old_qtc_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "new_qtc_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "production_access": {"const": false},
+    "qualification_execution": {"const": "not_started"},
+    "sanitized": {"const": true}
+  }
+}
