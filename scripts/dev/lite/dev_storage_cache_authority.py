@@ -62,7 +62,7 @@ def namespace_entries(fd, original):
     dirs = ({original["tool_id"]} if original.get("method", "github-release") == "github-release"
             else {"wheelhouse", "offline-proof", "home", "tmp"})
     files = {"owner.json", "terminal.json", payload.NAME, REPLACEMENT,
-             "wheelhouse-evidence.json", "requirements.lock",
+             "wheelhouse-evidence.json", "requirements.lock", "p5-recovery-ready.json",
              "bootstrap-distributions.json", "installed-distributions.json"}
     files.update("hold-" + kind + ".json" for kind in references.HOLDS)
     inbound = []

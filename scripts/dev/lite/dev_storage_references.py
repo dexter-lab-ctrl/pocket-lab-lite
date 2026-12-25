@@ -78,7 +78,7 @@ def inspect(store, fd, owner):
     base = (PACKAGE_FILES | {NAME}) if package else {"owner.json", payload, NAME}
     allowed = base | {"hold-" + kind + ".json" for kind in HOLDS}
     if package:
-        allowed.add("classification-review.json")
+        allowed.update({"classification-review.json", "p5-recovery-ready.json"})
     seen = set()
     with os.scandir(fd) as entries:
         for entry in entries:

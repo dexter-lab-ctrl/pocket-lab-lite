@@ -136,7 +136,11 @@
           "const": "p5-r03/v1"
         },
         "route": {
-          "const": "browser-owner/v1"
+          "enum": [
+            "browser-owner/v1",
+            "package-owner/v1",
+            "cache-owner/v1"
+          ]
         },
         "run_id": {
           "type": "string",
@@ -187,14 +191,59 @@
         ]
       },
       "then": {
-        "properties": {
-          "producer": {
-            "const": "browser"
+        "oneOf": [
+          {
+            "properties": {
+              "producer": {
+                "const": "browser"
+              },
+              "producer_id": {
+                "const": "browser-tests"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "browser-owner/v1"
+                  }
+                }
+              }
+            }
           },
-          "producer_id": {
-            "const": "browser-tests"
+          {
+            "properties": {
+              "producer": {
+                "const": "source-package"
+              },
+              "producer_id": {
+                "const": "source-packaging"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "package-owner/v1"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "properties": {
+              "producer": {
+                "const": "cache-generation"
+              },
+              "producer_id": {
+                "const": "developer-tool-cache"
+              },
+              "recovery": {
+                "properties": {
+                  "route": {
+                    "const": "cache-owner/v1"
+                  }
+                }
+              }
+            }
           }
-        }
+        ]
       }
     }
   ]

@@ -71,7 +71,9 @@
     "producer_outcome": {
       "enum": [
         "success",
-        "failed"
+        "failed",
+        "completed",
+        "verified"
       ]
     }
   },
@@ -101,6 +103,9 @@
       "enum": [
         "P5_R03_ADMISSION_ROOT_CHANGED",
         "P5_R03_ALREADY_SETTLED",
+        "P5_R03_ARTIFACT_EFFECTS_UNPROVEN",
+        "P5_R03_ARTIFACT_OWNER_FINALIZATION_REQUIRED",
+        "P5_R03_ARTIFACT_TERMINAL_UNPROVEN",
         "P5_R03_BOOT_CHANGED",
         "P5_R03_CHILD_BINDING_INVALID",
         "P5_R03_DESCRIPTOR_INVALID",

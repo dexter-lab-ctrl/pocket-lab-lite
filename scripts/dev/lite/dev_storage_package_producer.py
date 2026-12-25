@@ -45,7 +45,7 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_PACKAGE_CLEAN_SOURCE_REQUIRED")
     run = uuid.uuid4().hex
     paths = [repo / NAMESPACE, *tool_paths(temporary=True)]
-    reservation = require_if_selected(repo, "source-package", paths, scope=run)
+    reservation = require_if_selected(repo, "source-package", paths, scope=run, recovery=True)
     recheck(repo, "source-package", reservation, paths, scope=run)
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE, create=True) as namespace:
         require_private(namespace)
@@ -63,6 +63,15 @@ def create(repo, *, intent):
                          "promotion_supported": False, "reference_complete": False,
                          "execution_authorization": False}
                 atomic_record(fd, "owner.json", owner, schema="p4-developer-package")
+        binding = None
+        if reservation.get("reservation_id"):
+            from dev_storage_p5_recovery import bind_owner
+            binding = bind_owner(repo, reservation["reservation_id"], run, producer="source-package")
+            recheck(repo, "source-package", reservation, paths, scope=run)
+        with lock(namespace), relative_dir(namespace, run, private=True) as fd, lock(fd):
+                if binding is not None:
+                    from dev_storage_artifact_recovery import PackageOwner
+                    PackageOwner(repo).check_locator(repo, binding, fd)
                 outcome, association = "interrupted", None
                 archive_digest, provenance_digest, selection_digest, association_digest = None, None, None, None
                 try:
@@ -130,9 +139,11 @@ def create(repo, *, intent):
                         source_artifact_class="tracked-source-package-input",
                         source_profile="p4-source-package-input/v1",
                         at=observed["completed_at"])
-                if outcome == "completed":
-                    complete(repo, "source-package", reservation, terminal, scope=run)
-                return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
+                    if binding is not None:
+                        PackageOwner(repo).publish_ready(fd, binding)
+    if outcome == "completed":
+        complete(repo, "source-package", reservation, terminal, scope=run)
+    return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 
 

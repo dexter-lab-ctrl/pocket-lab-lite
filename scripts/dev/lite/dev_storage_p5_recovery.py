@@ -18,20 +18,22 @@ from dev_storage_fs import absolute_dir, relative_dir, identity, require_private
 from dev_storage_authority import workspace_identity
 
 ROUTE = "browser-owner/v1"
+ROUTES = {"browser": ROUTE, "source-package": "package-owner/v1",
+          "cache-generation": "cache-owner/v1"}
 VERSION = "p5-r03/v1"
 ID = re.compile(r"^[a-f0-9]{32}$")
 PENDING = ".next-reservation"
 
 
 def new_descriptor(value, scope):
-    if (value["producer"] != "browser" or not isinstance(scope, str)
+    if (value["producer"] not in ROUTES or not isinstance(scope, str)
             or not ID.fullmatch(scope)):
         raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
     pid = os.getpid()
     owner = children.process(pid)
     if not owner or owner["zombie"] or pid <= 1:
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
-    return {"version": VERSION, "route": ROUTE, "run_id": scope,
+    return {"version": VERSION, "route": ROUTES[value["producer"]], "run_id": scope,
             "boot": children.boot_identity(), "pid": pid,
             "start_ticks": owner["start_ticks"], "owner_digest": None,
             "root_digest": None}
@@ -39,8 +41,9 @@ def new_descriptor(value, scope):
 
 def validate_descriptor(value):
     d = value["recovery"]
-    if (d["version"] != VERSION or d["route"] != ROUTE
-            or value["producer"] != "browser" or value["producer_id"] != "browser-tests"
+    if (d["version"] != VERSION or value["producer"] not in ROUTES
+            or d["route"] != ROUTES[value["producer"]]
+            or value["producer_id"] != reservations.canonical_producer(value["producer"])
             or value["scope"] != p.digest(d["run_id"])
             or (d["owner_digest"] is None) != (d["root_digest"] is None)
             or (value["state"] == "completed" and d["owner_digest"] is None)):
@@ -52,12 +55,15 @@ def binding_digest(value):
                      if k not in {"state", "terminal_digest"}})
 
 
-def adapter(value):
+def adapter(value, root=None):
     # Closed code-owned dispatch, not a user-configurable plugin registry.
     validate_descriptor(value)
     if value["recovery"]["route"] == ROUTE:
         import dev_storage_browser_recovery
         return dev_storage_browser_recovery
+    if value["recovery"]["route"] in {"package-owner/v1", "cache-owner/v1"}:
+        from dev_storage_artifact_recovery import PackageOwner, CacheOwner
+        return (PackageOwner if value["producer"] == "source-package" else CacheOwner)(root)
     raise p.PolicyError("P5_R03_ROUTE_UNSUPPORTED")
 
 
@@ -98,20 +104,20 @@ def wrapper_active(value):
     return process is not None and not process["zombie"]
 
 
-def bind_owner(root, token, run):
+def bind_owner(root, token, run, *, producer="browser"):
     """Bind the newly published owner/root before launching the workload."""
     qualification_fence()
     root = Path(root).absolute()
     with reservations.gate(root) as (fd, workspace):
         value = reservations.current(fd, workspace)
-        reservations.exact(value, "browser", token, run)
+        reservations.exact(value, producer, token, run)
         source_fence(root, value)
         reservations.fence_p3(root)
         d = value["recovery"]
         if (d["run_id"] != run or d["pid"] != os.getpid()
                 or not wrapper_active(value) or d["owner_digest"] is not None):
             raise p.PolicyError("P5_R03_OWNER_BINDING_INVALID")
-        owner_adapter = adapter(value)
+        owner_adapter = adapter(value, root)
         with owner_adapter.open_run(root, value) as owned:
             owner_digest, root_digest = owner_adapter.owner_identity(owned, value)
             bound = {**value, "recovery": {**d, "owner_digest": owner_digest,
@@ -156,6 +162,11 @@ def pending_matches(fd, expected):
     return True
 
 
+def terminal_outcome(owner_adapter, terminal):
+    return (owner_adapter.outcome(terminal) if hasattr(owner_adapter, "outcome")
+            else terminal["outcome"])
+
+
 def settled_value(value, terminal):
     return {**value, "state": "completed", "terminal_digest": p.digest(terminal)}
 
@@ -165,7 +176,7 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
     qualification_fence()
     source_fence(root, value)
     reservations.fence_p3(root)
-    owner_adapter = adapter(value)
+    owner_adapter = adapter(value, root)
     if value["recovery"]["owner_digest"] is None:
         raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")
     active = wrapper_active(value)
@@ -176,6 +187,10 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
         raise p.PolicyError("P5_R03_WRAPPER_UNPROVEN")
     with owner_adapter.open_run(root, value) as owned:
         terminal = owner_adapter.verified_ready(owned, value)
+        # Full offline owner readback is intentionally outside status. Normal
+        # owner callbacks already performed this proof before finalization.
+        if normal_terminal is None and hasattr(owner_adapter, "verify_effects"):
+            owner_adapter.verify_effects(owned, value)
         if normal_terminal is not None and normal_terminal != terminal:
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         expected = settled_value(value, terminal)
@@ -188,7 +203,7 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
             # Persist the readback after an interruption following replacement.
             os.fsync(fd)
             return result(value, "completed", "P5_R03_ALREADY_SETTLED", "none",
-                          outcome=terminal["outcome"])
+                          outcome=terminal_outcome(owner_adapter, terminal))
         # Best-effort ordinary R01 dirty hint before the single slot transition.
         # Never manufactures allocation facts or authorizes artifact mutation.
         if normal_terminal is None:
@@ -210,7 +225,7 @@ def settle_locked(root, fd, value, *, normal_terminal=None):
         else:
             reservations.publish(fd, expected)
         return result(expected, "completed", "P5_R03_SETTLED", "none",
-                      outcome=terminal["outcome"])
+                      outcome=terminal_outcome(owner_adapter, terminal))
 
 
 def inspect(root):
@@ -238,7 +253,7 @@ def inspect(root):
                 return result(value, "active", "P5_R03_WRAPPER_ACTIVE", "wait")
             if value["recovery"]["owner_digest"] is None:
                 raise p.PolicyError("P5_R03_OWNER_BINDING_MISSING")
-            owner_adapter = adapter(value)
+            owner_adapter = adapter(value, root)
             with owner_adapter.open_run(root, value, shared=True) as owned:
                 owner_adapter.validate_owner(owned, value)
                 if not exists(owned, owner_adapter.READY):
@@ -254,7 +269,7 @@ def inspect(root):
                 owner_adapter.check_locator(root, value, owned)
                 gate_stable(root, fd, value)
                 return result(value, "terminal_ready", "P5_R03_TERMINAL_VERIFIED",
-                              "explicit_reconcile", outcome=terminal["outcome"])
+                              "explicit_reconcile", outcome=terminal_outcome(owner_adapter, terminal))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         return result(value, "unresolved", failure_code(exc), "producer_owner_review")
 
