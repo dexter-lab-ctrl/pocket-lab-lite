@@ -11,11 +11,19 @@ from dev_storage_policy import PolicyError
 from dev_storage_receipts import atomic_bytes, exists, lock
 
 
+_PATH_PATTERN = r"/[A-Za-z0-9_./ @+-]+"
+
+
+def _path_arg(value):
+    value = str(value)
+    if not re.fullmatch(_PATH_PATTERN, value):
+        raise PolicyError("P5_SCHEDULER_PATH_UNSUPPORTED")
+    return value
+
+
 def unit_arg(value):
     # Reject expansion, controls and unusual escapes, rather than shell quoting.
-    if not re.fullmatch(r"/[A-Za-z0-9_./ @+-]+", str(value)):
-        raise PolicyError("P5_SCHEDULER_PATH_UNSUPPORTED")
-    return '"' + str(value) + '"'
+    return '"' + _path_arg(value) + '"'
 
 
 def render(root, workspace):
@@ -28,7 +36,10 @@ def render(root, workspace):
     service = (
         "[Unit]\nDescription=Pocket Lab Lite bounded Observe maintenance\n"
         "[Service]\nType=oneshot\nUMask=0077\nNice=10\n"
-        "WorkingDirectory=" + unit_arg(root) + "\n"
+        # WorkingDirectory= consumes one path value directly.  Unlike
+        # ExecStart=, quotes are not argument grouping here; systemd would
+        # treat them as part of the path and reject the unit.
+        "WorkingDirectory=" + _path_arg(root) + "\n"
         "ExecStart=" + python + " " + manager + " maintenance run --mode observe --trigger scheduled\n"
     )
     timer = (

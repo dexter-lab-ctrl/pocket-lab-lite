@@ -17,7 +17,8 @@ def test_render_is_fixed_oneshot_and_observe(tmp_path):
     assert "Type=oneshot" in service and "maintenance run --mode observe --trigger scheduled" in service
     assert "OnCalendar=daily" in timer and "Persistent=true" in timer
     assert "OnUnitActiveSec=24h" in timer
-    assert 'WorkingDirectory="' in service
+    assert f"WorkingDirectory={tmp_path / 'with space'}\n" in service
+    assert 'WorkingDirectory="' not in service
     assert "--mode automatic" not in service
     for path in ("/tmp/%n", "/tmp/$VAR", "/tmp/a\nExecStart=bad"):
         with pytest.raises(p.PolicyError):
