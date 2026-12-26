@@ -2,7 +2,7 @@
 
 ## Status
 
-`UNVALIDATED — R05 candidate in progress`
+`P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTANCE PENDING`
 
 This document is the canonical scope and evidence summary for the bounded P5
 R05 consolidation. It is deliberately separate from the historical R01–R04
@@ -10,9 +10,12 @@ qualification records. The final status may become:
 
 > **P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTANCE PENDING**
 
-only after the final corrected candidate, the cumulative regression, the
-repository quality gates and exact-head CI have all been recorded. No status in
-this document grants operational, production, release, device or NAS authority.
+The functional candidate is `a9e415bd06bdf952530460a38164499ba7f77aca` with
+tree `14ee81995937c641a727a06e543836138f35d6ef`. Its exact-head CI run
+`51940974121` passed all required jobs. The documentation-final branch head is
+read back separately in the private ledger and PR because this document is one
+of the files being finalized. No status in this document grants operational,
+production, release, device or NAS authority.
 
 ## Objective and authority boundary
 
@@ -98,31 +101,31 @@ unchanged. It is not a qualification workaround.
 
 | Requirement | Current implementation and acceptance criterion | Evidence identity/class | R05 disposition |
 | --- | --- | --- | --- |
-| P5.0 source baseline and authority reconciliation | Current source is pinned to the R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source plus the provenance table above | `UNVALIDATED` until final candidate evidence is recorded |
+| P5.0 source baseline and authority reconciliation | Current source is pinned to the R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source plus the provenance table above; exact candidate `a9e415bd06bdf952530460a38164499ba7f77aca` | `VERIFIED` |
 | P5.1 strict defaults, review thresholds and protected namespace | `dev_storage_policy.py`, `contracts/dev-storage/policy.json`, `dev_storage_maintenance.py`; report-only defaults, bounded namespaces and protected/unknown rows do not become plans | P5 policy/admission regression plus historical protected P5 evidence | `VERIFIED` for retained bounded behavior; operational activation remains deferred |
-| P5.2 bounded observations, cursor continuity, accounting and pressure | `dev_storage_maintenance.py`, `dev_storage_accounting_sqlite.py`, `dev_storage_observation.py`; incremental dirty/cursor observation and stale/unknown pressure remain conservative | R01 historical evidence plus current P5 cumulative regression and R05 seam test | `UNVALIDATED` pending final cumulative run |
-| P5.3 deterministic derivative/package proposals | Existing exact P4 review path and deterministic selection; Enhanced routes and unqualified package paths remain deferred | P2/P4 source and historical qualification evidence | `PARTIAL` — Enhanced and broader package qualification are deferred |
+| P5.2 bounded observations, cursor continuity, accounting and pressure | `dev_storage_maintenance.py`, `dev_storage_accounting_sqlite.py`, `dev_storage_observation.py`; incremental dirty/cursor observation and stale/unknown pressure remain conservative | R01 historical evidence plus current exact-candidate cumulative regression and R05 seam test | `VERIFIED` |
+| P5.3 deterministic derivative/package proposals | Existing exact P4 review path and deterministic selection; Enhanced routes and unqualified package paths remain deferred | P2/P4 source and historical qualification evidence plus current cumulative regression | `VERIFIED` for the retained Standard/report-only route; Enhanced and broader package qualification remain deferred |
 | P5.4 producer admission and reservations | `dev_storage_reservation.py`, R02 measurement and existing P4 producer authority; full peak is retained when telemetry is invalid, stale, incomplete or unqualified | R02 actual native evidence, R03/R04 historical evidence and current admission regression | `VERIFIED` for bounded Single-Owner Dev/Test admission; no continuous peak claim |
-| P5.5 common mode coordinator and fences | `dev_storage_maintenance.py` delegates lifecycle authority to P3/P4 and preserves R03/R04 reservation fences | Current R05 integration fixture and cumulative R03/R04 regressions | `UNVALIDATED` pending final candidate run |
-| P5.6 disabled Observe scheduler and cadence/coalescing | Existing scheduler is disabled by default; fixtures cover cadence, missed-run, concurrency and disabled/unauthorized modes | Scheduler regression; no operational timer is started | `PARTIAL` — fixture qualification only; unattended activation deferred |
-| P5.7 CLI, bounded state and source/profile-bound export | Existing maintenance CLI/status/preview/export paths return sanitized, source-bound results and never grant execution | Orchestration, state and export regressions | `UNVALIDATED` pending final candidate run |
-| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate and final CI links | `UNVALIDATED` until quality gates and CI complete |
+| P5.5 common mode coordinator and fences | `dev_storage_maintenance.py` delegates lifecycle authority to P3/P4 and preserves R03/R04 reservation fences | Current R05 integration fixture and exact-candidate cumulative R03/R04 regressions | `VERIFIED` |
+| P5.6 disabled Observe scheduler and cadence/coalescing | Existing scheduler is disabled by default; fixtures cover cadence, missed-run, concurrency and disabled/unauthorized modes | Scheduler regression; no operational timer is started | `VERIFIED` for the bounded fixture-only route; unattended activation deferred |
+| P5.7 CLI, bounded state and source/profile-bound export | Existing maintenance CLI/status/preview/export paths return sanitized, source-bound results and never grant execution | Orchestration, state and export regressions plus isolated native observation | `VERIFIED` |
+| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate, generated outputs and CI run `51940974121` | `VERIFIED` |
 
 ## Q0–Q10 qualification matrix
 
 | Gate | Retained scope and evidence | Disposition |
 | --- | --- | --- |
-| Q0 | Baseline, source identity and historical R01–R04 reconciliation | `UNVALIDATED` until the final ledger records the candidate |
+| Q0 | Baseline, source identity and historical R01–R04 reconciliation | `VERIFIED` at the exact candidate; historical records remain unchanged |
 | Q1 | Static contracts, schemas, configuration and registry | `VERIFIED` by current source and existing focused contract tests; final cumulative rerun recorded in the private ledger |
 | Q2 | Modes, retention, protection and authorization boundaries | `VERIFIED` by existing P2/P5 fixtures; no lifecycle effect is authorized by R05 |
-| Q3 | Incremental observation, accounting, pressure and dirty/cursor continuity | `UNVALIDATED` pending final cumulative run and R05 dirty-notification fixture |
+| Q3 | Incremental observation, accounting, pressure and dirty/cursor continuity | `VERIFIED` by the exact-candidate cumulative regression and R05 dirty-notification fixture |
 | Q4 | Deterministic planning and bounded selection | `VERIFIED` for the retained Standard/report-only route; Enhanced remains deferred |
 | Q5 | Admission, reservations and R02 telemetry | `VERIFIED` for conservative bounded admission; invalid or uncertain telemetry retains full peak |
 | Q6 | Common orchestration, interruption and R03/R04 recovery | `VERIFIED` by reused historical evidence plus current R03/R04 regressions; R05 does not rerun producer campaigns |
 | Q7 | Scheduler cadence, concurrency, state and result publication | `VERIFIED` for fixture-only disabled/unauthorized behavior; unattended scheduler activation is deferred |
-| Q8 | Selected actual Dev-PC observation and isolated Observe trial | `UNVALIDATED` until the disposable native observation record is attached to the private ledger |
-| Q9 | Compatibility, redaction, documentation and repository quality | `UNVALIDATED` pending final docs/quality gates; local Node/npm/npx availability is recorded separately |
-| Q10 | Exact-head CI, consolidated evidence and draft PR finalization | `UNVALIDATED` until the final head, draft PR and required Actions jobs are read back |
+| Q8 | Selected actual Dev-PC observation and isolated Observe trial | `VERIFIED` by the disposable native Observe record at the exact candidate; no producer process was started |
+| Q9 | Compatibility, redaction, documentation and repository quality | `VERIFIED` by exact-head CI and generated-doc checks; local Node/npm/npx and Java-version gaps remain explicitly recorded |
+| Q10 | Exact-head CI, consolidated evidence and draft PR finalization | `VERIFIED` for the pushed implementation candidate and draft PR #672; Owner acceptance remains pending |
 
 ## R05 residual correction
 
@@ -154,16 +157,35 @@ the Owner-review report directory outside the tracked repository.
 
 ## Finalization record
 
-The final R05 record must append, without replacing historical evidence:
+The R05 record is finalized without replacing historical evidence:
 
-- exact base, candidate `HEAD`, tree and pushed branch identity;
-- focused R05 and cumulative regression commands, elapsed times, skips and
-  environmental gaps;
-- isolated native Observe source identity and bounded state/resource result;
-- `task lite:docs:generate`, `task lite:docs:check`, `task lite:check`, Python
-  compilation and `git diff --check` results;
-- draft PR title, number, head readback and exact-head Actions links; and
-- the separate Owner acceptance recommendation and deferred boundaries.
+- Base: `35810d65ef3dc9528ea2cf6318db953b6a5251aa`, tree
+  `88dc4fac97962b3aca8507b20ff12a55b3434c51`; functional candidate
+  `a9e415bd06bdf952530460a38164499ba7f77aca`, tree
+  `14ee81995937c641a727a06e543836138f35d6ef`.
+- Branch: `feat/dev-storage-r05-bounded-qualification`; draft PR #672,
+  titled `feat(dev-storage): P5 R05 consolidated Single-Owner Dev/Test
+  qualification`.
+- Focused R05: `task lite:dev:storage:p5:r05` — `2 passed in 1.12s`.
+  Exact-candidate cumulative regression:
+  `task lite:dev:storage:p5:regression` — `219 passed in 192.66s`.
+- Native Observe: controlled disposable WSL2/ext4 workspace pinned to the
+  candidate; status and preview had no lifecycle effects, the first run
+  deferred with complete accounting, the repeat returned `no_work`, state
+  remained bounded, and `execution_authorization=false` throughout.
+- `task lite:docs:generate` passed with browser projection `9,978,212` bytes
+  within the existing `10,000,000` byte budget. Local `task lite:docs:check`
+  and `task lite:check` stopped only at unavailable local Node/npm/npx and the
+  pinned Java-version mismatch; the remote exact-head CI run
+  `51940974121` passed the repository jobs, including docs, quick Lite,
+  mocked integration, redaction and evidence.
+- Python compilation and `git diff --check` passed. No producer process,
+  lifecycle mutation, production, release, device or NAS operation occurred.
+
+The separate Owner acceptance recommendation, storage observations and
+deferred boundaries are retained in the private R05 evidence package. This
+document must not be read as merge, release, deployment or production
+authorization.
 
 The document must not be read as merge, release, deployment or production
 authorization.
