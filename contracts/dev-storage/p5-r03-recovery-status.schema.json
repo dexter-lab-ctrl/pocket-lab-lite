@@ -17,7 +17,8 @@
         "terminal_ready",
         "stopped_incomplete",
         "unresolved",
-        "completed"
+        "completed",
+        "abandoned"
       ]
     },
     "reason_codes": {
@@ -65,7 +66,8 @@
     "reservation_state": {
       "enum": [
         "active",
-        "completed"
+        "completed",
+        "abandoned"
       ]
     },
     "producer_outcome": {
@@ -108,6 +110,28 @@
       "type": "string",
       "description": "Source-owned R03 outcome and refusal registry; other existing P3/P4/P5 reason codes retain their originating authority.",
       "enum": [
+        "P5_R03_ABANDONMENT_APPROVAL_EXPIRED",
+        "P5_R03_ABANDONMENT_APPROVAL_INVALID",
+        "P5_R03_ABANDONMENT_CLOSURE_CHANGED",
+        "P5_R03_ABANDONMENT_CLOSURE_MISSING",
+        "P5_R03_ABANDONMENT_COORDINATION_UNCERTAIN",
+        "P5_R03_ABANDONMENT_EFFECTS_UNCERTAIN",
+        "P5_R03_ABANDONMENT_EVIDENCE_UNCERTAIN",
+        "P5_R03_ABANDONMENT_HISTORICAL_LINEAGE_INVALID",
+        "P5_R03_ABANDONMENT_OWNER_AUTHORITY_MISSING",
+        "P5_R03_ABANDONMENT_OWNER_CHANGED",
+        "P5_R03_ABANDONMENT_P3_ACTIVE",
+        "P5_R03_ABANDONMENT_PENDING_CONFLICT",
+        "P5_R03_ABANDONMENT_POLICY_CHANGED",
+        "P5_R03_ABANDONMENT_PRODUCER_UNSUPPORTED",
+        "P5_R03_ABANDONMENT_PROPOSAL_CHANGED",
+        "P5_R03_ABANDONMENT_PROPOSAL_READY",
+        "P5_R03_ABANDONMENT_PUBLICATION_UNCERTAIN",
+        "P5_R03_ABANDONMENT_R04_ENROLLED",
+        "P5_R03_ABANDONMENT_SETTLED",
+        "P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT",
+        "P5_R03_ABANDONMENT_WRITER_ACTIVE",
+        "P5_R03_ALREADY_ABANDONED",
         "P5_R03_ADMISSION_ROOT_CHANGED",
         "P5_R03_ALREADY_SETTLED",
         "P5_R03_ARTIFACT_EFFECTS_UNPROVEN",

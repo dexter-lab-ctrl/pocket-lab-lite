@@ -27,6 +27,7 @@ PACKAGE_PROFILE = "p4-managed-compressed-package/v1"
 PACKAGE_VERSION = "pocketlab-lite.p4-package-reference-closure/v1"
 PACKAGE_FILES = {"owner.json", "terminal.json", "developer-source.tar.gz", "pocketlab-source-provenance.json",
                  "sbom-association.json", "sbom.spdx.json", ".developer-source.tar.gz.lock", ".sbom.spdx.json.lock"}
+PACKAGE_FILES.add("p5-abandonment-closure.json")
 
 
 @contextmanager

@@ -29,6 +29,18 @@ SLOT = "reservation.json"
 VERSION = "pocketlab-lite.dev-storage-producer-reservation/v1"
 GIB = 1024 ** 3
 
+# R03 abandonment uses the same admission directory and lock as ordinary
+# terminal settlement.  These files are deliberately part of the closed
+# publication set; an unknown entry still fences the reservation.
+ABANDONMENT_RECEIPT_PREFIX = "abandonment-receipt-"
+ABANDONMENT_PENDING = ".next-abandonment"
+
+
+def abandonment_receipt_name(reservation_id):
+    if not re.fullmatch(r"[a-f0-9]{32}", str(reservation_id)):
+        raise p.PolicyError("P5_RESERVATION_ID_INVALID")
+    return ABANDONMENT_RECEIPT_PREFIX + reservation_id + ".json"
+
 # Code-owned conservative *planning allowances*, not measured maxima or quotas.
 # Include working/staging/output overhead, not only the final P4 artifact.
 # Review these envelopes during independent qualification. No CLI peak override.
@@ -91,8 +103,13 @@ def gate(root, *, create=False, shared=False, allow_pending=False, coordination=
             require_private(fd)
             stack.enter_context(lock(fd, shared=shared))
             with os.scandir(fd) as entries:
+                allowed = {SLOT}
+                if allow_pending:
+                    allowed.update({".next-reservation", ABANDONMENT_PENDING})
                 for item in entries:
-                    if (item.name not in ({SLOT, ".next-reservation"} if allow_pending else {SLOT})
+                    valid_receipt = re.fullmatch(
+                        r"abandonment-receipt-[a-f0-9]{32}\.json", item.name)
+                    if ((item.name not in allowed and valid_receipt is None)
                             or not item.is_file(follow_symlinks=False)):
                         raise p.PolicyError("P5_RESERVATION_PUBLICATION_UNCERTAIN")
             yield fd, workspace
@@ -106,7 +123,15 @@ def current(fd, workspace):
         raise p.PolicyError("P5_RESERVATION_WORKSPACE_CHANGED")
     if value.get("producer_id") != canonical_producer(value.get("producer")):
         raise p.PolicyError("P5_RESERVATION_PRODUCER_ID_INVALID")
-    if (value["state"] == "active") != (value["terminal_digest"] is None):
+    if value["state"] == "active" and value["terminal_digest"] is not None:
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if value["state"] == "completed" and value["terminal_digest"] is None:
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if value["state"] == "abandoned" and (
+            value["terminal_digest"] is not None
+            or not isinstance(value.get("abandonment_digest"), str)):
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if value["state"] in {"active", "completed"} and value.get("abandonment_digest") is not None:
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
     if "coordination" in value:
         p.validate_schema("p5-r04-local-link", value["coordination"])
@@ -144,6 +169,8 @@ def status(root):
         else:
             result = {k: value[k] for k in ("state", "reservation_id", "producer", "producer_id",
                 "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
+            if value.get("abandonment_digest") is not None:
+                result["abandonment_digest"] = value["abandonment_digest"]
         if coordinated is not None:
             result["coordination"] = coordinated
         return result

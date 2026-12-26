@@ -145,6 +145,23 @@ tasks:
     cmds:
       - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py reconcile {{.CLI_ARGS}}'
 
+  lite:dev:storage:p5:r03:abandonment:status:
+    desc: Read-only assessment of one historical source-package reservation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py status {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:abandonment:proposal:
+    desc: Read-only exact proposal assessment for one historical source-package reservation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py proposal {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:abandonment:regression:
+    desc: Isolated R03 abandoned-reservation disposition regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_abandonment.py'
+
   lite:dev:storage:p5:r03:regression:
     desc: Deferred R03 shared recovery and admission regressions (disposable fixtures)
     cmds:

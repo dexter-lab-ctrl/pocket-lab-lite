@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R03 abandoned reservation assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "status", "reason_codes", "execution_authorization", "successful_completion_established"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment/v1"},
+    "status": {"enum": ["recoverable", "abandonment_eligible", "abandonment_blocked", "abandoned", "already_abandoned"]},
+    "reason_codes": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,159}$"}},
+    "execution_authorization": {"const": false},
+    "successful_completion_established": {"const": false},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "producer_id": {"type": "string"},
+    "reservation_state": {"enum": ["active", "completed", "abandoned"]},
+    "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "proposal": {"type": "object"},
+    "evidence": {"type": "object"}
+  }
+}

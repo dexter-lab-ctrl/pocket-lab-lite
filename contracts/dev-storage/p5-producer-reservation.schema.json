@@ -101,7 +101,8 @@
     "state": {
       "enum": [
         "active",
-        "completed"
+        "completed",
+        "abandoned"
       ]
     },
     "terminal_digest": {
@@ -117,6 +118,10 @@
     },
     "execution_authorization": {
       "const": false
+    },
+    "abandonment_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     },
     "coordination": {
       "type": "object",
