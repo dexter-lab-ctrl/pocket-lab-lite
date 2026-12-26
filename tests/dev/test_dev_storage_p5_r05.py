@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import dev_storage_maintenance as maintenance
 import dev_storage_policy as policy
+import dev_storage_r02_measurement as r02
 import dev_storage_r04_coordination as r04
 import dev_storage_reservation as reservation
 
@@ -51,6 +52,42 @@ def dispatch(root, command, *, mode="observe", trigger="manual"):
     return maintenance.dispatch(
         root, argparse.Namespace(command=command, mode=mode, trigger=trigger)
     )
+
+
+def _record_r02_state(root, monkeypatch):
+    monkeypatch.setattr(r02, "now_utc", lambda: AT)
+    monkeypatch.setattr(
+        r02.capacity,
+        "workspace_observation",
+        lambda *_args: {
+            "platform": "linux",
+            "source": {
+                "free_bytes": 64,
+                "inode_total": 100,
+                "inode_free": 90,
+                "observed_at": AT,
+                "measurement_status": "current",
+                "confidence": "verified",
+            },
+            "guest": None,
+            "physical_host": None,
+            "physical_host_status": "not_applicable",
+            "physical_host_error": None,
+        },
+    )
+    value = {
+        "reservation_id": "a" * 32,
+        "workspace": "b" * 64,
+        "producer": "docs",
+        "producer_id": r02.CANONICAL_PRODUCERS["docs"],
+        "scope": policy.digest("r05-r02"),
+        "source_head": "c" * 40,
+        "source_tree": "d" * 40,
+        "policy_digest": "e" * 64,
+        "r03_binding_digest": "f" * 64,
+    }
+    r02.observe(root, "docs", value, scope="r05-r02", event="admission")
+    return root / r02.DOMAIN / r02.SLOT
 
 
 def test_r05_read_only_maintenance_accepts_enrolled_r04_workspace(enrolled_workspace):
@@ -172,11 +209,14 @@ def test_r05_observe_accounting_and_r04_reservation_remain_fail_closed(
     enrolled_workspace, monkeypatch
 ):
     payload = _configure_synthetic_observation(enrolled_workspace, monkeypatch)
+    r02_slot = _record_r02_state(enrolled_workspace, monkeypatch)
     local_slot = enrolled_workspace / r04.LOCAL_DOMAIN / r04.LOCAL_SLOT
+    before_r02 = r02_slot.read_bytes()
     before_r04 = local_slot.read_bytes()
     preview = dispatch(enrolled_workspace, "preview")
     assert preview["execution_authorization"] is False
     assert not (enrolled_workspace / maintenance.DOMAIN / maintenance.LATEST).exists()
+    assert r02_slot.read_bytes() == before_r02
     assert local_slot.read_bytes() == before_r04
 
     expected = payload.stat().st_blocks * 512
@@ -221,3 +261,10 @@ def test_r05_observe_accounting_and_r04_reservation_remain_fail_closed(
     status = dispatch(enrolled_workspace, "status")
     assert status["producer_reservation"]["state"] == "active"
     assert reservation.status(enrolled_workspace)["state"] == "active"
+    assert r02_slot.read_bytes() == before_r02
+    assert local_slot.read_bytes() == before_r04
+
+    unknown = enrolled_workspace / maintenance.DOMAIN / "unrecognized"
+    unknown.mkdir()
+    with pytest.raises(policy.PolicyError, match="P5_PUBLICATION_UNCERTAIN"):
+        dispatch(enrolled_workspace, "status")

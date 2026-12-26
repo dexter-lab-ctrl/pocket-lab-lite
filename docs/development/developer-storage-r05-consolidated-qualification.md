@@ -2,25 +2,27 @@
 
 ## Status
 
-`P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTANCE PENDING`
+`P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTED`
 
 This document is the canonical scope and evidence summary for the bounded P5
 R05 consolidation. It is deliberately separate from the historical R01–R04
-qualification records. The final status may become:
+qualification records. The accepted status is:
 
-> **P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTANCE PENDING**
+> **P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTED**
 
-The final candidate is `d1122df5f304404279022ea1ce9d03670ce5b3c7` with tree
-`7950d22cc34bba382c48ddb3a5985f5c45a52611`. Its exact-head CI run
-`51943590382` passed all required jobs. No status in this document grants operational,
-production, release, device or NAS authority.
+The earlier qualified documentation revision is `d1122df5f304404279022ea1ce9d03670ce5b3c7`
+with tree `7950d22cc34bba382c48ddb3a5985f5c45a52611`; its exact-head CI run
+`51943590382` passed all required jobs. The current final source head and exact-head
+CI are authoritative in PR #672 and the private R05 ledger. This page intentionally
+does not self-reference its own documentation commit. No status in this document
+grants operational, production, release, device or NAS authority.
 
 ## Objective and authority boundary
 
 R05 qualifies the existing Development Storage Framework as an integrated,
 developer-only system. It reuses the P1A–P4 and R01–R04 implementations and
-adds only the residual integration regression needed for maintenance to coexist
-with the separately owned R04 child domain.
+adds only the residual integration correction and regression needed for
+maintenance to coexist with the separately owned R02 and R04 child domains.
 
 The retained model is one trusted local Owner environment and one disposable
 native Dev-PC/WSL2 test workspace at a time. Read-only status and preview remain
@@ -57,7 +59,7 @@ R01–R04 are coordination and evidence layers, not replacement authorities:
 | P3 | Lifecycle state, references, holds, authorized effects and recovery | Reused; R05 performs no lifecycle mutation |
 | P4 | Producer ownership, receipts, custody and Standard admission | Reused; fixtures are not actual producer execution |
 | R01 | Incremental observation, allocation accounting and SQLite publication | Current integrated regression exercises publication, dirty notification and repeat observation |
-| R02 | Sampled measurement and stage-aware admission | Historical native evidence reused with current conservative fallback fixtures |
+| R02 | Sampled measurement and stage-aware admission | Historical native evidence reused with current conservative fallback fixtures; its independently owned publication domain is type-checked but not adopted by P5 |
 | R03 | Durable owner-bound interruption recovery and idempotent settlement | Historical actual native recovery and current regression reused |
 | R04 | Shared enrolled-workspace serialization and reconciliation | Historical actual native contention/recovery and current maintenance seam regression reused |
 | P5 | Bounded report-only maintenance, pressure and planning | Current candidate under final qualification |
@@ -99,15 +101,15 @@ unchanged. It is not a qualification workaround.
 
 | Requirement | Current implementation and acceptance criterion | Evidence identity/class | R05 disposition |
 | --- | --- | --- | --- |
-| P5.0 source baseline and authority reconciliation | Current source is pinned to the R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source plus the provenance table above; exact candidate `d1122df5f304404279022ea1ce9d03670ce5b3c7` | `VERIFIED` |
-| P5.1 strict defaults, review thresholds and protected namespace | `dev_storage_policy.py`, `contracts/dev-storage/policy.json`, `dev_storage_maintenance.py`; report-only defaults, bounded namespaces and protected/unknown rows do not become plans | P5 policy/admission regression plus historical protected P5 evidence | `VERIFIED` for retained bounded behavior; operational activation remains deferred |
+| P5.0 source baseline and authority reconciliation | Current source is pinned to the accepted R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source, PR #672 and the private R05 ledger; the earlier qualified documentation revision is retained above | `VERIFIED` |
+| P5.1 strict defaults, review thresholds and protected namespace | `dev_storage_policy.py`, `contracts/dev-storage/policy.json`, `dev_storage_maintenance.py`; report-only defaults, known child-directory types and protected/unknown rows do not become plans | P5 policy/admission regression plus the focused R02/R04 namespace regression; unknown root siblings remain `P5_PUBLICATION_UNCERTAIN` | `VERIFIED` for retained bounded behavior; operational activation remains deferred |
 | P5.2 bounded observations, cursor continuity, accounting and pressure | `dev_storage_maintenance.py`, `dev_storage_accounting_sqlite.py`, `dev_storage_observation.py`; incremental dirty/cursor observation and stale/unknown pressure remain conservative | R01 historical evidence plus current exact-candidate cumulative regression and R05 seam test | `VERIFIED` |
 | P5.3 deterministic derivative/package proposals | Existing exact P4 review path and deterministic selection; Enhanced routes and unqualified package paths remain deferred | P2/P4 source and historical qualification evidence plus current cumulative regression | `VERIFIED` for the retained Standard/report-only route; Enhanced and broader package qualification remain deferred |
 | P5.4 producer admission and reservations | `dev_storage_reservation.py`, R02 measurement and existing P4 producer authority; full peak is retained when telemetry is invalid, stale, incomplete or unqualified | R02 actual native evidence, R03/R04 historical evidence and current admission regression | `VERIFIED` for bounded Single-Owner Dev/Test admission; no continuous peak claim |
-| P5.5 common mode coordinator and fences | `dev_storage_maintenance.py` delegates lifecycle authority to P3/P4 and preserves R03/R04 reservation fences | Current R05 integration fixture and exact-candidate cumulative R03/R04 regressions | `VERIFIED` |
+| P5.5 common mode coordinator and fences | `dev_storage_maintenance.py` delegates lifecycle authority to P3/P4, type-checks separately owned R02/R04 children and preserves their reservation fences | Current R05 integration fixture and exact-candidate cumulative R03/R04 regressions | `VERIFIED` |
 | P5.6 disabled Observe scheduler and cadence/coalescing | Existing scheduler is disabled by default; fixtures cover cadence, missed-run, concurrency and disabled/unauthorized modes | Scheduler regression; no operational timer is started | `VERIFIED` for the bounded fixture-only route; unattended activation deferred |
 | P5.7 CLI, bounded state and source/profile-bound export | Existing maintenance CLI/status/preview/export paths return sanitized, source-bound results and never grant execution | Orchestration, state and export regressions plus isolated native observation | `VERIFIED` |
-| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate, generated outputs and CI run `51943590382` | `VERIFIED` |
+| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate, generated outputs, PR #672 and its final exact-head CI record | `VERIFIED` |
 
 ## Q0–Q10 qualification matrix
 
@@ -123,22 +125,24 @@ unchanged. It is not a qualification workaround.
 | Q7 | Scheduler cadence, concurrency, state and result publication | `VERIFIED` for fixture-only disabled/unauthorized behavior; unattended scheduler activation is deferred |
 | Q8 | Selected actual Dev-PC observation and isolated Observe trial | `VERIFIED` by the disposable native Observe record at the exact candidate; no producer process was started |
 | Q9 | Compatibility, redaction, documentation and repository quality | `VERIFIED` by exact-head CI and generated-doc checks; local Node/npm/npx and Java-version gaps remain explicitly recorded |
-| Q10 | Exact-head CI, consolidated evidence and draft PR finalization | `VERIFIED` for the pushed final head and draft PR #672; Owner acceptance remains pending |
+| Q10 | Exact-head CI, consolidated evidence and PR #672 finalization | `VERIFIED` for the pushed final head and PR #672; Owner acceptance is recorded in this accepted R05 disposition |
 
 ## R05 residual correction
 
-The integrated maintenance namespace originally rejected every child below
-`.pocketlab-dev/storage-p5`, while R04 intentionally owns the bounded child
-domain `.pocketlab-dev/storage-p5/r04`. This made read-only P5 status and
-preview fail on an explicitly enrolled R04 workspace with
-`P5_PUBLICATION_UNCERTAIN`.
+The integrated maintenance namespace originally rejected the independently
+owned R02 child `.pocketlab-dev/storage-p5/r02-measurements` while accepting the
+bounded R04 child `.pocketlab-dev/storage-p5/r04`. This made the shared P5 root
+scanner unable to coexist with a valid R02 publication record.
 
-The correction is intentionally narrow: the P5 root allowlist accepts only the
-`r04` directory type and does not parse, adopt, mutate or clear R04 records.
-R04 continues to validate its own domain and enrollment state. The regression
-in `tests/dev/test_dev_storage_p5_r05.py` proves read-only status, preview
-non-publication, repeat accounting, dirty notification, active reservation
-preservation and `execution_authorization=false`.
+The correction is intentionally narrow: the P5 root allowlist accepts the
+`r02-measurements` and `r04` directory types, validates only their directory
+type, and does not parse, adopt, mutate or clear either authority's records.
+Unknown root entries still fail with `P5_PUBLICATION_UNCERTAIN`; each child
+authority continues to validate its own custody and records. The focused
+regression in `tests/dev/test_dev_storage_p5_r05.py` creates valid R02 state and
+R04 enrollment, proves status/preview and repeat accounting preserve both,
+keeps active reservations fail-closed, and verifies an unknown sibling is
+rejected.
 
 ## Storage and environment boundary
 
@@ -158,21 +162,24 @@ the Owner-review report directory outside the tracked repository.
 The R05 record is finalized without replacing historical evidence:
 
 - Base: `35810d65ef3dc9528ea2cf6318db953b6a5251aa`, tree
-  `88dc4fac97962b3aca8507b20ff12a55b3434c51`; final candidate
-  `d1122df5f304404279022ea1ce9d03670ce5b3c7`, tree
-  `7950d22cc34bba382c48ddb3a5985f5c45a52611`.
+  `88dc4fac97962b3aca8507b20ff12a55b3434c51`. The earlier qualified
+  documentation revision was `d1122df5f304404279022ea1ce9d03670ce5b3c7`, tree
+  `7950d22cc34bba382c48ddb3a5985f5c45a52611`; the current final head and
+  exact-head CI remain in PR #672 and the private R05 ledger to avoid a
+  self-referential commit hash.
 - Branch: `feat/dev-storage-r05-bounded-qualification`; draft PR #672,
   titled `feat(dev-storage): P5 R05 consolidated Single-Owner Dev/Test
   qualification`.
-- Focused R05: `task lite:dev:storage:p5:r05` — `2 passed in 1.12s`.
+- Focused R05: `task lite:dev:storage:p5:r05` — `2 passed` with the R02/R04
+  namespace regression.
   Exact-candidate cumulative regression:
   `task lite:dev:storage:p5:regression` — `219 passed in 192.66s`.
 - Native Observe: controlled disposable WSL2/ext4 workspace pinned to the
   candidate; status and preview had no lifecycle effects, the first run
   deferred with complete accounting, the repeat returned `no_work`, state
   remained bounded, and `execution_authorization=false` throughout.
-- `task lite:docs:generate` passed with browser projection `9,978,212` bytes
-  within the existing `10,000,000` byte budget. Local `task lite:docs:check`
+- `task lite:docs:generate` passed with the browser projection within the
+  existing `10,000,000` byte budget. Local `task lite:docs:check`
   and `task lite:check` stopped only at unavailable local Node/npm/npx and the
   pinned Java-version mismatch; the remote exact-head CI run
   `51943590382` passed the repository jobs, including docs, quick Lite,
@@ -180,10 +187,7 @@ The R05 record is finalized without replacing historical evidence:
 - Python compilation and `git diff --check` passed. No producer process,
   lifecycle mutation, production, release, device or NAS operation occurred.
 
-The separate Owner acceptance recommendation, storage observations and
-deferred boundaries are retained in the private R05 evidence package. This
+The Owner acceptance record, storage observations and deferred boundaries are
+retained in the private R05 evidence package. This
 document must not be read as merge, release, deployment or production
-authorization.
-
-The document must not be read as merge, release, deployment or production
 authorization.

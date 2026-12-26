@@ -39,6 +39,12 @@ MODES = ("observe", "assisted", "automatic")
 VERSION = "pocketlab-lite.dev-storage-maintenance/v1"
 RESULT = "pocketlab-lite.dev-storage-maintenance-result/v1"
 NAMES = tuple(sorted(inv.NAMESPACES))
+# The root scanner includes both P5-owned slots and separately owned R02/R04
+# child domains.  It validates only child type and never adopts, parses or
+# mutates records owned by another authority.
+CHILD_DIRECTORIES = frozenset((
+    "dirty", "admission", "r02-measurements", "r04", accounting_db.DIRECTORY,
+))
 # Only fixed existing P4 derivatives; never infer authority from a path.
 PLAN_CLASSES = {
     "docs-summaries": ("pocketlab-lite.docs-playwright", "deterministic-completion-summary", "/summary.json"),
@@ -166,9 +172,9 @@ def domain(root, *, create=False, shared=False):
                     if entry.name == ".next-" + LATEST:
                         _derived_temp(fd, entry.name)
                         continue
-                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission", "r04", accounting_db.DIRECTORY}:
+                    if entry.name not in {LATEST, OVERRIDE, *CHILD_DIRECTORIES}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
-                    if entry.name in {"dirty", "admission", "r04", accounting_db.DIRECTORY}:
+                    if entry.name in CHILD_DIRECTORIES:
                         if not entry.is_dir(follow_symlinks=False):
                             raise p.PolicyError("P5_NAMESPACE_INVALID")
                     elif not entry.is_file(follow_symlinks=False):

@@ -32,7 +32,7 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "f3899105634d943546d024be7894ca1de0ab5c01ff6ff0da5aca74acb8594e4d",
+  "source_fingerprint": "e37411f700bedf38ab1624eb3af5d3a65c1f33073b8ce991366f14a858144036",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
     ".github/workflows/lite-quality.yml": "346ae433aad634cb183abe1c7d98cb74d3be4fe38595a013fc6262a90059a55d",
@@ -107,7 +107,7 @@
     "scripts/dev/lite/dev_storage_fs.py": "920efd4acae2d51d49e695afaf6fa29e434acfd43e688e19af9b62a89aa92bdb",
     "scripts/dev/lite/dev_storage_inventory.py": "2d093af7198659b97b752d306796cf0e32e605df9f718d0a44edd8f13f50b23f",
     "scripts/dev/lite/dev_storage_lifecycle_effects.py": "86c192cdf53a982d83c3824afc5b111a770cccf18cdc8b1853050599708dc212",
-    "scripts/dev/lite/dev_storage_maintenance.py": "bf2b2d1dfd6ae7ea15213c2ce4c06667e908a185e6302f6cf5e6f78cdb8be0de",
+    "scripts/dev/lite/dev_storage_maintenance.py": "1906851c7cc170b2334b2a37348383a0d56c6a6b024648d2e3033e555b619b20",
     "scripts/dev/lite/dev_storage_manager.py": "52ab6553eba2f120e7ce22242250330d83568a3dcc3440f2ef7cb7a274dee525",
     "scripts/dev/lite/dev_storage_observation.py": "1a944557befa752be03d63d681d6c9885abe145896d774fa285e14710b89c93a",
     "scripts/dev/lite/dev_storage_p4_allocation_admin.py": "3048cc323ce2c51bd8043be4a41ec9389779f1d052ba0a0ba47d40f40c3f690c",
