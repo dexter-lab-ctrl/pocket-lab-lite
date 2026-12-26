@@ -68,8 +68,13 @@ def canonical_producer(producer):
 
 
 @contextmanager
-def gate(root, *, create=False, shared=False, allow_pending=False):
+def gate(root, *, create=False, shared=False, allow_pending=False, coordination=True,
+         resume_rollover=False):
     root = Path(root).absolute()
+    if coordination:
+        from dev_storage_r04_coordination import is_enrolled, require_enrolled_coordinator
+        if is_enrolled(root):
+            require_enrolled_coordinator(root, resume_rollover=resume_rollover)
     LocalObservation(root)
     with absolute_dir(root) as repo:
         workspace = workspace_identity(root, repo)
@@ -103,6 +108,8 @@ def current(fd, workspace):
         raise p.PolicyError("P5_RESERVATION_PRODUCER_ID_INVALID")
     if (value["state"] == "active") != (value["terminal_digest"] is None):
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if "coordination" in value:
+        p.validate_schema("p5-r04-local-link", value["coordination"])
     if "recovery" in value:
         from dev_storage_p5_recovery import validate_descriptor
         validate_descriptor(value)
@@ -123,12 +130,23 @@ def publish(fd, value):
 
 def status(root):
     """Only bounded sanitized coordination facts; never release on observation."""
-    with gate(root, shared=True) as (fd, workspace):
+    coordinated = None
+    from dev_storage_r04_coordination import is_enrolled, require_enrolled_coordinator, status as r04_status
+    if is_enrolled(root):
+        require_enrolled_coordinator(root)
+        coordinated = r04_status(root)
+        if coordinated.get("status") == "blocked":
+            raise p.PolicyError(coordinated["reason_codes"][0])
+    with gate(root, shared=True, coordination=False if coordinated is not None else True) as (fd, workspace):
         value = current(fd, workspace)
         if value is None:
-            return {"state": "none", "execution_authorization": False}
-        return {k: value[k] for k in ("state", "reservation_id", "producer", "producer_id",
-            "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
+            result = {"state": "none", "execution_authorization": False}
+        else:
+            result = {k: value[k] for k in ("state", "reservation_id", "producer", "producer_id",
+                "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
+        if coordinated is not None:
+            result["coordination"] = coordinated
+        return result
 
 
 def path_scope(paths):
@@ -199,6 +217,13 @@ def assess(root, producer, paths, *, active=None, recheck=False, stage=None, mea
     if active and active["state"] == "active" and not recheck:
         return {"status": "blocked", "reason_codes": ["P5_RESERVATION_UNRESOLVED"],
                 "reservation_created": False, "execution_authorization": False}
+    coordinated = bool(active and active.get("coordination"))
+    if coordinated:
+        # R02 stage envelopes are advisory until independently qualified for
+        # this coordinated route. Never let a sampled demand replace the
+        # original code-owned full planning peak.
+        stage = None
+        measurement = None
     policy = p.load_json(p.CONTRACT / "policy.json")
     p.validate_policy(policy, p.load_json(p.CONTRACT / "producer-registry.json"))
     b = policy["budgets"]
@@ -259,7 +284,7 @@ def fence_p3(root):
         pass
 
 
-def reserve(root, producer, paths, *, scope=None, recovery=False):
+def _reserve_legacy(root, producer, paths, *, scope=None, recovery=False):
     root = Path(root).absolute()
     paths = tuple(paths)
     path_scope(paths)
@@ -297,6 +322,90 @@ def reserve(root, producer, paths, *, scope=None, recovery=False):
         return result
 
 
+def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
+    """Publish R04 before the existing local P5 reservation, never after it."""
+    import dev_storage_r04_coordination as r04
+
+    root = Path(root).absolute()
+    paths = tuple(paths)
+    path_scope(paths)
+    # This read-only local check prevents activating shared coordination on top
+    # of an unresolved local reservation.  The second check below closes the
+    # publication race without ever clearing either claim.
+    with gate(root, shared=True, allow_pending=True, coordination=False) as (fd, workspace):
+        old = current(fd, workspace)
+        if old and old["state"] == "active":
+            raise p.PolicyError("P5_R04_LOCAL_RESERVATION_UNRESOLVED")
+    fence_p3(root)
+    decision = assess(root, producer, paths, active=old)
+    if decision["status"] == "blocked":
+        raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
+    token = uuid.uuid4().hex
+    source_head = git(root, "rev-parse", "HEAD")
+    source_tree = git(root, "rev-parse", "HEAD^{tree}")
+    policy_digest = p.digest(p.load_json(p.CONTRACT / "policy.json"))
+    value = {"schema_version": VERSION, "reservation_id": token,
+             "workspace": workspace, "producer": producer,
+             "producer_id": canonical_producer(producer),
+             "scope": p.digest(scope or token), "paths": path_scope(paths),
+             "source_head": source_head, "source_tree": source_tree,
+             "policy_digest": policy_digest, "created_at": decision["observed_at"],
+             "filesystems": decision["filesystems"], "peak_bytes": decision["peak_bytes"],
+             "peak_inodes": decision["peak_inodes"], "state": "active",
+             "terminal_digest": None, "execution_authorization": False}
+    if recovery:
+        from dev_storage_p5_recovery import new_descriptor
+        value["recovery"] = new_descriptor(value, scope)
+    r04.require_enrolled_coordinator(root, resume_rollover=True)
+    r04.write_local_intent(root, value)
+    try:
+        shared = r04.prepare(root, producer=producer, scope=value["scope"],
+                             local_reservation_id=token, source_head=source_head,
+                             source_tree=source_tree, policy_digest=policy_digest,
+                             filesystems=value["filesystems"])
+    except p.PolicyError as exc:
+        if str(exc) == "P5_R04_SHARED_SLOT_BUSY":
+            r04.retire_refused_intent(root, token)
+        raise
+    value["coordination"] = {
+        "schema_version": r04.LOCAL_LINK_VERSION,
+        "domain_id": shared["domain_id"],
+        "transaction_id": shared["transaction_id"],
+        "state": "local_published",
+    }
+    # The shared prepared claim remains durable if anything in this local
+    # publication fails.  No exception path deletes or force-clears it.
+    with gate(root, create=True, coordination=False) as (fd, workspace):
+        old = current(fd, workspace)
+        if old and old["state"] == "active":
+            raise p.PolicyError("P5_R04_LOCAL_RESERVATION_UNRESOLVED")
+        fence_p3(root)
+        publish(fd, value)
+    linked = r04.link_local(root, shared["transaction_id"])
+    r04.update_local_intent(root, {**value, "coordination": value["coordination"]},
+                            state="local_published")
+    result = {**decision, "reservation_id": token, "reservation_created": True,
+              "workspace": value["workspace"], "scope": value["scope"],
+              "source_head": source_head, "source_tree": source_tree,
+              "policy_digest": policy_digest, "producer_id": value["producer_id"],
+              "r04_transaction_id": linked["transaction_id"],
+              "r04_domain_id": linked["domain_id"]}
+    if "recovery" in value:
+        from dev_storage_p5_recovery import binding_digest
+        result["r03_binding_digest"] = binding_digest(value)
+    else:
+        result["r03_binding_digest"] = None
+    result["coordination"] = value["coordination"]
+    return result
+
+
+def reserve(root, producer, paths, *, scope=None, recovery=False):
+    from dev_storage_r04_coordination import is_enrolled
+    if is_enrolled(root):
+        return _reserve_coordinated(root, producer, paths, scope=scope, recovery=recovery)
+    return _reserve_legacy(root, producer, paths, scope=scope, recovery=recovery)
+
+
 def exact(value, producer, token, scope):
     if (not value or value["state"] != "active" or value["producer"] != producer
             or value.get("producer_id") != canonical_producer(producer)
@@ -305,7 +414,7 @@ def exact(value, producer, token, scope):
 
 
 def recheck(root, producer, token, paths, *, scope=None, stage=None, measurement=None):
-    with gate(root, shared=True) as (fd, workspace):
+    with gate(root, shared=True, resume_rollover=True) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
         if (value["paths"] != path_scope(paths)
@@ -313,8 +422,15 @@ def recheck(root, producer, token, paths, *, scope=None, stage=None, measurement
                 or value["source_tree"] != git(root, "rev-parse", "HEAD^{tree}")
                 or value["policy_digest"] != p.digest(p.load_json(p.CONTRACT / "policy.json"))):
             raise p.PolicyError("P5_RESERVATION_SOURCE_CHANGED")
-        return assess(root, producer, paths, active=value, recheck=True,
-                      stage=stage, measurement=measurement)
+        result = assess(root, producer, paths, active=value, recheck=True,
+                        stage=stage, measurement=measurement)
+    coordination = value.get("coordination")
+    if coordination is not None:
+        from dev_storage_r04_coordination import mark_executing
+        mark_executing(root, coordination["transaction_id"])
+        import dev_storage_r04_coordination as r04
+        r04.update_local_intent(root, value, state="executing")
+    return result
 
 
 def complete(root, producer, token, terminal, *, scope=None):
@@ -323,7 +439,8 @@ def complete(root, producer, token, terminal, *, scope=None):
         return
     if not isinstance(terminal, dict) or not terminal:
         raise p.PolicyError("P5_RESERVATION_TERMINAL_REQUIRED")
-    with gate(root) as (fd, workspace):
+    coordination = None
+    with gate(root, resume_rollover=True) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
         if producer != "release-dry-run" and terminal.get("run_id") != scope:
@@ -334,14 +451,31 @@ def complete(root, producer, token, terminal, *, scope=None):
         else:
             value.update(state="completed", terminal_digest=p.digest(terminal))
             publish(fd, value)
+        coordination = value.get("coordination")
+    if coordination is not None:
+        import dev_storage_r04_coordination as r04
+        with gate(root, shared=True, coordination=False) as (fd, workspace):
+            completed = current(fd, workspace)
+        r04.update_local_intent(root, completed, state="completed")
+        from dev_storage_r04_coordination import settle
+        settle(root, coordination["transaction_id"])
+        settled = {**completed,
+                   "coordination": {**coordination, "state": "completed"}}
+        r04.update_local_intent(root, settled, state="completed")
+        r04.retire_obsolete_intents(root)
 
 
 @contextmanager
-def lifecycle_guard(root):
+def lifecycle_guard(root, *, operation_id=None):
     """Lock order: P5 admission, P3 domain, then existing producer locks."""
     from dev_storage_qualification_authority import current as qualification
     if Path(root) != p.ROOT or qualification() is not None:
         yield
+        return
+    from dev_storage_r04_coordination import is_enrolled, lifecycle as coordinated_lifecycle
+    if is_enrolled(root):
+        with coordinated_lifecycle(root, operation_id=operation_id):
+            yield
         return
     with gate(root, create=True) as (fd, workspace):
         value = current(fd, workspace)

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R04 local publication intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "reservation_id",
+    "transaction_id",
+    "state",
+    "reservation",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r04-local-intent/v1"},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "transaction_id": {
+      "anyOf": [
+        {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        {"type": "null"}
+      ]
+    },
+    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "completed"]},
+    "reservation": {"type": "object"},
+    "execution_authorization": {"const": false}
+  }
+}

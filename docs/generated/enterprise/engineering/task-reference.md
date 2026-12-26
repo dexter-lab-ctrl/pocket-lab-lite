@@ -15,7 +15,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 276 |
+| Development loop | 280 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
@@ -4754,6 +4754,142 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:storage:p5:r03:status`
 
+## `lite:dev:storage:p5:r04:enroll`
+
+**Purpose:** Explicitly enroll the current checkout in the trusted local R04 domain
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py enroll`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_r04_coordination.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r04:enroll`
+
+## `lite:dev:storage:p5:r04:reconcile`
+
+**Purpose:** Reconcile one exact R04 shared transaction through local/R03 evidence
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py reconcile {{.CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_r04_coordination.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r04:reconcile`
+
+## `lite:dev:storage:p5:r04:regression`
+
+**Purpose:** Run bounded R04 enrollment, contention, crash-boundary and R03-link fixtures
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r04.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_r04.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r04:regression`
+
+## `lite:dev:storage:p5:r04:status`
+
+**Purpose:** Read-only P5 R04 shared coordinator status (no create, settle or clear)
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_r04_coordination.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r04:status`
+
 ## `lite:dev:storage:p5:regression`
 
 **Purpose:** Run focused P5 regression qualification fixtures
@@ -4766,11 +4902,11 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_r04.py`
 
 **Environment:** None source-discovered
 
-**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_r02.py, tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
+**Inputs:** tests/dev/test_dev_storage_p5_accounting.py, tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_orchestration.py, tests/dev/test_dev_storage_p5_policy.py, tests/dev/test_dev_storage_p5_r02.py, tests/dev/test_dev_storage_p5_r03.py, tests/dev/test_dev_storage_p5_r04.py, tests/dev/test_dev_storage_p5_scheduler.py, tests/dev/test_dev_storage_p5_sqlite.py
 
 **Outputs:** No explicit file outputs discovered
 

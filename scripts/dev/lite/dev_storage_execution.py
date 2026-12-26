@@ -680,7 +680,7 @@ class Manager:
             raise p.PolicyError("P3_PLAN_BLOCKED")
         oid = plan["plan_id"]
         from dev_storage_reservation import lifecycle_guard
-        with lifecycle_guard(self.root), self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
+        with lifecycle_guard(self.root, operation_id=oid), self._action_scope(plan["action"]), profiles.scope(profiles.plan_profile(plan)), open_store(self.root) as store, lock(store.domain):
             approval, approved_plan = store.load_approval(oid, approval_id=approval_id)
             if approved_plan != plan:
                 raise p.PolicyError("P3_APPROVAL_BINDING_INVALID")

@@ -118,6 +118,17 @@
     "execution_authorization": {
       "const": false
     },
+    "coordination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "domain_id", "transaction_id", "state"],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.dev-storage-r04-local-link/v1"},
+        "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed"]}
+      }
+    },
     "recovery": {
       "type": "object",
       "additionalProperties": false,

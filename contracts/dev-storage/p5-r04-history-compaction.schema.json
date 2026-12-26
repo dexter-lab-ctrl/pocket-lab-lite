@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R04 bounded completed-history compaction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "domain_id",
+    "generation",
+    "compacted_count",
+    "first_transaction_id",
+    "last_transaction_id",
+    "digest_chain",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r04-history-compaction/v1"},
+    "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "generation": {"type": "integer", "minimum": 1},
+    "compacted_count": {"type": "integer", "minimum": 1},
+    "first_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "last_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "digest_chain": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "execution_authorization": {"const": false}
+  }
+}

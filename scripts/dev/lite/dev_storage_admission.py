@@ -139,11 +139,27 @@ def tool_paths(*, npm=False, pip=False, temporary=False):
 
 def complete(root, producer, reservation, terminal, *, scope=None, stage=None, paths=()):
     from dev_storage_reservation import complete as finalize, recheck as verify
+    authoritative_r03 = reservation.get("r03_binding_digest") is not None
     measurement = _observe_r02(root, producer, reservation, paths, scope=scope,
                                stage=stage, event="terminal")
     if stage is not None and reservation.get("reservation_id") and paths:
-        verify(root, producer, reservation["reservation_id"], paths, scope=scope,
-               stage=stage, measurement=measurement)
+        try:
+            verify(root, producer, reservation["reservation_id"], paths, scope=scope,
+                   stage=stage, measurement=measurement)
+        except p.PolicyError as exc:
+            # Once an exact R03 terminal is available, a capacity/measurement
+            # readback is advisory terminal telemetry. It must not prevent the
+            # authoritative settlement; source, binding and filesystem changes
+            # remain hard failures and are still enforced by finalize().
+            advisory = {
+                "P5_PRODUCER_CAPACITY_UNPROVEN",
+                "P5_PHYSICAL_CAPACITY_UNPROVEN",
+                "P5_PHYSICAL_CAPACITY_INSUFFICIENT",
+                "P5_BOUNDARY_ADMISSION_BLOCKED",
+                "P5_PEAK_OR_RESERVATION_UNPROVEN",
+            }
+            if not authoritative_r03 or str(exc) not in advisory:
+                raise
     finalize(root, producer, reservation.get("reservation_id"), terminal, scope=scope)
 
 

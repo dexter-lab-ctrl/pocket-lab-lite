@@ -126,7 +126,7 @@ tasks:
   lite:dev:storage:p5:regression:
     desc: Run focused P5 regression qualification fixtures
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_r04.py'
 
   lite:dev:storage:p5:r03:status:
     desc: Read-only exact P5 reservation recovery status (no producer execution)
@@ -159,6 +159,29 @@ tasks:
     desc: Deferred isolated R03 producer publication and positive replay fixtures
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_r03_producers.py'
+
+  lite:dev:storage:p5:r04:status:
+    desc: Read-only P5 R04 shared coordinator status (no create, settle or clear)
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status'
+
+  lite:dev:storage:p5:r04:enroll:
+    desc: Explicitly enroll the current checkout in the trusted local R04 domain
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py enroll'
+
+  lite:dev:storage:p5:r04:reconcile:
+    desc: Reconcile one exact R04 shared transaction through local/R03 evidence
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py reconcile {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r04:regression:
+    desc: Run bounded R04 enrollment, contention, crash-boundary and R03-link fixtures
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r04.py'
 
   lite:dev:storage:p5:r01:deterministic:
     desc: Run focused R01 accounting regression and publication fixtures

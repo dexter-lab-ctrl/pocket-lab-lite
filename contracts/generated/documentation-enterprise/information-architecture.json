@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 594,
+  "page_count": 595,
   "page_types": [
     "overview",
     "guide",
@@ -5175,6 +5175,29 @@
       "source_or_generator": "development/developer-storage-r01-producer-source-census.md",
       "title": "R01-001-A — Producer source census and call-graph reconciliation",
       "url": "/development/developer-storage-r01-producer-source-census/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r04-cross-workspace-coordination.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r04-cross-workspace-coordination",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r04-cross-workspace-coordination.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r04-cross-workspace-coordination.md",
+      "title": "Developer Storage P5 R04 — cross-workspace coordination",
+      "url": "/development/developer-storage-r04-cross-workspace-coordination/"
     },
     {
       "additional_audiences": [],
@@ -20040,7 +20063,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "37908809f9da854b84ca954ea540fd34014d4709e18a12de3cecffad1f9c0b78",
+  "source_fingerprint": "05538b17bbdb6e567d9b4b40abb89827df3fc8dc97b2890482dbe11496d6b88d",
   "top_level": [
     "start-here",
     "use",

@@ -17120,6 +17120,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_r04.py",
+      "name": "tests/dev/test_dev_storage_p5_r04.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_r04.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p5_scheduler.py",
       "name": "tests/dev/test_dev_storage_p5_scheduler.py",
       "source_refs": [
@@ -68276,6 +68287,20 @@
       "id": "rel:bf8f286f53f66563",
       "source": "api:post:/api/lite/owner-operations/clients/pairings/{pairing_id}/approve",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p5_r04.py"
+      ],
+      "id": "rel:bfb6ca56a77df207",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p5_r04.py",
       "type": "verified_by"
     },
     {

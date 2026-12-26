@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R04 crash-recoverable history rollover intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "domain_id",
+    "new_record",
+    "evicted",
+    "compaction",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r04-history-rollover/v1"},
+    "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "new_record": {"type": "object"},
+    "evicted": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["transaction_id", "record_digest"],
+        "properties": {
+          "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+          "record_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    },
+    "previous_compaction": {"anyOf": [{"type": "object"}, {"type": "null"}]},
+    "compaction": {"type": "object"},
+    "execution_authorization": {"const": false}
+  }
+}
