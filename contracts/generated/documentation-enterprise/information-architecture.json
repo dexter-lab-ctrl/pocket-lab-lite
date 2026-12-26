@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 595,
+  "page_count": 596,
   "page_types": [
     "overview",
     "guide",
@@ -5198,6 +5198,29 @@
       "source_or_generator": "development/developer-storage-r04-cross-workspace-coordination.md",
       "title": "Developer Storage P5 R04 — cross-workspace coordination",
       "url": "/development/developer-storage-r04-cross-workspace-coordination/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-r05-consolidated-qualification.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-r05-consolidated-qualification",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-r05-consolidated-qualification.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-r05-consolidated-qualification.md",
+      "title": "Developer Storage P5 R05 — consolidated qualification",
+      "url": "/development/developer-storage-r05-consolidated-qualification/"
     },
     {
       "additional_audiences": [],
@@ -20063,7 +20086,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "05538b17bbdb6e567d9b4b40abb89827df3fc8dc97b2890482dbe11496d6b88d",
+  "source_fingerprint": "28995efed5cb3e7ba63e63c258a4332e45319c01b6f43030fe0452bf6a126494",
   "top_level": [
     "start-here",
     "use",

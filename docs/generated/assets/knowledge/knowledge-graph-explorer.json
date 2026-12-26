@@ -17131,6 +17131,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_p5_r05.py",
+      "name": "tests/dev/test_dev_storage_p5_r05.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_p5_r05.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_p5_scheduler.py",
       "name": "tests/dev/test_dev_storage_p5_scheduler.py",
       "source_refs": [
@@ -47163,6 +47174,20 @@
       "id": "rel:69f12d409e7acd2e",
       "source": "reason:trusted_local_admin",
       "target": "test:tests/docs/test_operational_health_bridge.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_p5_r05.py"
+      ],
+      "id": "rel:69feefaeee06e7df",
+      "source": "reason:metadata_only",
+      "target": "test:tests/dev/test_dev_storage_p5_r05.py",
       "type": "verified_by"
     },
     {

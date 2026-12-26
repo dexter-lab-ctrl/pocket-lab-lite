@@ -39,6 +39,12 @@ MODES = ("observe", "assisted", "automatic")
 VERSION = "pocketlab-lite.dev-storage-maintenance/v1"
 RESULT = "pocketlab-lite.dev-storage-maintenance-result/v1"
 NAMES = tuple(sorted(inv.NAMESPACES))
+# The root scanner includes both P5-owned slots and separately owned R02/R04
+# child domains.  It validates only child type and never adopts, parses or
+# mutates records owned by another authority.
+CHILD_DIRECTORIES = frozenset((
+    "dirty", "admission", "r02-measurements", "r04", accounting_db.DIRECTORY,
+))
 # Only fixed existing P4 derivatives; never infer authority from a path.
 PLAN_CLASSES = {
     "docs-summaries": ("pocketlab-lite.docs-playwright", "deterministic-completion-summary", "/summary.json"),
@@ -156,16 +162,19 @@ def domain(root, *, create=False, shared=False):
                 return
             require_private(fd)
             stack.enter_context(lock(fd, shared=shared))
-            # The namespace is intentionally bounded. Leave unexpected entries
-            # and incomplete publication files untouched; do not adopt them.
+            # The namespace is intentionally bounded. R04 owns its separate
+            # child domain below the shared P5 root; validate only its type
+            # here and leave its records to the R04 authority. Leave all other
+            # unexpected entries and incomplete publication files untouched;
+            # do not adopt them.
             with os.scandir(fd) as entries:
                 for entry in entries:
                     if entry.name == ".next-" + LATEST:
                         _derived_temp(fd, entry.name)
                         continue
-                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission", accounting_db.DIRECTORY}:
+                    if entry.name not in {LATEST, OVERRIDE, *CHILD_DIRECTORIES}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
-                    if entry.name in {"dirty", "admission", accounting_db.DIRECTORY}:
+                    if entry.name in CHILD_DIRECTORIES:
                         if not entry.is_dir(follow_symlinks=False):
                             raise p.PolicyError("P5_NAMESPACE_INVALID")
                     elif not entry.is_file(follow_symlinks=False):
