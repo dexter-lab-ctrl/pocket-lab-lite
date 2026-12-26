@@ -156,16 +156,19 @@ def domain(root, *, create=False, shared=False):
                 return
             require_private(fd)
             stack.enter_context(lock(fd, shared=shared))
-            # The namespace is intentionally bounded. Leave unexpected entries
-            # and incomplete publication files untouched; do not adopt them.
+            # The namespace is intentionally bounded. R04 owns its separate
+            # child domain below the shared P5 root; validate only its type
+            # here and leave its records to the R04 authority. Leave all other
+            # unexpected entries and incomplete publication files untouched;
+            # do not adopt them.
             with os.scandir(fd) as entries:
                 for entry in entries:
                     if entry.name == ".next-" + LATEST:
                         _derived_temp(fd, entry.name)
                         continue
-                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission", accounting_db.DIRECTORY}:
+                    if entry.name not in {LATEST, OVERRIDE, "dirty", "admission", "r04", accounting_db.DIRECTORY}:
                         raise p.PolicyError("P5_PUBLICATION_UNCERTAIN")
-                    if entry.name in {"dirty", "admission", accounting_db.DIRECTORY}:
+                    if entry.name in {"dirty", "admission", "r04", accounting_db.DIRECTORY}:
                         if not entry.is_dir(follow_symlinks=False):
                             raise p.PolicyError("P5_NAMESPACE_INVALID")
                     elif not entry.is_file(follow_symlinks=False):

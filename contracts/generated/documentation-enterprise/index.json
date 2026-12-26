@@ -24092,8 +24092,8 @@
           "tests/dev/test_dev_storage_p5_admission.py",
           "tests/dev/test_dev_storage_p5_r03.py",
           "tests/dev/test_dev_storage_p5_r04.py",
-          "tests/dev/test_dev_storage_r01_package_c.py",
-          "tests/dev/test_dev_storage_r03_producers.py"
+          "tests/dev/test_dev_storage_p5_r05.py",
+          "tests/dev/test_dev_storage_r01_package_c.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -44983,7 +44983,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 595,
+      "page_count": 596,
       "top_level": [
         "start-here",
         "use",
@@ -52867,7 +52867,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "cbd52f04c8068439d549b67460fbaee5836b2fb1454def253381d1b6fdd30180",
+        "documentation": "a318ed12e55c4a04bb49647e45820619d0fe3bfdb0163e6e4cdcb7d4b06896a0",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
@@ -101154,7 +101154,47 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_r04.py"
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r05.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r05",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_r05.py"
+        ],
+        "name": "lite:dev:storage:p5:r05",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run bounded R05 integrated maintenance, accounting and R04 seam fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_policy.py tests/dev/test_dev_storage_p5_admission.py tests/dev/test_dev_storage_p5_r02.py tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p5_accounting.py tests/dev/test_dev_storage_p5_sqlite.py tests/dev/test_dev_storage_p5_r03.py tests/dev/test_dev_storage_p5_r04.py tests/dev/test_dev_storage_p5_r05.py"
         ],
         "dependencies": [],
         "environment": [],
@@ -101175,6 +101215,7 @@
           "tests/dev/test_dev_storage_p5_r02.py",
           "tests/dev/test_dev_storage_p5_r03.py",
           "tests/dev/test_dev_storage_p5_r04.py",
+          "tests/dev/test_dev_storage_p5_r05.py",
           "tests/dev/test_dev_storage_p5_scheduler.py",
           "tests/dev/test_dev_storage_p5_sqlite.py"
         ],
@@ -135251,5 +135292,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "0dbcc7d1dddf665ffc5dcf74e27e7b3552081ba2cb0bf91a0287777b1dd555cf"
+  "source_fingerprint": "bb432696e4e9a5fbb1a30b566bf5831298a69e289a4df0cf4cc5aaaf314d690e"
 }
