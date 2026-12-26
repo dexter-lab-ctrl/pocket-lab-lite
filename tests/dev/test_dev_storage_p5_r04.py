@@ -328,10 +328,12 @@ def test_completed_history_rolls_over_with_explicit_outside_window_replay(worksp
     names = [item.name for item in history.iterdir()
              if item.name.endswith(".json") and item.name != r04.HISTORY_COMPACTION]
     assert len(names) == r04.MAX_HISTORY
-    assert (history / (rows[0]["transaction_id"] + ".json")).exists()
+    # A completed R03 binding with an exact terminal/local binding is redundant
+    # coordinator metadata and may leave the bounded replay window.
+    assert not (history / (rows[0]["transaction_id"] + ".json")).exists()
     assert (history / r04.HISTORY_COMPACTION).exists()
     with pytest.raises(p.PolicyError, match="P5_R04_TRANSACTION_OUTSIDE_REPLAY_WINDOW"):
-        r04.reconcile(a, rows[1]["transaction_id"])
+        r04.reconcile(a, rows[0]["transaction_id"])
 
 
 def test_history_rollover_interruption_is_durable_and_resumable(workspaces, monkeypatch):
@@ -359,6 +361,171 @@ def test_history_rollover_interruption_is_durable_and_resumable(workspaces, monk
     with fs.absolute_dir(r04._state_path()) as state:
         assert r04._resume_history_rollover(state) is True
     assert r04.status(a)["status"] == "ready"
+
+
+def test_public_repeated_rollover_generations_retire_completed_intents(workspaces, monkeypatch):
+    a, _ = workspaces
+    monkeypatch.setattr(r04, "MAX_HISTORY", 4)
+    for index in range(12):
+        scope = f"public-rollover-{index:02d}"
+        row = _reserve(a, scope=scope)
+        _complete(a, row, scope)
+    history = r04._state_path() / r04.HISTORY
+    compaction = p.decode((history / r04.HISTORY_COMPACTION).read_bytes())
+    records = [item for item in history.iterdir()
+               if item.name.endswith(".json") and item.name != r04.HISTORY_COMPACTION]
+    intents = list((a / r04.LOCAL_DOMAIN).glob(r04.LOCAL_INTENT_PREFIX + "*" + r04.LOCAL_INTENT_SUFFIX))
+    assert compaction["generation"] >= 7
+    assert len(records) == r04.MAX_HISTORY
+    assert intents == []
+    assert r04.reconcile(a, p.decode((r04._state_path() / r04.DOMAIN_SLOT).read_bytes())["transaction_id"])["state"] == "completed"
+
+
+def test_public_sustained_r03_and_p3_transactions_cross_retention_bound(workspaces, monkeypatch):
+    a, _ = workspaces
+    monkeypatch.setattr("dev_storage_qualification_preflight.git", lambda *_args: SOURCE)
+    monkeypatch.setattr(
+        r04,
+        "_authoritative_p3_receipt",
+        lambda _root, value: {
+            "operation_id": value["p3_operation_id"],
+            "outcome": "completed",
+            "verification": "verified",
+            "recovery_required": False,
+            "receipt": "public-p3",
+        },
+    )
+    with browser.managed_run(a) as (owned, result):
+        result.update(exit_code=0, child_terminal_digest=_child_receipt(owned, 0))
+    for index in range(r04.MAX_HISTORY + 2):
+        if index % 2:
+            operation = f"{index + 1:064x}"
+            with r04.lifecycle(a, operation_id=operation):
+                pass
+        else:
+            scope = f"public-sustained-{index:03d}"
+            row = _reserve(a, scope=scope)
+            _complete(a, row, scope)
+    history = r04._state_path() / r04.HISTORY
+    compaction = p.decode((history / r04.HISTORY_COMPACTION).read_bytes())
+    records = [item for item in history.iterdir()
+               if item.name.endswith(".json") and item.name != r04.HISTORY_COMPACTION]
+    assert compaction["generation"] >= 2
+    assert len(records) == r04.MAX_HISTORY
+    assert r04.status(a)["state"] == "completed"
+
+
+def test_repeated_denied_admissions_do_not_exhaust_local_intents(workspaces, monkeypatch):
+    a, b = workspaces
+    monkeypatch.setattr(r04, "MAX_LOCAL_INTENTS", 4)
+    first = _reserve(a, scope="denied-holder")
+    for index in range(12):
+        with pytest.raises(p.PolicyError, match="P5_R04_SHARED_SLOT_BUSY"):
+            _reserve(b, scope=f"denied-{index:02d}")
+    intents = list((b / r04.LOCAL_DOMAIN).glob(r04.LOCAL_INTENT_PREFIX + "*" + r04.LOCAL_INTENT_SUFFIX))
+    assert intents == []
+    _complete(a, first, "denied-holder")
+    second = _reserve(b, scope="denied-after-release")
+    _complete(b, second, "denied-after-release")
+    assert r04.status(b)["state"] == "completed"
+
+
+def test_public_mutation_resumes_interrupted_rollover_after_restart(workspaces, monkeypatch):
+    a, _ = workspaces
+    monkeypatch.setattr(r04, "MAX_HISTORY", 4)
+    for index in range(5):
+        scope = f"restart-fill-{index}"
+        row = _reserve(a, scope=scope)
+        _complete(a, row, scope)
+    original_unlink = r04.os.unlink
+    interrupted = {"value": False}
+
+    def stop_once(name, *args, **kwargs):
+        if kwargs.get("dir_fd") is not None and not interrupted["value"]:
+            interrupted["value"] = True
+            raise OSError("fixture public rollover interruption")
+        return original_unlink(name, *args, **kwargs)
+
+    monkeypatch.setattr(r04.os, "unlink", stop_once)
+    with pytest.raises(OSError, match="public rollover interruption"):
+        _reserve(a, scope="restart-interrupted")
+    marker = r04._state_path() / r04.HISTORY / r04.HISTORY_NEXT
+    assert marker.exists()
+    marker_bytes = marker.read_bytes()
+    assert r04.status(a)["reason_codes"] == ["P5_R04_HISTORY_ROLLOVER_UNCERTAIN"]
+    assert marker.read_bytes() == marker_bytes
+    monkeypatch.setattr(r04.os, "unlink", original_unlink)
+    resumed = _reserve(a, scope="restart-resumed")
+    _complete(a, resumed, "restart-resumed")
+    assert not marker.exists()
+    assert r04.status(a)["state"] == "completed"
+    # The interrupted pre-publication intent remains as unresolved evidence.
+    intents = list((a / r04.LOCAL_DOMAIN).glob(r04.LOCAL_INTENT_PREFIX + "*" + r04.LOCAL_INTENT_SUFFIX))
+    assert len(intents) == 1
+
+
+def test_public_mutation_resumes_interrupted_compaction_publish(workspaces, monkeypatch):
+    a, _ = workspaces
+    monkeypatch.setattr(r04, "MAX_HISTORY", 4)
+    for index in range(5):
+        scope = f"publish-fill-{index}"
+        row = _reserve(a, scope=scope)
+        _complete(a, row, scope)
+    original_replace = r04.os.replace
+    interrupted = {"value": False}
+
+    def stop_compaction(src, dst, *args, **kwargs):
+        if dst == r04.HISTORY_COMPACTION and not interrupted["value"]:
+            interrupted["value"] = True
+            raise OSError("fixture compaction publish interruption")
+        return original_replace(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(r04.os, "replace", stop_compaction)
+    with pytest.raises(OSError, match="compaction publish interruption"):
+        _reserve(a, scope="publish-interrupted")
+    history = r04._state_path() / r04.HISTORY
+    assert (history / r04.HISTORY_NEXT).exists()
+    assert (history / r04.HISTORY_COMPACTION_NEXT).exists()
+    assert r04.status(a)["reason_codes"] == ["P5_R04_HISTORY_ROLLOVER_UNCERTAIN"]
+    monkeypatch.setattr(r04.os, "replace", original_replace)
+    resumed = _reserve(a, scope="publish-resumed")
+    _complete(a, resumed, "publish-resumed")
+    assert not (history / r04.HISTORY_NEXT).exists()
+    assert not (history / r04.HISTORY_COMPACTION_NEXT).exists()
+    assert r04.status(a)["state"] == "completed"
+
+
+def test_public_p3_reconcile_routes_to_exact_lifecycle_receipt(workspaces, monkeypatch, capsys):
+    a, _ = workspaces
+    monkeypatch.setattr("dev_storage_qualification_preflight.git", lambda *_args: SOURCE)
+    operation = "b" * 64
+    monkeypatch.setattr(r04, "_authoritative_p3_receipt",
+                        lambda *_args: (_ for _ in ()).throw(
+                            p.PolicyError("P5_R04_P3_TERMINAL_UNPROVEN")))
+    with r04.lifecycle(a, operation_id=operation) as claim:
+        transaction = claim["transaction_id"]
+    terminal = {"operation_id": operation, "outcome": "completed",
+                "verification": "verified", "recovery_required": False,
+                "receipt": "public-reconcile"}
+    monkeypatch.setattr(r04, "_authoritative_p3_receipt", lambda *_args: terminal)
+    original = r04.reconcile_lifecycle
+    calls = []
+
+    def routed(root, transaction_id):
+        calls.append(transaction_id)
+        return original(root, transaction_id)
+
+    monkeypatch.setattr(r04, "reconcile_lifecycle", routed)
+    monkeypatch.setattr(p, "ROOT", a)
+    assert r04.main(["reconcile", "--transaction", transaction]) == 0
+    first_output = p.decode(capsys.readouterr().out.encode())
+    assert calls == [transaction]
+    assert first_output["state"] == "completed"
+    assert first_output["terminal_digest"] == p.digest(terminal)
+    assert r04.main(["reconcile", "--transaction", transaction]) == 0
+    second_output = p.decode(capsys.readouterr().out.encode())
+    assert second_output["state"] == "completed"
+    assert second_output["terminal_digest"] == p.digest(terminal)
 
 
 def test_malformed_history_fails_closed_without_replacement(workspaces):

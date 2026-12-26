@@ -167,7 +167,7 @@ def bind_owner(root, token, run, *, producer="browser"):
     """Bind the newly published owner/root before launching the workload."""
     qualification_fence()
     root = Path(root).absolute()
-    with reservations.gate(root) as (fd, workspace):
+    with reservations.gate(root, resume_rollover=True) as (fd, workspace):
         value = reservations.current(fd, workspace)
         reservations.exact(value, producer, token, run)
         source_fence(root, value)
@@ -358,7 +358,7 @@ def reconcile(root, token, *, finalize_incomplete=False):
         qualification_fence()
         if not isinstance(token, str) or not ID.fullmatch(token):
             raise p.PolicyError("P5_R03_RESERVATION_ID_INVALID")
-        with reservations.gate(root, allow_pending=True) as (fd, workspace):
+        with reservations.gate(root, allow_pending=True, resume_rollover=True) as (fd, workspace):
             value = reservations.current(fd, workspace)
             if not value or value["reservation_id"] != token:
                 raise p.PolicyError("P5_R03_RESERVATION_CHANGED")

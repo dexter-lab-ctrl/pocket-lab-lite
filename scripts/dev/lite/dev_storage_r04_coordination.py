@@ -42,6 +42,7 @@ HISTORY_COMPACTION = "compaction.json"
 HISTORY_NEXT = ".next-history-rollover"
 HISTORY_COMPACTION_VERSION = "pocketlab-lite.dev-storage-r04-history-compaction/v1"
 HISTORY_ROLLOVER_VERSION = "pocketlab-lite.dev-storage-r04-history-rollover/v1"
+HISTORY_COMPACTION_NEXT = ".next-" + HISTORY_COMPACTION
 MEMBERS = "members"
 MAX_HISTORY = 128
 MAX_LOCAL_INTENTS = 256
@@ -151,7 +152,7 @@ def _workspace_info(root):
         }
 
 
-def _scan_local(fd):
+def _local_intent_names(fd):
     intents = []
     for item in os.scandir(fd):
         if item.name == LOCAL_SLOT and item.is_file(follow_symlinks=False):
@@ -161,14 +162,25 @@ def _scan_local(fd):
             intents.append(item.name)
             continue
         _error("P5_R04_PUBLICATION_UNCERTAIN")
+    return intents
+
+
+def _scan_local(fd):
+    intents = _local_intent_names(fd)
     if len(intents) > MAX_LOCAL_INTENTS:
         _error("P5_R04_LOCAL_INTENT_BOUND")
 
 
-def _history_record_names(history):
+def _history_record_names(history, *, allow_pending_rollover=False):
     names = []
     for item in os.scandir(history):
         if item.name == HISTORY_NEXT:
+            if allow_pending_rollover and item.is_file(follow_symlinks=False):
+                continue
+            _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+        if item.name == HISTORY_COMPACTION_NEXT:
+            if allow_pending_rollover and item.is_file(follow_symlinks=False):
+                continue
             _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
         if item.name == HISTORY_COMPACTION:
             if not item.is_file(follow_symlinks=False):
@@ -183,9 +195,10 @@ def _history_record_names(history):
     return sorted(names)
 
 
-def _validate_history(history, meta):
-    names = _history_record_names(history)
-    if len(names) > MAX_HISTORY:
+def _validate_history(history, meta, *, allow_pending_rollover=False):
+    names = _history_record_names(history, allow_pending_rollover=allow_pending_rollover)
+    pending_capacity = 1 if allow_pending_rollover and exists(history, HISTORY_NEXT) else 0
+    if len(names) > MAX_HISTORY + pending_capacity:
         _error("P5_R04_HISTORY_UNCERTAIN")
     for name in names:
         try:
@@ -216,7 +229,7 @@ def _replace_record(fd, name, value, *, schema):
     os.fsync(fd)
 
 
-def _scan_local_intent(root, reservation_id):
+def _scan_local_intent(root, reservation_id, *, enforce_bound=True):
     if not isinstance(reservation_id, str) or not re.fullmatch(r"[a-f0-9]{32}", reservation_id):
         _error("P5_R04_BINDING_INVALID")
     name = LOCAL_INTENT_PREFIX + reservation_id + LOCAL_INTENT_SUFFIX
@@ -226,7 +239,8 @@ def _scan_local_intent(root, reservation_id):
             with relative_dir(repo, LOCAL_DOMAIN) as fd:
                 require_private(fd)
                 with lock(fd, shared=True):
-                    _scan_local(fd)
+                    if enforce_bound:
+                        _scan_local(fd)
                     if not exists(fd, name):
                         return None
                     value = record(fd, name, "p5-r04-local-intent")
@@ -251,6 +265,7 @@ def _write_or_update_intent(root, value, *, state, transaction_id=None):
               "reservation": value,
               "execution_authorization": False}
     p.validate_schema("p5-r04-local-intent", intent)
+    _retire_obsolete_intents(root)
     with absolute_dir(root) as repo:
         with relative_dir(repo, LOCAL_DOMAIN, create=True) as fd:
             require_private(fd)
@@ -265,7 +280,9 @@ def _write_or_update_intent(root, value, *, state, transaction_id=None):
 
 def write_local_intent(root, value):
     """Persist exact local publication intent before a shared claim exists."""
-    existing = _scan_local_intent(root, value["reservation_id"])
+    if is_enrolled(root):
+        require_enrolled_coordinator(root, resume_rollover=True)
+    existing = _scan_local_intent(root, value["reservation_id"], enforce_bound=False)
     if existing is not None:
         if existing["reservation"] != value and existing["state"] != "completed":
             _error("P5_R04_PUBLICATION_INTENT_CONFLICT")
@@ -276,7 +293,7 @@ def write_local_intent(root, value):
 
 def update_local_intent(root, value, *, state):
     """Retain the exact local payload as crash-recovery evidence."""
-    existing = _scan_local_intent(root, value["reservation_id"])
+    existing = _scan_local_intent(root, value["reservation_id"], enforce_bound=False)
     if existing is None:
         _error("P5_R04_PUBLICATION_INTENT_MISSING")
     ignored = {"coordination", "state", "terminal_digest"}
@@ -291,6 +308,107 @@ def update_local_intent(root, value, *, state):
     _write_or_update_intent(root, value, state=state, transaction_id=transaction_id)
 
 
+def _intent_is_obsolete(value, completed_transactions):
+    reservation = value.get("reservation")
+    link = reservation.get("coordination") if isinstance(reservation, dict) else None
+    if (value.get("state") != "completed" or not isinstance(reservation, dict)
+            or reservation.get("state") != "completed"
+            or not isinstance(reservation.get("terminal_digest"), str)
+            or not isinstance(value.get("transaction_id"), str)
+            or not isinstance(link, dict)
+            or link.get("transaction_id") != value["transaction_id"]):
+        return False
+    # A completed coordination link is the local proof that this intent was
+    # written after shared settlement. The coordinator record is an
+    # additional proof for older intents whose link state predates this rule.
+    return (link.get("state") == "completed"
+            or value["transaction_id"] in completed_transactions)
+
+
+def _completed_shared_transactions():
+    completed = set()
+    with _open_state(_state_path(), create=False) as state:
+        if state is None:
+            return completed
+        with lock(state, shared=True):
+            _scan_domain(state)
+            current = _slot(state)
+            if current is not None and current.get("state") == "completed":
+                completed.add(current["transaction_id"])
+            with relative_dir(state, HISTORY, private=True) as history:
+                for name in _history_record_names(history):
+                    value = record(history, name, "p5-r04-coordination")
+                    if value.get("state") == "completed":
+                        completed.add(value["transaction_id"])
+    return completed
+
+
+def _retire_obsolete_intents(root):
+    """Retire only completed intents with durable settlement proof."""
+    completed_transactions = _completed_shared_transactions()
+    root = Path(root).absolute()
+    try:
+        with absolute_dir(root) as repo:
+            with relative_dir(repo, LOCAL_DOMAIN) as fd:
+                require_private(fd)
+                with lock(fd):
+                    obsolete = []
+                    for name in _local_intent_names(fd):
+                        try:
+                            value = record(fd, name, "p5-r04-local-intent")
+                            p.validate_schema("p5-producer-reservation", value["reservation"])
+                        except (OSError, ValueError, TypeError, KeyError) as exc:
+                            raise p.PolicyError("P5_R04_PUBLICATION_UNCERTAIN") from exc
+                        if _intent_is_obsolete(value, completed_transactions):
+                            obsolete.append(name)
+                    for name in obsolete:
+                        os.unlink(name, dir_fd=fd)
+                    if obsolete:
+                        os.fsync(fd)
+    except FileNotFoundError:
+        return
+
+
+def retire_obsolete_intents(root):
+    """Retire only local intents with already verified terminal settlement."""
+    _retire_obsolete_intents(root)
+
+
+def retire_refused_intent(root, reservation_id):
+    """Remove only an intent refused before any local/shared publication."""
+    if not isinstance(reservation_id, str) or not re.fullmatch(r"[a-f0-9]{32}", reservation_id):
+        _error("P5_R04_BINDING_INVALID")
+    name = LOCAL_INTENT_PREFIX + reservation_id + LOCAL_INTENT_SUFFIX
+    with _open_state(_state_path(), create=False) as state:
+        if state is not None:
+            with lock(state, shared=True):
+                current = _slot(state)
+                if current is not None and current.get("local_reservation_id") == reservation_id:
+                    _error("P5_R04_PUBLICATION_UNCERTAIN")
+    root = Path(root).absolute()
+    try:
+        with absolute_dir(root) as repo:
+            with relative_dir(repo, LOCAL_DOMAIN) as fd:
+                require_private(fd)
+                with lock(fd):
+                    _local_intent_names(fd)
+                    if not exists(fd, name):
+                        return False
+                    value = record(fd, name, "p5-r04-local-intent")
+                    reservation = value.get("reservation")
+                    if (value.get("state") != "prepared"
+                            or value.get("transaction_id") is not None
+                            or not isinstance(reservation, dict)
+                            or reservation.get("state") != "active"
+                            or reservation.get("coordination") is not None):
+                        _error("P5_R04_PUBLICATION_UNCERTAIN")
+                    os.unlink(name, dir_fd=fd)
+                    os.fsync(fd)
+                    return True
+    except FileNotFoundError:
+        return False
+
+
 def _read_enrollment(root):
     root = Path(root).absolute()
     try:
@@ -298,7 +416,7 @@ def _read_enrollment(root):
             with relative_dir(repo, LOCAL_DOMAIN) as fd:
                 require_private(fd)
                 with lock(fd, shared=True):
-                    _scan_local(fd)
+                    _local_intent_names(fd)
                     if not exists(fd, LOCAL_SLOT):
                         return None
                     value = record(fd, LOCAL_SLOT, "p5-r04-enrollment")
@@ -312,7 +430,7 @@ def is_enrolled(root):
     return _read_enrollment(root) is not None
 
 
-def _scan_domain(fd, *, allow_empty=False):
+def _scan_domain(fd, *, allow_empty=False, allow_pending_rollover=False):
     names = []
     for item in os.scandir(fd):
         names.append(item.name)
@@ -332,7 +450,7 @@ def _scan_domain(fd, *, allow_empty=False):
         _error("P5_R04_COORDINATOR_STATE_UNCERTAIN")
     meta = record(fd, DOMAIN_META, "p5-r04-coordination-domain")
     with relative_dir(fd, HISTORY, private=True) as history:
-        _validate_history(history, meta)
+        _validate_history(history, meta, allow_pending_rollover=allow_pending_rollover)
     with relative_dir(fd, MEMBERS, private=True) as members:
         member_names = [item.name for item in os.scandir(members)]
         if len(member_names) > MAX_MEMBERS or any(
@@ -441,7 +559,7 @@ def enroll(root):
     root = Path(root).absolute()
     old = _read_enrollment(root)
     if old is not None:
-        validate_enrollment(root)
+        validate_enrollment(root, resume_rollover=True)
         return old
     info = _workspace_info(root)
     _assert_no_local_reservation(root)
@@ -489,7 +607,7 @@ def enroll(root):
             return marker
 
 
-def validate_enrollment(root):
+def validate_enrollment(root, *, resume_rollover=False):
     marker = _read_enrollment(root)
     if marker is None:
         _error("P5_R04_WORKSPACE_NOT_ENROLLED")
@@ -505,8 +623,8 @@ def validate_enrollment(root):
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
         require_private(fd)
-        with lock(fd, shared=True):
-            meta = _scan_domain(fd)
+        with lock(fd, shared=not resume_rollover):
+            meta = _scan_domain(fd, allow_pending_rollover=resume_rollover)
             _validate_domain(meta, fd, expected=marker)
             with relative_dir(fd, MEMBERS) as members:
                 name = _member_name(marker["workspace"])
@@ -514,12 +632,14 @@ def validate_enrollment(root):
                     _error("P5_R04_ENROLLMENT_RECORD_MISSING")
                 if record(members, name, "p5-r04-enrollment") != marker:
                     _error("P5_R04_ENROLLMENT_BINDING_INVALID")
+            if resume_rollover:
+                _resume_history_rollover(fd)
     return marker
 
 
-def require_enrolled_coordinator(root):
+def require_enrolled_coordinator(root, *, resume_rollover=False):
     """Fail closed for an enrolled workspace when shared state is unavailable."""
-    return validate_enrollment(root)
+    return validate_enrollment(root, resume_rollover=resume_rollover)
 
 
 def _replace(fd, value):
@@ -598,9 +718,10 @@ def _protected_history(value):
     """Only compact completed records with no recovery authority or hold."""
     return (value.get("state") != "completed"
             or value.get("terminal_digest") is None
-            or value.get("local_binding_digest") is None
-            or value.get("r03_binding_digest") is not None
-            or value.get("producer") == "p3-lifecycle")
+            or (value.get("producer") == "p3-lifecycle"
+                and not re.fullmatch(r"[a-f0-9]{64}", str(value.get("p3_operation_id"))))
+            or (value.get("producer") != "p3-lifecycle"
+                and value.get("local_binding_digest") is None))
 
 
 def _history_summary(value):
@@ -634,6 +755,31 @@ def _next_compaction(existing, domain_id, rows):
             "execution_authorization": False}
 
 
+def _publish_compaction(history, previous, target):
+    """Atomically publish the next verified compaction generation."""
+    temporary = HISTORY_COMPACTION_NEXT
+    try:
+        if exists(history, temporary):
+            staged = record(history, temporary, "p5-r04-history-compaction")
+            if staged != target:
+                _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+        else:
+            atomic_record(history, temporary, target, schema="p5-r04-history-compaction")
+        current = (record(history, HISTORY_COMPACTION, "p5-r04-history-compaction")
+                   if exists(history, HISTORY_COMPACTION) else None)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        raise p.PolicyError("P5_R04_HISTORY_ROLLOVER_UNCERTAIN") from exc
+    if current == target:
+        if exists(history, temporary):
+            os.unlink(temporary, dir_fd=history)
+            os.fsync(history)
+        return
+    if current != previous:
+        _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+    os.replace(temporary, HISTORY_COMPACTION, src_dir_fd=history, dst_dir_fd=history)
+    os.fsync(history)
+
+
 def _resume_history_rollover(fd):
     """Finish only the exact durable rollover intent left by this coordinator."""
     with relative_dir(fd, HISTORY, private=True) as history:
@@ -650,6 +796,24 @@ def _resume_history_rollover(fd):
                 or marker["new_record"]["domain_id"] != meta["domain_id"] \
                 or marker["compaction"]["domain_id"] != meta["domain_id"]:
             _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+        previous = marker.get("previous_compaction")
+        if previous is not None:
+            try:
+                p.validate_schema("p5-r04-history-compaction", previous)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                raise p.PolicyError("P5_R04_HISTORY_ROLLOVER_UNCERTAIN") from exc
+            if previous["domain_id"] != meta["domain_id"]:
+                _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+            if (marker["compaction"]["generation"] != previous["generation"] + 1
+                    or marker["compaction"]["compacted_count"] <= previous["compacted_count"]
+                    or marker["compaction"]["first_transaction_id"] != previous["first_transaction_id"]):
+                _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+            if marker["compaction"]["compacted_count"] != previous["compacted_count"] + len(marker["evicted"]):
+                _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+        elif marker["compaction"]["generation"] != 1:
+            _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
+        if previous is None and marker["compaction"]["compacted_count"] != len(marker["evicted"]):
+            _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
         new_record = marker["new_record"]
         new_name = new_record["transaction_id"] + ".json"
         if exists(history, new_name):
@@ -657,13 +821,7 @@ def _resume_history_rollover(fd):
                 _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
         else:
             atomic_record(history, new_name, new_record, schema="p5-r04-coordination")
-        if exists(history, HISTORY_COMPACTION):
-            if record(history, HISTORY_COMPACTION,
-                      "p5-r04-history-compaction") != marker["compaction"]:
-                _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
-        else:
-            atomic_record(history, HISTORY_COMPACTION, marker["compaction"],
-                          schema="p5-r04-history-compaction")
+        _publish_compaction(history, previous, marker["compaction"])
         for item in marker["evicted"]:
             name = item["transaction_id"] + ".json"
             if name == new_name:
@@ -709,6 +867,7 @@ def _archive_completed(fd, old):
                   "new_record": old,
                   "evicted": [{"transaction_id": row["transaction_id"],
                                "record_digest": p.digest(row)} for row in evicted],
+                  "previous_compaction": prior,
                   "compaction": compaction,
                   "execution_authorization": False}
         p.validate_schema("p5-r04-history-rollover", marker)
@@ -801,7 +960,7 @@ def _recover_local_publication(root, shared):
 def prepare(root, *, producer, scope, local_reservation_id, source_head,
             source_tree, policy_digest, filesystems):
     """Publish a prepared shared claim before local P5 publication."""
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     if producer not in PRODUCER_IDS or producer == "p3-lifecycle":
         _error("P5_R04_PRODUCER_UNSUPPORTED")
     if not isinstance(scope, str) or len(scope) != 64 or not isinstance(local_reservation_id, str) \
@@ -852,7 +1011,7 @@ def prepare(root, *, producer, scope, local_reservation_id, source_head,
 
 
 def link_local(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -875,7 +1034,7 @@ def link_local(root, transaction_id):
 
 
 def mark_executing(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -894,7 +1053,7 @@ def mark_executing(root, transaction_id):
 
 
 def _settlement_pending(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -916,7 +1075,7 @@ def _settlement_pending(root, transaction_id):
 
 
 def _finish_settlement(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -944,7 +1103,15 @@ def settle(root, transaction_id):
 
 def reconcile(root, transaction_id):
     """Use exact R03 recovery, then settle the shared claim idempotently."""
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
+    with _open_state(_state_path(), create=False) as current_fd:
+        if current_fd is None:
+            _error("P5_R04_COORDINATOR_UNAVAILABLE")
+        with lock(current_fd, shared=True):
+            current = _slot(current_fd)
+    if (current is not None and current.get("transaction_id") == transaction_id
+            and current.get("producer") == "p3-lifecycle"):
+        return reconcile_lifecycle(root, transaction_id)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -1042,7 +1209,7 @@ def begin_lifecycle(root, *, operation_id=None):
     if operation_id is not None and (not isinstance(operation_id, str)
                                      or not re.fullmatch(r"[a-f0-9]{64}", operation_id)):
         _error("P5_R04_P3_OPERATION_BINDING_INVALID")
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     _assert_no_local_reservation(root)
     info = _workspace_info(root)
     from dev_storage_qualification_preflight import git
@@ -1084,7 +1251,7 @@ def begin_lifecycle(root, *, operation_id=None):
 
 
 def finish_lifecycle(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -1113,7 +1280,7 @@ def finish_lifecycle(root, transaction_id):
 
 
 def interrupt_lifecycle(root, transaction_id):
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
@@ -1132,7 +1299,7 @@ def interrupt_lifecycle(root, transaction_id):
 
 def reconcile_lifecycle(root, transaction_id):
     """Complete an interrupted P3 claim only from its exact terminal receipt."""
-    marker = validate_enrollment(root)
+    marker = validate_enrollment(root, resume_rollover=True)
     with _open_state(_state_path(), create=False) as fd:
         if fd is None:
             _error("P5_R04_COORDINATOR_UNAVAILABLE")

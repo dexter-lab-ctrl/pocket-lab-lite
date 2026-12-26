@@ -68,12 +68,13 @@ def canonical_producer(producer):
 
 
 @contextmanager
-def gate(root, *, create=False, shared=False, allow_pending=False, coordination=True):
+def gate(root, *, create=False, shared=False, allow_pending=False, coordination=True,
+         resume_rollover=False):
     root = Path(root).absolute()
     if coordination:
         from dev_storage_r04_coordination import is_enrolled, require_enrolled_coordinator
         if is_enrolled(root):
-            require_enrolled_coordinator(root)
+            require_enrolled_coordinator(root, resume_rollover=resume_rollover)
     LocalObservation(root)
     with absolute_dir(root) as repo:
         workspace = workspace_identity(root, repo)
@@ -355,11 +356,17 @@ def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
     if recovery:
         from dev_storage_p5_recovery import new_descriptor
         value["recovery"] = new_descriptor(value, scope)
+    r04.require_enrolled_coordinator(root, resume_rollover=True)
     r04.write_local_intent(root, value)
-    shared = r04.prepare(root, producer=producer, scope=value["scope"],
-                         local_reservation_id=token, source_head=source_head,
-                         source_tree=source_tree, policy_digest=policy_digest,
-                         filesystems=value["filesystems"])
+    try:
+        shared = r04.prepare(root, producer=producer, scope=value["scope"],
+                             local_reservation_id=token, source_head=source_head,
+                             source_tree=source_tree, policy_digest=policy_digest,
+                             filesystems=value["filesystems"])
+    except p.PolicyError as exc:
+        if str(exc) == "P5_R04_SHARED_SLOT_BUSY":
+            r04.retire_refused_intent(root, token)
+        raise
     value["coordination"] = {
         "schema_version": r04.LOCAL_LINK_VERSION,
         "domain_id": shared["domain_id"],
@@ -407,7 +414,7 @@ def exact(value, producer, token, scope):
 
 
 def recheck(root, producer, token, paths, *, scope=None, stage=None, measurement=None):
-    with gate(root, shared=True) as (fd, workspace):
+    with gate(root, shared=True, resume_rollover=True) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
         if (value["paths"] != path_scope(paths)
@@ -433,7 +440,7 @@ def complete(root, producer, token, terminal, *, scope=None):
     if not isinstance(terminal, dict) or not terminal:
         raise p.PolicyError("P5_RESERVATION_TERMINAL_REQUIRED")
     coordination = None
-    with gate(root) as (fd, workspace):
+    with gate(root, resume_rollover=True) as (fd, workspace):
         value = current(fd, workspace)
         exact(value, producer, token, scope)
         if producer != "release-dry-run" and terminal.get("run_id") != scope:
@@ -452,6 +459,10 @@ def complete(root, producer, token, terminal, *, scope=None):
         r04.update_local_intent(root, completed, state="completed")
         from dev_storage_r04_coordination import settle
         settle(root, coordination["transaction_id"])
+        settled = {**completed,
+                   "coordination": {**coordination, "state": "completed"}}
+        r04.update_local_intent(root, settled, state="completed")
+        r04.retire_obsolete_intents(root)
 
 
 @contextmanager

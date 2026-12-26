@@ -29,6 +29,7 @@
         }
       }
     },
+    "previous_compaction": {"anyOf": [{"type": "object"}, {"type": "null"}]},
     "compaction": {"type": "object"},
     "execution_authorization": {"const": false}
   }

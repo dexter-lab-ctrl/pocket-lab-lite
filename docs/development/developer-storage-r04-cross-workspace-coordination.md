@@ -65,8 +65,25 @@ uses the existing exact R03 owner/terminal route before publishing shared
 settlement. Replaying a completed transaction is idempotent.
 
 Completed records are retained in a bounded private history before the single
-slot is reused. Corrupt, partial, mismatched, or unknown records are refused
-without overwrite.
+slot is reused. Safe completed coordinator metadata is compacted only through a
+verified generation chain: the previous compaction, the next staged compaction,
+and the exact eviction digests must agree before the next generation is
+atomically published. Active, interrupted, uncertain, referenced, and
+authoritative recovery evidence is retained. A transaction outside the retained
+replay window has explicit `P5_R04_TRANSACTION_OUTSIDE_REPLAY_WINDOW` semantics;
+it is never silently reconstructed from a digest summary.
+
+Mutation entry points resume one exact pending rollover after validating the
+enrollment, owner, custody, and prior generation. Read-only status does not
+resume or rewrite a pending rollover and reports the state as uncertain. A
+crash during staged compaction publication is therefore recoverable only through
+the supported public mutation/reconciliation path. Local intents are retired
+only after a completed local reservation has an exact terminal digest and
+authoritative shared settlement proof. Pre-publication intents from refused or
+ambiguous admissions remain fail-closed evidence; only an exact intent created
+before a proven shared-slot refusal may be retired.
+
+Corrupt, partial, mismatched, or unknown records are refused without overwrite.
 
 ## Lock and authority ordering
 
@@ -90,9 +107,11 @@ daemon.
 
 The source and focused fixtures cover common-domain enrollment, distinct
 workspace binding, shared contention, prepared-publication persistence,
-settlement-pending recovery, location/alias changes, malformed state,
-read-only status, P3 lifecycle serialization, and an enrolled browser route
-using R03 owner binding and terminal replay.
+settlement-pending recovery, repeated history generations, interrupted staged
+rollover recovery through public mutation, bounded local-intent retirement,
+location/alias changes, malformed and unresolved state, read-only status, P3
+lifecycle serialization and public receipt-backed reconciliation, and an
+enrolled browser route using R03 owner binding and terminal replay.
 
 Native Dev-PC qualification must still pin two disposable native workspaces to
 the exact candidate source/tree and record independent storage observations.
