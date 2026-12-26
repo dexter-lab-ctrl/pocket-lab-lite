@@ -228,16 +228,42 @@ def test_read_only_status_does_not_create_state(tmp_path, monkeypatch):
     assert not (root / ".pocketlab-dev").exists()
 
 
-def test_lifecycle_claim_is_shared_and_normal_completion_is_reusable(workspaces, monkeypatch):
+def test_lifecycle_claim_requires_authoritative_p3_receipt(workspaces, monkeypatch):
     a, b = workspaces
     monkeypatch.setattr("dev_storage_qualification_preflight.git", lambda *_args: SOURCE)
-    with r04.lifecycle(a):
+    operation = "e" * 64
+    terminal = {"operation_id": operation, "outcome": "completed",
+                "verification": "verified", "recovery_required": False,
+                "receipt": "authoritative-p3"}
+    monkeypatch.setattr(r04, "_authoritative_p3_receipt", lambda *_args: terminal)
+    with r04.lifecycle(a, operation_id=operation):
         assert r04.status(b)["state"] == "executing"
         with pytest.raises(p.PolicyError, match="P5_R04_SHARED_SLOT_BUSY"):
             r04.begin_lifecycle(b)
     assert r04.status(b)["state"] == "completed"
-    with r04.lifecycle(b):
+    shared = p.decode((r04._state_path() / r04.DOMAIN_SLOT).read_bytes())
+    assert shared["terminal_digest"] == p.digest(terminal)
+    with r04.lifecycle(b, operation_id="f" * 64):
         assert r04.status(a)["state"] == "executing"
+
+
+def test_interrupted_p3_lifecycle_reconciles_only_from_exact_receipt(workspaces, monkeypatch):
+    a, _ = workspaces
+    monkeypatch.setattr("dev_storage_qualification_preflight.git", lambda *_args: SOURCE)
+    operation = "a" * 64
+    monkeypatch.setattr(r04, "_authoritative_p3_receipt",
+                        lambda *_args: (_ for _ in ()).throw(
+                            p.PolicyError("P5_R04_P3_TERMINAL_UNPROVEN")))
+    with r04.lifecycle(a, operation_id=operation) as claim:
+        transaction = claim["transaction_id"]
+    assert r04.status(a)["state"] == "interrupted"
+    terminal = {"operation_id": operation, "outcome": "completed",
+                "verification": "verified", "recovery_required": False,
+                "receipt": "authoritative-recovery"}
+    monkeypatch.setattr(r04, "_authoritative_p3_receipt", lambda *_args: terminal)
+    settled = r04.reconcile_lifecycle(a, transaction)
+    assert settled["state"] == "completed"
+    assert settled["terminal_digest"] == p.digest(terminal)
 
 
 def test_malformed_shared_slot_is_uncertain_and_never_overwritten(workspaces):
@@ -263,3 +289,148 @@ def test_r04_contracts_and_local_link_are_schema_valid(workspaces):
     p.validate_schema("p5-r04-coordination", shared)
     assert local["coordination"]["transaction_id"] == shared["transaction_id"]
     assert row["r04_domain_id"] == shared["domain_id"]
+
+
+def _history_base(root):
+    return r04.prepare(root, producer="docs", scope=p.digest("history-base"),
+                       local_reservation_id="1" * 32, source_head=SOURCE,
+                       source_tree=SOURCE, policy_digest="2" * 64,
+                       filesystems=["3" * 64])
+
+
+def _fill_history(base, count=128, protected_index=None):
+    rows = []
+    for index in range(count):
+        transaction_id = f"{index:032x}"
+        row = {**base, "transaction_id": transaction_id, "state": "completed",
+               "updated_at": AT, "local_binding_digest": "4" * 64,
+               "terminal_digest": "5" * 64,
+               "r03_binding_digest": "6" * 64 if index == protected_index else None}
+        rows.append(row)
+    with fs.absolute_dir(r04._state_path()) as state:
+        with fs.relative_dir(state, r04.HISTORY, private=True) as history:
+            for row in rows:
+                atomic_record(history, row["transaction_id"] + ".json", row,
+                              schema="p5-r04-coordination")
+    return rows
+
+
+def test_completed_history_rolls_over_with_explicit_outside_window_replay(workspaces):
+    a, _ = workspaces
+    base = _history_base(a)
+    rows = _fill_history(base, protected_index=0)
+    old = {**base, "transaction_id": "f" * 32, "state": "completed",
+           "updated_at": AT, "local_binding_digest": "7" * 64,
+           "terminal_digest": "8" * 64, "r03_binding_digest": None}
+    with fs.absolute_dir(r04._state_path()) as state:
+        r04._archive_completed(state, old)
+    history = r04._state_path() / r04.HISTORY
+    names = [item.name for item in history.iterdir()
+             if item.name.endswith(".json") and item.name != r04.HISTORY_COMPACTION]
+    assert len(names) == r04.MAX_HISTORY
+    assert (history / (rows[0]["transaction_id"] + ".json")).exists()
+    assert (history / r04.HISTORY_COMPACTION).exists()
+    with pytest.raises(p.PolicyError, match="P5_R04_TRANSACTION_OUTSIDE_REPLAY_WINDOW"):
+        r04.reconcile(a, rows[1]["transaction_id"])
+
+
+def test_history_rollover_interruption_is_durable_and_resumable(workspaces, monkeypatch):
+    a, _ = workspaces
+    base = _history_base(a)
+    _fill_history(base)
+    old = {**base, "transaction_id": "f" * 32, "state": "completed",
+           "updated_at": AT, "local_binding_digest": "7" * 64,
+           "terminal_digest": "8" * 64, "r03_binding_digest": None}
+    original_unlink = r04.os.unlink
+    interrupted = {"value": False}
+
+    def stop_once(name, *args, **kwargs):
+        if kwargs.get("dir_fd") is not None and not interrupted["value"]:
+            interrupted["value"] = True
+            raise OSError("fixture rollover interruption")
+        return original_unlink(name, *args, **kwargs)
+
+    monkeypatch.setattr(r04.os, "unlink", stop_once)
+    with fs.absolute_dir(r04._state_path()) as state:
+        with pytest.raises(OSError, match="rollover interruption"):
+            r04._archive_completed(state, old)
+    assert r04.status(a)["reason_codes"] == ["P5_R04_HISTORY_ROLLOVER_UNCERTAIN"]
+    monkeypatch.setattr(r04.os, "unlink", original_unlink)
+    with fs.absolute_dir(r04._state_path()) as state:
+        assert r04._resume_history_rollover(state) is True
+    assert r04.status(a)["status"] == "ready"
+
+
+def test_malformed_history_fails_closed_without_replacement(workspaces):
+    a, _ = workspaces
+    _history_base(a)
+    history = r04._state_path() / r04.HISTORY
+    (history / ("a" * 32 + ".json")).write_text("not-json\n", encoding="ascii")
+    result = r04.status(a)
+    assert result["status"] == "blocked"
+    assert result["reason_codes"] == ["P5_R04_HISTORY_UNCERTAIN"]
+
+
+def test_shared_prepublication_gap_rebuilds_only_exact_durable_intent(workspaces, monkeypatch):
+    a, _ = workspaces
+    original_publish = reservation.publish
+
+    def interrupt(*_args, **_kwargs):
+        raise OSError("fixture local publication interruption")
+
+    monkeypatch.setattr(reservation, "publish", interrupt)
+    with pytest.raises(OSError, match="local publication interruption"):
+        reservation.reserve(a, "docs", [a / "scratch"], scope="run-gap")
+    shared = p.decode((r04._state_path() / r04.DOMAIN_SLOT).read_bytes())
+    assert shared["state"] == "prepared"
+    monkeypatch.setattr(reservation, "publish", original_publish)
+    resumed = r04.reconcile(a, shared["transaction_id"])
+    assert resumed["state"] == "local_published"
+    assert reservation.status(a)["reservation_id"] == shared["local_reservation_id"]
+    _complete(a, {"reservation_id": shared["local_reservation_id"]}, "run-gap")
+    assert r04.status(a)["state"] == "completed"
+
+
+def test_missing_prepublication_intent_never_clears_prepared_shared_claim(workspaces, monkeypatch):
+    a, b = workspaces
+    original_publish = reservation.publish
+    monkeypatch.setattr(reservation, "publish", lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("stop")))
+    with pytest.raises(OSError):
+        reservation.reserve(a, "docs", [a / "scratch"], scope="run-gap-missing")
+    shared = p.decode((r04._state_path() / r04.DOMAIN_SLOT).read_bytes())
+    intent = a / r04.LOCAL_DOMAIN / (r04.LOCAL_INTENT_PREFIX + shared["local_reservation_id"] + r04.LOCAL_INTENT_SUFFIX)
+    intent.unlink()
+    monkeypatch.setattr(reservation, "publish", original_publish)
+    with pytest.raises(p.PolicyError, match="P5_R04_PUBLICATION_INTENT_MISSING"):
+        r04.reconcile(a, shared["transaction_id"])
+    with pytest.raises(p.PolicyError, match="P5_R04_SHARED_SLOT_BUSY"):
+        _reserve(b, scope="still-blocked")
+
+
+def test_coordinated_recheck_ignores_unqualified_stage_demand(workspaces, monkeypatch):
+    a, _ = workspaces
+    row = _reserve(a, scope="run-full-peak")
+
+    def unexpected_stage_demand(*_args, **_kwargs):
+        raise AssertionError("coordinated admission must not use stage demand")
+
+    monkeypatch.setattr("dev_storage_r02_measurement.stage_demand", unexpected_stage_demand)
+    result = reservation.recheck(a, "docs", row["reservation_id"], [a / "scratch"],
+                                scope="run-full-peak", stage="docs:partial",
+                                measurement={"required_bytes": 1, "required_inodes": 1})
+    assert result["required_bytes"] == reservation.PEAKS["docs"][0]
+    assert result["required_inodes"] == reservation.PEAKS["docs"][1]
+    assert result["admission_mode"] == "full-peak"
+    _complete(a, row, "run-full-peak")
+
+
+def test_r03_terminal_settlement_survives_advisory_capacity_readback_failure(workspaces, monkeypatch):
+    a, _ = workspaces
+    with browser.managed_run(a) as (owned, result):
+        result.update(exit_code=0, child_terminal_digest=_child_receipt(owned, 0))
+
+        def advisory_capacity_failure(*_args, **_kwargs):
+            raise p.PolicyError("P5_PRODUCER_CAPACITY_UNPROVEN")
+
+        monkeypatch.setattr(reservation, "recheck", advisory_capacity_failure)
+    assert r04.status(a)["state"] == "completed"

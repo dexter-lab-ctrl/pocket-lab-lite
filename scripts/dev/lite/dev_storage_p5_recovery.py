@@ -186,6 +186,9 @@ def bind_owner(root, token, run, *, producer="browser"):
             gate_stable(root, fd, value)
             reservations.publish(fd, bound)
             value = bound
+        if value.get("coordination") is not None:
+            import dev_storage_r04_coordination as r04
+            r04.update_local_intent(root, value, state="local_published")
         return value
 
 
