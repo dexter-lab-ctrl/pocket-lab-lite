@@ -118,3 +118,9 @@ the exact candidate source/tree and record independent storage observations.
 External writers, other users, independent WSL distributions, independent
 hosts, root-adversary resistance, production, and NAS-wide coordination remain
 deferred.
+
+## R05 consolidated qualification
+
+The integrated R01–R05 reconciliation, residual maintenance/R04 seam correction
+and final qualification matrix are recorded in
+[Developer Storage P5 R05 — consolidated qualification](developer-storage-r05-consolidated-qualification.md).
