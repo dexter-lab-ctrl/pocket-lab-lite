@@ -10,11 +10,9 @@ qualification records. The final status may become:
 
 > **P5 R05 — CONSOLIDATED SINGLE-OWNER DEV/TEST QUALIFICATION VERIFIED — OWNER ACCEPTANCE PENDING**
 
-The functional candidate is `a9e415bd06bdf952530460a38164499ba7f77aca` with
-tree `14ee81995937c641a727a06e543836138f35d6ef`. Its exact-head CI run
-`51940974121` passed all required jobs. The documentation-final branch head is
-read back separately in the private ledger and PR because this document is one
-of the files being finalized. No status in this document grants operational,
+The final candidate is `d1122df5f304404279022ea1ce9d03670ce5b3c7` with tree
+`7950d22cc34bba382c48ddb3a5985f5c45a52611`. Its exact-head CI run
+`51943590382` passed all required jobs. No status in this document grants operational,
 production, release, device or NAS authority.
 
 ## Objective and authority boundary
@@ -101,7 +99,7 @@ unchanged. It is not a qualification workaround.
 
 | Requirement | Current implementation and acceptance criterion | Evidence identity/class | R05 disposition |
 | --- | --- | --- | --- |
-| P5.0 source baseline and authority reconciliation | Current source is pinned to the R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source plus the provenance table above; exact candidate `a9e415bd06bdf952530460a38164499ba7f77aca` | `VERIFIED` |
+| P5.0 source baseline and authority reconciliation | Current source is pinned to the R05 candidate; P1A–P4 and R01–R04 authority boundaries are mapped without rewriting historical ledgers | Current Git source plus the provenance table above; exact candidate `d1122df5f304404279022ea1ce9d03670ce5b3c7` | `VERIFIED` |
 | P5.1 strict defaults, review thresholds and protected namespace | `dev_storage_policy.py`, `contracts/dev-storage/policy.json`, `dev_storage_maintenance.py`; report-only defaults, bounded namespaces and protected/unknown rows do not become plans | P5 policy/admission regression plus historical protected P5 evidence | `VERIFIED` for retained bounded behavior; operational activation remains deferred |
 | P5.2 bounded observations, cursor continuity, accounting and pressure | `dev_storage_maintenance.py`, `dev_storage_accounting_sqlite.py`, `dev_storage_observation.py`; incremental dirty/cursor observation and stale/unknown pressure remain conservative | R01 historical evidence plus current exact-candidate cumulative regression and R05 seam test | `VERIFIED` |
 | P5.3 deterministic derivative/package proposals | Existing exact P4 review path and deterministic selection; Enhanced routes and unqualified package paths remain deferred | P2/P4 source and historical qualification evidence plus current cumulative regression | `VERIFIED` for the retained Standard/report-only route; Enhanced and broader package qualification remain deferred |
@@ -109,7 +107,7 @@ unchanged. It is not a qualification workaround.
 | P5.5 common mode coordinator and fences | `dev_storage_maintenance.py` delegates lifecycle authority to P3/P4 and preserves R03/R04 reservation fences | Current R05 integration fixture and exact-candidate cumulative R03/R04 regressions | `VERIFIED` |
 | P5.6 disabled Observe scheduler and cadence/coalescing | Existing scheduler is disabled by default; fixtures cover cadence, missed-run, concurrency and disabled/unauthorized modes | Scheduler regression; no operational timer is started | `VERIFIED` for the bounded fixture-only route; unattended activation deferred |
 | P5.7 CLI, bounded state and source/profile-bound export | Existing maintenance CLI/status/preview/export paths return sanitized, source-bound results and never grant execution | Orchestration, state and export regressions plus isolated native observation | `VERIFIED` |
-| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate, generated outputs and CI run `51940974121` | `VERIFIED` |
+| P5.8 schemas, tests, CI and canonical documentation | Contracts, focused R05 test, Taskfile target, generated documentation and exact-head CI are required | Current candidate, generated outputs and CI run `51943590382` | `VERIFIED` |
 
 ## Q0–Q10 qualification matrix
 
@@ -125,7 +123,7 @@ unchanged. It is not a qualification workaround.
 | Q7 | Scheduler cadence, concurrency, state and result publication | `VERIFIED` for fixture-only disabled/unauthorized behavior; unattended scheduler activation is deferred |
 | Q8 | Selected actual Dev-PC observation and isolated Observe trial | `VERIFIED` by the disposable native Observe record at the exact candidate; no producer process was started |
 | Q9 | Compatibility, redaction, documentation and repository quality | `VERIFIED` by exact-head CI and generated-doc checks; local Node/npm/npx and Java-version gaps remain explicitly recorded |
-| Q10 | Exact-head CI, consolidated evidence and draft PR finalization | `VERIFIED` for the pushed implementation candidate and draft PR #672; Owner acceptance remains pending |
+| Q10 | Exact-head CI, consolidated evidence and draft PR finalization | `VERIFIED` for the pushed final head and draft PR #672; Owner acceptance remains pending |
 
 ## R05 residual correction
 
@@ -160,9 +158,9 @@ the Owner-review report directory outside the tracked repository.
 The R05 record is finalized without replacing historical evidence:
 
 - Base: `35810d65ef3dc9528ea2cf6318db953b6a5251aa`, tree
-  `88dc4fac97962b3aca8507b20ff12a55b3434c51`; functional candidate
-  `a9e415bd06bdf952530460a38164499ba7f77aca`, tree
-  `14ee81995937c641a727a06e543836138f35d6ef`.
+  `88dc4fac97962b3aca8507b20ff12a55b3434c51`; final candidate
+  `d1122df5f304404279022ea1ce9d03670ce5b3c7`, tree
+  `7950d22cc34bba382c48ddb3a5985f5c45a52611`.
 - Branch: `feat/dev-storage-r05-bounded-qualification`; draft PR #672,
   titled `feat(dev-storage): P5 R05 consolidated Single-Owner Dev/Test
   qualification`.
@@ -177,7 +175,7 @@ The R05 record is finalized without replacing historical evidence:
   within the existing `10,000,000` byte budget. Local `task lite:docs:check`
   and `task lite:check` stopped only at unavailable local Node/npm/npx and the
   pinned Java-version mismatch; the remote exact-head CI run
-  `51940974121` passed the repository jobs, including docs, quick Lite,
+  `51943590382` passed the repository jobs, including docs, quick Lite,
   mocked integration, redaction and evidence.
 - Python compilation and `git diff --check` passed. No producer process,
   lifecycle mutation, production, release, device or NAS operation occurred.
