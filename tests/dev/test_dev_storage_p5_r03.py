@@ -454,6 +454,7 @@ def test_r03_reason_registry_matches_source():
                ROOT / "scripts/dev/lite/dev_storage_docs_recovery.py",
                ROOT / "scripts/dev/lite/dev_storage_release_recovery.py",
                ROOT / "scripts/dev/lite/dev_storage_admission.py",
+               ROOT / "scripts/dev/lite/dev_storage_p5_abandonment.py",
                ROOT / "scripts/dev/lite/dev_storage_runtime_recovery.py",
                ROOT / "scripts/dev/lite/dev_storage_controller_recovery.py")
     discovered = set()

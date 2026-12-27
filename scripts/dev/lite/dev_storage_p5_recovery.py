@@ -316,6 +316,12 @@ def inspect(root):
                 return result(None, "none", "P5_R03_NO_RESERVATION", "none")
             if value["state"] == "completed" and not exists(fd, PENDING):
                 return result(value, "completed", "P5_R03_ALREADY_SETTLED", "none")
+            if value["state"] == "abandoned":
+                from dev_storage_p5_abandonment import verify_recorded_abandonment
+                if exists(fd, reservations.ABANDONMENT_PENDING):
+                    raise p.PolicyError("P5_R03_ABANDONMENT_PUBLICATION_UNCERTAIN")
+                verify_recorded_abandonment(fd, value)
+                return result(value, "abandoned", "P5_R03_ALREADY_ABANDONED", "none")
             if "recovery" not in value:
                 return result(value, "unresolved", "P5_R03_LEGACY_OR_UNSUPPORTED",
                               "producer_owner_review")
@@ -362,6 +368,12 @@ def reconcile(root, token, *, finalize_incomplete=False):
             value = reservations.current(fd, workspace)
             if not value or value["reservation_id"] != token:
                 raise p.PolicyError("P5_R03_RESERVATION_CHANGED")
+            if value["state"] == "abandoned":
+                from dev_storage_p5_abandonment import verify_recorded_abandonment
+                if exists(fd, reservations.ABANDONMENT_PENDING):
+                    raise p.PolicyError("P5_R03_ABANDONMENT_PUBLICATION_UNCERTAIN")
+                verify_recorded_abandonment(fd, value)
+                return result(value, "abandoned", "P5_R03_ALREADY_ABANDONED", "none")
             if "recovery" not in value:
                 raise p.PolicyError("P5_R03_LEGACY_OR_UNSUPPORTED")
             return settle_locked(root, fd, value, finalize_incomplete=finalize_incomplete)

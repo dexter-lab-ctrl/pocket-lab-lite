@@ -24,6 +24,7 @@ ORIGINS = {"https://github.com/dexter-lab-ctrl/pocket-lab-lite",
            "git@github.com:dexter-lab-ctrl/pocket-lab-lite",
            "ssh://git@github.com/dexter-lab-ctrl/pocket-lab-lite"}
 CATALOG = "p4-qualification-scenarios.json"
+MAX_CONTRACT_SCHEMAS = 136
 
 
 def git(root, *args):
@@ -52,7 +53,7 @@ def contracts():
     from dev_storage_summary_authority import _integration_digest
     profile_bindings = [binding(profile) for profile in sorted(PROFILES)]
     files = sorted(p.CONTRACT.glob("*.schema.json"))
-    if not files or len(files) > 128:
+    if not files or len(files) > MAX_CONTRACT_SCHEMAS:
         raise p.PolicyError("P4_CONTRACT_SCOPE_INVALID")
     schemas = {}
     for path in files:

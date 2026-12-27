@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R03 durable abandoned reservation accounting receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "reservation_id", "reservation_digest", "proposal_id", "approval_id", "transaction_id", "producer_id", "producer_run_id", "disposition", "successful_completion_established", "released_bytes", "released_inodes", "retained_allocation", "physical_reclamation_claim", "approval_purpose", "recorded_at", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment-receipt/v1"},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "proposal_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "approval_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "producer_id": {"enum": ["pocketlab-lite.docs-playwright", "browser-tests", "qualification-controller", "coordinated-runtime", "release-dry-run", "source-packaging", "developer-tool-cache"]},
+    "producer_run_id": {"type": "string", "pattern": "^[A-Za-z0-9_.@-]{1,128}$"},
+    "disposition": {"const": "abandoned"},
+    "successful_completion_established": {"const": false},
+    "released_bytes": {"type": "integer", "minimum": 1},
+    "released_inodes": {"type": "integer", "minimum": 1},
+    "retained_allocation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scope", "files", "apparent_bytes", "allocated_bytes", "inode_count", "allocation_identity"],
+      "properties": {
+        "scope": {"const": "producer-owner-record"},
+        "files": {"type": "array", "minItems": 1, "maxItems": 1},
+        "apparent_bytes": {"type": "integer", "minimum": 0},
+        "allocated_bytes": {"type": "integer", "minimum": 0},
+        "inode_count": {"type": "integer", "const": 1},
+        "allocation_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "physical_reclamation_claim": {"const": false},
+    "approval_purpose": {"const": "p5-r03-abandon-reservation-allowance"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false}
+  }
+}

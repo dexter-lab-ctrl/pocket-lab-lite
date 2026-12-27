@@ -5595,6 +5595,126 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py proposal {{.CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:proposal",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p5_abandonment.py"
+      ],
+      "name": "lite:dev:storage:p5:r03:abandonment:proposal",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only exact proposal assessment for one historical source-package reservation",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_abandonment.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:regression",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_dev_storage_p5_r03_abandonment.py"
+      ],
+      "name": "lite:dev:storage:p5:r03:abandonment:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Isolated R03 abandoned-reservation disposition regressions",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py status {{.CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:status",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/dev_storage_p5_abandonment.py"
+      ],
+      "name": "lite:dev:storage:p5:r03:abandonment:status",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read-only assessment of one historical source-package reservation",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "Taskfile.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03.py -k phase_b"
       ],
       "dependencies": [],

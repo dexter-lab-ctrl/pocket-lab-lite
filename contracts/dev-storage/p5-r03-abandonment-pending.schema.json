@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R03 crash-recoverable abandonment publication",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "expected_reservation", "receipt", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment/v1-pending"},
+    "expected_reservation": {
+      "type": "object", "additionalProperties": true,
+      "required": ["schema_version", "reservation_id", "state", "terminal_digest", "abandonment_digest", "execution_authorization"],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.dev-storage-producer-reservation/v1"},
+        "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "state": {"const": "abandoned"},
+        "terminal_digest": {"type": "null"},
+        "abandonment_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "execution_authorization": {"const": false}
+      }
+    },
+    "receipt": {
+      "type": "object", "additionalProperties": true,
+      "required": ["schema_version", "reservation_id", "reservation_digest", "proposal_id", "approval_id", "transaction_id", "disposition", "recorded_at", "execution_authorization"],
+      "properties": {
+        "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment-receipt/v1"},
+        "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "proposal_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "approval_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "disposition": {"const": "abandoned"},
+        "recorded_at": {"type": "string", "format": "date-time"},
+        "execution_authorization": {"const": false}
+      }
+    },
+    "execution_authorization": {"const": false}
+  }
+}

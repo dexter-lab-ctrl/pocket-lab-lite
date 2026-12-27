@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R03 exact abandoned reservation proposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "purpose", "proposal_id", "reservation_id", "reservation_digest", "original", "current", "coordination", "accounting", "negative_authorization", "implementation", "issued_at", "expires_at", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment-proposal/v1"},
+    "purpose": {"const": "p5-r03-abandon-reservation-allowance"},
+    "proposal_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "original": {
+      "type": "object", "additionalProperties": false,
+      "required": ["producer", "producer_id", "run_id", "source_head", "source_tree", "workspace", "policy_digest", "owner_digest", "closure_digest", "evidence_kind", "evidence_digest"],
+      "properties": {
+        "producer": {"const": "source-package"},
+        "producer_id": {"const": "source-packaging"},
+        "run_id": {"type": "string", "pattern": "^[A-Za-z0-9_.@-]{1,128}$"},
+        "source_head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "owner_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "closure_digest": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            {"type": "null"}
+          ]
+        },
+        "evidence_kind": {"enum": ["producer_closure", "historical_retrospective"]},
+        "evidence_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "current": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_head", "source_tree", "policy_digest", "workspace", "source_changed", "policy_changed"],
+      "properties": {
+        "source_head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_changed": {"type": "boolean"},
+        "policy_changed": {"type": "boolean"}
+      }
+    },
+    "coordination": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "state", "execution_authorization"],
+      "properties": {
+        "status": {"enum": ["unenrolled", "enrolled", "blocked"]},
+        "state": {"type": "string"},
+        "execution_authorization": {"const": false}
+      }
+    },
+    "accounting": {
+      "type": "object", "additionalProperties": false,
+      "required": ["release_bytes", "release_inodes", "retained_allocation", "physical_reclamation_claim"],
+      "properties": {
+        "release_bytes": {"type": "integer", "minimum": 1},
+        "release_inodes": {"type": "integer", "minimum": 1},
+        "retained_allocation": {
+          "type": "object", "additionalProperties": false,
+          "required": ["scope", "files", "apparent_bytes", "allocated_bytes", "inode_count", "allocation_identity"],
+          "properties": {
+            "scope": {"const": "producer-owner-record"},
+            "files": {"type": "array", "minItems": 1, "maxItems": 1},
+            "apparent_bytes": {"type": "integer", "minimum": 0},
+            "allocated_bytes": {"type": "integer", "minimum": 0},
+            "inode_count": {"type": "integer", "const": 1},
+            "allocation_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "physical_reclamation_claim": {"const": false}
+      }
+    },
+    "negative_authorization": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"}},
+    "implementation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["module", "source_head", "source_tree"],
+      "properties": {
+        "module": {"const": "pocketlab-lite.dev-storage-r03-abandonment/v1"},
+        "source_head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"}
+      }
+    },
+    "issued_at": {"type": "string", "format": "date-time"},
+    "expires_at": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false}
+  }
+}

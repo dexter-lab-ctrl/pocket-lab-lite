@@ -22,6 +22,7 @@ import dev_storage_artifact_recovery as artifacts
 import dev_storage_cache_generation as generation
 import dev_storage_child_session as children
 import dev_storage_fs as fs
+import dev_storage_p5_abandonment as abandonment
 import dev_storage_package_producer as package
 import dev_storage_policy as p
 import dev_storage_p5_recovery as recovery
@@ -115,6 +116,44 @@ def test_r03_real_package_checkpoint(isolated_repo, monkeypatch, corrupt):
             stream.write(b"corrupt")
     settle(isolated_repo, monkeypatch, package.NAMESPACE, "completed",
            corrupt=damage if corrupt else None)
+
+
+def test_r03_native_package_pre_effect_abort_publishes_producer_closure(isolated_repo, monkeypatch):
+    def abort_before_effect(*args, **kwargs):
+        raise package.package.SourcePackageError("fixture pre-effect interruption")
+
+    monkeypatch.setattr(package.package, "_profile", abort_before_effect)
+    with pytest.raises(package.package.SourcePackageError, match="pre-effect interruption"):
+        package.create(isolated_repo, intent=package.INTENT)
+
+    value = current(isolated_repo)
+    leaf = isolated_repo / package.NAMESPACE / value["recovery"]["run_id"]
+    assert (leaf / abandonment.CLOSURE).is_file()
+    assert not (leaf / "terminal.json").exists()
+
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    assessed = abandonment.assess(isolated_repo, value["reservation_id"])
+    assert assessed["status"] == "abandonment_eligible"
+    assert assessed["proposal"]["original"]["evidence_kind"] == "producer_closure"
+    assert value["state"] == "active"
+
+
+def test_r03_package_effect_start_failure_preserves_active_reservation(isolated_repo, monkeypatch):
+    def abort_after_effect_boundary(*args, **kwargs):
+        raise package.package.SourcePackageError("fixture uncertain archive interruption")
+
+    monkeypatch.setattr(package.package, "create_archive", abort_after_effect_boundary)
+    with pytest.raises(package.package.SourcePackageError, match="uncertain archive interruption"):
+        package.create(isolated_repo, intent=package.INTENT)
+
+    value = current(isolated_repo)
+    leaf = isolated_repo / package.NAMESPACE / value["recovery"]["run_id"]
+    assert not (leaf / abandonment.CLOSURE).exists()
+    assert (leaf / "terminal.json").is_file()
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    assessed = abandonment.assess(isolated_repo, value["reservation_id"])
+    assert assessed["status"] == "abandonment_blocked"
+    assert assessed["reason_codes"] == ["P5_R03_ABANDONMENT_EFFECTS_UNCERTAIN"]
 
 
 def github_fixture(monkeypatch):
