@@ -88,7 +88,7 @@ def qualification_tmpdir(root, owned):
 
 
 @contextmanager
-def managed_run(root):
+def managed_run(root, *, view=None):
     """Allocate a new root; never adopt an existing run or overwrite metadata."""
     root = Path(root)
     from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
@@ -97,7 +97,11 @@ def managed_run(root):
     if configured:
         paths.append(Path(configured))
     run = uuid.uuid4().hex
+    if view:
+        view.event("Check browser capacity and admission")
     reservation = require_if_selected(root, "browser", paths, scope=run, recovery=True)
+    if view:
+        view.reservation(reservation)
     source = _git_identity(root)
     reject_tracked(root / NAMESPACE)
     # The lifecycle authority later reuses the same developer-storage parent.
@@ -150,6 +154,8 @@ def managed_run(root):
                     receipt = terminal_receipt(owner, result["exit_code"], result["child_terminal_digest"])
                     status = receipt["outcome"]
                     atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
+                    if view:
+                        view.event("Browser terminal receipt recorded", status, receipt=receipt)
                     quiescent = False
                     if status == "success" and result["child_terminal_digest"] is not None:
                         try:
@@ -188,16 +194,39 @@ def managed_run(root):
                         check_locator(root, binding, owned)
                         publish_ready(owned, binding)
             # Admission is always acquired outside the run lease.
+            if view:
+                view.event("Browser session drain", "verified" if drained else "unresolved", drained=drained)
             if drained:
                 complete(root, "browser", reservation, receipt, scope=run,
                          stage="browser:finalization", paths=paths)
+                if view:
+                    view.settled(reservation)
 
 
-def main():
+def main(argv=None):
+    import argparse
+    cli = argparse.ArgumentParser(description=__doc__)
+    formats = cli.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    cli.add_argument("--interactive", action="store_true")
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = cli.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     # Fixed mocked lane; no caller-selected executable, root or live URL.
     root = p.ROOT
     try:
-        with managed_run(root) as (owned, result):
+        with managed_run(root, view=view) as (owned, result):
             tmpdir = qualification_tmpdir(root, owned)
             env = os.environ.copy()
             for key in ("POCKETLAB_HARNESS_BROWSER_BRIDGE", "LITE_QUALIFICATION_BROWSER_BRIDGE",
@@ -210,16 +239,30 @@ def main():
                 "TMPDIR": str(tmpdir), "TMP": str(tmpdir),
                 "TEMP": str(tmpdir),
             })
+            if view:
+                view.event("Browser scratch selected", "verified")
+                view.event("Run mocked desktop and mobile Playwright projects")
             code = children.run_child(owned, result,
                 [str(root / "node_modules/.bin/playwright"), "test",
                  "--config=playwright.managed.config.ts",
                  "tests/e2e/lite-mocked.spec.ts",
                  "--project=mocked-desktop", "--project=mocked-mobile"],
-                cwd=root, env=env,
+                cwd=root, env=env, native_to_stderr=args.format == "json",
             )
-            print("Managed browser run:", owned.name)
-            return code if code is not None and code >= 0 else 2
+            print("Managed browser run:", owned.name, file=sys.stderr if args.format == "json" else sys.stdout)
+        if args.format == "json":
+            print(p.canonical({"run_id": owned.name, "exit_code": code,
+                               "execution_authorization": False}).decode())
+        elif view:
+            view.show("Managed browser", view.context.get("receipt", {}))
+        return code if code is not None and code >= 0 else 2
     except (OSError, p.PolicyError, ValueError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        if view:
+            view.show("Managed browser", {"status": "interrupted" if isinstance(exc, KeyboardInterrupt) else "blocked",
+                                         "reason_codes": [reason(exc)]})
+        if args.format == "json":
+            print(p.canonical({"status": "blocked", "reason_codes": [reason(exc)],
+                               "execution_authorization": False}).decode())
         print("Managed browser blocked:", reason(exc), file=sys.stderr)
         return 2
 

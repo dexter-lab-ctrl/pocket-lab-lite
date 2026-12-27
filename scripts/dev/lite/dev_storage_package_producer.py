@@ -141,7 +141,7 @@ def publish_completed(repo, fd, observed):
         source_profile="p4-source-package-input/v1", at=observed["completed_at"])
 
 
-def create(repo, *, intent):
+def create(repo, *, intent, view=None):
     repo = Path(repo)
     if intent != INTENT:
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
@@ -153,12 +153,20 @@ def create(repo, *, intent):
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
         raise p.PolicyError("P4_PACKAGE_CLEAN_SOURCE_REQUIRED")
+    if view:
+        view.event("Clean source identity", "verified")
     prerequisites = source_package_prerequisites(repo)
+    if view:
+        view.event("Syft and private temporary storage resolved", "verified")
     syft_path = prerequisites["syft_path"]
     temporary_root = prerequisites["temporary_root"]
     run = uuid.uuid4().hex
     paths = [repo / NAMESPACE, *tool_paths(temporary=True, root=repo)]
+    if view:
+        view.event("Check producer capacity and admission")
     reservation = require_if_selected(repo, "source-package", paths, scope=run, recovery=True)
+    if view:
+        view.reservation(reservation)
     recheck(repo, "source-package", reservation, paths, scope=run)
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE, create=True) as namespace:
         require_private(namespace)
@@ -194,6 +202,8 @@ def create(repo, *, intent):
                     # materialize producer output.  Any interruption after
                     # this boundary stays on ordinary protected recovery,
                     # even if a later filesystem scan happens to look empty.
+                    if view:
+                        view.event("Create developer archive")
                     effect_started = True
                     result = package.create_archive(repo, root / ARCHIVE, prefixes=prefixes,
                         required_paths=required, allowed_prefixes=allowed,
@@ -209,6 +219,9 @@ def create(repo, *, intent):
                     archive_digest = result["archive_sha256"]
                     provenance_digest = p.digest(provenance)
                     selection_digest = result["selection"]["selection_sha256"]
+                    if view:
+                        view.event("Source archive and provenance verified", "verified")
+                        view.event("Generate and check the SBOM association")
                     sbom.generate(root / ARCHIVE, root / PROVENANCE,
                                   required=True, syft_path=syft_path,
                                   temporary_dir=temporary_root)
@@ -265,6 +278,8 @@ def create(repo, *, intent):
                     if not closure_published:
                         atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
                     notify_many(repo, "developer-packages")
+                    if view and not closure_published:
+                        view.event("Package terminal receipt recorded", outcome)
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
                     observed = observe_package(repo, repo_fd, fd, run)
@@ -272,23 +287,49 @@ def create(repo, *, intent):
                     if binding is not None:
                         PackageOwner(repo).publish_ready(fd, binding)
     if outcome == "completed":
-        recheck(repo, "source-package", reservation, paths, scope=run,
-                stage="source-package:publication")
+        demand = recheck(repo, "source-package", reservation, paths, scope=run,
+                         stage="source-package:publication")
+        if view:
+            view.event("Publication stage rechecked", "verified", demand=demand)
         complete(repo, "source-package", reservation, terminal, scope=run,
                  stage="source-package:publication", paths=paths)
+        if view:
+            view.settled(reservation)
     return {"producer_id": "source-packaging", "run_id": run, "outcome": outcome,
                         "sbom_association": association, "execution_authorization": False}
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--intent", required=True)
-    args = parser.parse_args()
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    parser.add_argument("--interactive", action="store_true")
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = parser.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     try:
-        result = create(p.ROOT, intent=args.intent)
-        print(p.canonical(result).decode())
+        result = create(p.ROOT, intent=args.intent, view=view)
+        if view:
+            view.show("Source package", result)
+        else:
+            print(p.canonical(result).decode())
         return 0 if result["outcome"] == "completed" else 2
     except (OSError, ValueError, TypeError, KeyError, package.SourcePackageError, p.PolicyError, tarfile.TarError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
+        if view:
+            view.show("Source package", {"status": "interrupted" if isinstance(exc, KeyboardInterrupt) else "blocked",
+                                  "reason_codes": [reason(exc)]})
         print("Managed developer package blocked:", reason(exc), file=sys.stderr)
         return 2
 

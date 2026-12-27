@@ -1,0 +1,150 @@
+"""Short-lived, fixed-route navigation for the development storage CLI."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from storage_terminal import View, flags, task_args, terminal
+from storage_views import answer
+
+MENU = (
+    "Storage overview (cached)", "Maintenance preview", "Run Observe (writes observation evidence only)",
+    "Artifact inventory", "Producer measurements", "Recovery status", "Workspace coordination",
+    "Scheduler status", "Operation history", "Help and task reference",
+)
+
+
+def schedule_details(view, root):
+    """Optional human-only systemd observations, after the maintenance lock."""
+    try:
+        from dev_storage_schedule import render, systemctl
+        stem, _ = render(root, view.context["workspace"])
+        details = {}
+        for suffix, keys in ((".timer", ("LastTriggerUSec", "NextElapseUSecRealtime")),
+                             (".service", ("ActiveState", "ExecMainStartTimestamp", "Result"))):
+            code, raw = systemctl("show", stem + suffix, "--property=" + ",".join(keys + ("LoadState",)))
+            if code:
+                continue
+            pairs = dict(line.split("=", 1) for line in raw.splitlines() if "=" in line)
+            if pairs.get("LoadState") != "loaded":
+                continue
+            for key in keys:
+                value = pairs.get(key)
+                if key == "LastTriggerUSec" and value == "0":
+                    details[key] = "Never triggered (loaded timer)"
+                elif value and value not in ("n/a", "0", "infinity"):
+                    details[key] = value
+        view.context["timing"] = details
+    except Exception:
+        pass
+
+
+def choose(view):
+    for index, name in enumerate(MENU, 1):
+        view.line(f"  {index:02}  {name}")
+    if not view.interactive:
+        return "q"
+    if os.name != "posix" or not view.rich:
+        return answer("Number or Q to quit > ").lower()
+    try:
+        import select
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        original = termios.tcgetattr(fd)
+    except (ImportError, OSError, ValueError):
+        return answer("Number or Q to quit > ").lower()
+    index = 0
+    digits = ""
+    view.line("  Up/down or number, Enter selects, Q exits. Selected 01", "info")
+    try:
+        tty.setcbreak(fd)
+        while True:
+            key = os.read(fd, 1)
+            if key in (b"", b"q", b"Q", b"b", b"B", b"\x04"):
+                return "q"
+            if key in (b"\r", b"\n"):
+                return digits or str(index+1)
+            if key == b"\x1b":
+                seq = b""
+                for _ in range(2):
+                    if select.select([fd], [], [], 0.12)[0]:
+                        seq += os.read(fd, 1)
+                if seq not in (b"[A", b"[B"):
+                    continue
+                digits = ""
+                index = (index + (1 if seq == b"[B" else -1)) % len(MENU)
+            elif key.isdigit():
+                digits = (digits + key.decode())[-2:]
+                if 1 <= int(digits) <= len(MENU):
+                    index = int(digits)-1
+            elif key in (b"\x7f", b"\x08"):
+                digits = ""
+            else:
+                continue
+            view.line(f"  > {digits or index+1}  {MENU[index]}", "info")
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, original)
+
+
+def route(key, fmt, view):
+    # No shell and no free-form command line. Only Observe can refresh evidence.
+    from dev_storage_manager import main as manager
+    display = ["--format", fmt]
+    if key == 3:
+        view.line("Refresh observation evidence now. No lifecycle effects.")
+        if answer("Type observe to run once, or Enter to go back > ") != "observe":
+            return 0
+        return manager(["maintenance", "run", "--mode", "observe", *display])
+    if key in (5, 6, 7):
+        if key == 5:
+            from dev_storage_r02_measurement import main
+        elif key == 6:
+            from dev_storage_p5_recovery import main
+        else:
+            from dev_storage_r04_coordination import main
+        return main(["status", *display])
+    routes = {1: ["maintenance", "status"], 2: ["maintenance", "preview"],
+              4: ["inventory"], 8: ["maintenance", "schedule-status"], 9: ["history"]}
+    if key in routes:
+        return manager([*routes[key], *display, "--interactive"])
+    view.heading("Task reference")
+    for name in ("maintenance:status", "maintenance:preview", "maintenance:observe", "inventory",
+                 "explain", "history", "p5:r02:status", "p5:r03:status", "p5:r04:status"):
+        view.line("  task lite:dev:storage:" + name)
+    view.line("  Append -- --format json for machine output. B or Q leaves review.")
+    view.line("  docs/development/developer-storage-lifecycle.md")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    flags(parser)
+    selected, _ = task_args(argv)
+    args = parser.parse_args(selected)
+    if args.format == "json":
+        print(json.dumps({"commands": MENU, "execution_authorization": False}, sort_keys=True))
+        return 0
+    fmt = args.format or "rich"
+    view = View(fmt, interactive=True)
+    last = 0
+    try:
+        while True:
+            view.heading("Pocket Lab Lite | Storage console")
+            view.line("  Local Dev/Test | Browse results only. Observe requires explicit selection.")
+            key = choose(view)
+            if key in {"q", "b"}:
+                return last
+            if not key.isascii() or not key.isdigit() or not 1 <= int(key) <= len(MENU):
+                view.line("  Choose 01 through 10.", "warn")
+                continue
+            try:
+                last = route(int(key), fmt, view)
+            except SystemExit as exc:
+                last = exc.code if isinstance(exc.code, int) else 2
+            if last:
+                view.field("Command exit", last, "warn")
+    except (KeyboardInterrupt, EOFError):
+        return 130

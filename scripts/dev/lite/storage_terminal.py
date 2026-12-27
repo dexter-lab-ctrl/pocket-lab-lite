@@ -76,10 +76,18 @@ def role(value):
     return "secondary"
 
 
+def protected():
+    authority = sys.modules.get("dev_storage_qualification_authority")
+    return (bool(os.getenv("POCKETLAB_P4_QUALIFICATION_TMPDIR"))
+            or bool(os.getenv("INVOCATION_ID"))
+            or (authority is not None and authority.current() is not None))
+
+
 def terminal():
-    return (sys.stdout.isatty() and not os.getenv("CI") and not os.getenv("GITHUB_ACTIONS")
+    return (not protected() and sys.stdout.isatty() and not os.getenv("CI") and not os.getenv("GITHUB_ACTIONS")
             and os.getenv("TERM") != "dumb" and not os.getenv("INVOCATION_ID")
-            and not os.getenv("POCKETLAB_QUALIFICATION_CONTEXT"))
+            and not os.getenv("POCKETLAB_QUALIFICATION_CONTEXT")
+            and not os.getenv("POCKETLAB_P4_QUALIFICATION_TMPDIR"))
 
 
 def flags(parser):
@@ -122,11 +130,14 @@ def select(args, *, review=False):
     """None selects the entry point's original output, including legacy text."""
     fmt = getattr(args, "format", None)
     interactive = getattr(args, "interactive", False)
-    if getattr(args, "storage_task", False) == "legacy" or fmt == "json" or getattr(args, "trigger", None) == "scheduled":
+    if protected() or getattr(args, "storage_task", False) == "legacy" or fmt == "json" or getattr(args, "trigger", None) == "scheduled":
         return None
     if not fmt and not interactive and not (getattr(args, "storage_task", False) and terminal()):
         return None
-    return View(fmt or "rich", interactive=review and interactive)
+    try:
+        return View(fmt or "rich", interactive=review and interactive)
+    except Exception:
+        return None
 
 
 def task_args(argv, *, legacy="json", selection=None):
@@ -208,11 +219,28 @@ class View:
         except Exception:
             self.events = 32
 
+    def reservation(self, value):
+        if value.get("reservation_created") is True:
+            self.event("Workspace reservation acquired", "verified", reservation=value)
+        else:
+            self.event("No new reservation reported", "skipped", reservation=value)
+
+    def settled(self, value):
+        if value.get("reservation_id"):
+            self.event("Reservation settlement returned", "completed", settlement="completed")
+        else:
+            self.event("No local reservation to settle", "skipped", settlement="skipped")
+
     def show(self, title, result, **options):
         # Only the projection is inside this guard. Never retry the operation.
         try:
             from storage_views import render
             render(self, title, result, **options)
+        except KeyboardInterrupt:
+            if not self.interactive:
+                raise
+            # Cancel page navigation after dispatch without re-entering storage.
+            self.interactive = False
         except Exception:
             try:
                 print("Storage display unavailable. Outcome unknown here. Review existing evidence.",

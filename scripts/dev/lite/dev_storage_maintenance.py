@@ -857,7 +857,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             metadata, proofs, measurement_attempts)
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
-        mode, trigger, persist):
+        mode, trigger, persist, view=None):
     if mode not in MODES or (trigger == "scheduled" and mode != "observe"):
         raise p.PolicyError("P5_MODE_INVALID")
     if qualification_context() is not None:
@@ -916,6 +916,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                                reason_codes=["P5_ACCOUNTING_RECOVERY_MANUAL_OBSERVATION_REQUIRED"])
                 return summary
             ledger.bind(binding_id)
+            if view:
+                view.event("Ledger binding established", "verified")
             # Legacy samples and cursors cannot establish v2 authority.
             if not ledger.reused and previous:
                 previous = {**previous, "enumeration": {}, "allocation_ledger": None,
@@ -923,7 +925,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                             "cursor": [NAMES[0], None], "cursor_revision": None}
             return run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
                 mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
-                ledger=ledger, deadline=deadline, storage_reason=storage_reason)
+                ledger=ledger, deadline=deadline, storage_reason=storage_reason, view=view)
     except (sqlite3.Error, accounting_db.LedgerCapacity, p.PolicyError) as exc:
         if isinstance(exc, sqlite3.Error):
             code = getattr(exc, "sqlite_errorcode", 0) & 255
@@ -951,13 +953,15 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
 
 
 def run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
-                    mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason):
+                    mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason, view=None):
     # Reserve a cooperative publication/projection window rather than let a
     # single exact producer read consume the whole invocation.
     reserve = config["observation_seconds"] * 0.60
     collection_deadline = deadline - reserve
     with observation.budget(deadline):
         hints = read_dirty(fd, workspace)
+    if view:
+        view.event("Inspect dirty namespaces and capacity")
     with dependencies.accounting_scope(root, collection_deadline):
         decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs, measurement_attempts = observe(
             root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
@@ -968,6 +972,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         notes.append("P5_ACCOUNTING_LEGACY_REBUILT")
     summary.update(derivative_allocations=measured,
                    capacity=dimensions, reason_codes=sorted(set(notes))[:80])
+    if view:
+        view.event("Review returned candidates and protection reasons")
     lifecycle_fence = None
     if mode != "observe":
         try:
@@ -1021,6 +1027,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
                                        policy["evidence_max_age_seconds"], deadline=deadline,
                                        unavailable=unavailable, renew=True)
     # Confirm absent stale allocations before inserting additional observations.
+    if view:
+        view.event("Reconcile ledger observations")
     ledger.reconcile_absent(enumeration, scopes, root, policy, registry, config["plan_limit"])
     capacity_exhausted = False
     try:
@@ -1047,6 +1055,8 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
         if capacity_exhausted:
             projection = accounting.unknown({"generation": ledger.generation}, scopes, "P5_ACCOUNTING_CAPACITY")
         else:
+            if view:
+                view.event("Verify allocation identities")
             with observation.budget(ledger.deadline):
                 prior = (previous or {}).get("summary", {}).get("accounting") or {}
                 after = prior.get("proof_cursor") if ledger.reused and prior.get("generation") == ledger.generation else None
@@ -1115,17 +1125,30 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
                  "cursor_revision": cursor_revision, "enumeration": enumeration,
                  "allocation_ref": ledger.reference(enumeration, summary["run_id"])}
         p.validate_schema("p5-maintenance-state", value)
+        if view:
+            view.event("Publish maintenance evidence")
         ledger.publish(value)
+        if view:
+            view.event("Maintenance evidence published", "completed")
     return summary
 
 
 def dispatch(root, args):
     root = Path(root)
+    view = getattr(args, "view", None)
     policy, registry, digest = policy_context()
+    if view and args.command == "run":
+        view.event("Storage policy loaded", "verified")
+        view.event("Acquire maintenance coordination")
     write = args.command in {"run", "pause", "resume", "schedule-enable", "schedule-disable"}
     # Preview/status/export never create a namespace or any authority record.
     with domain(root, create=write, shared=not write) as (repo, fd, workspace):
         config = read_config(fd, workspace, digest)
+        if view:
+            view.context.update(config=config, workspace=workspace, budgets=policy.get("budgets", {}),
+                                paused=config.get("paused"))
+            if args.command == "run":
+                view.event("Maintenance coordination acquired", "verified")
         if args.command.startswith("schedule-"):
             from dev_storage_schedule import schedule
             def persist_enabled(enabled):
@@ -1144,6 +1167,8 @@ def dispatch(root, args):
             if args.command == "status":
                 from dev_storage_reservation import status as reservation_status
                 if latest:
+                    if view:
+                        view.context["last_scheduled_at"] = latest.get("last_scheduled_at")
                     at = now_utc()
                     status_deadline = time.monotonic() + 1.0
                     try:
@@ -1217,7 +1242,7 @@ def dispatch(root, args):
                 pass
         return run(root, repo, fd, workspace, config, policy, registry, digest,
                    mode=args.mode if args.command == "run" else "observe",
-                   trigger=args.trigger if args.command == "run" else "preview", persist=write)
+                   trigger=args.trigger if args.command == "run" else "preview", persist=write, view=view)
 
 
 def main(argv=None):
@@ -1226,15 +1251,37 @@ def main(argv=None):
     runner = commands.add_parser("run")
     runner.add_argument("--mode", choices=MODES, default="observe")
     runner.add_argument("--trigger", choices=("manual", "scheduled"), default="manual")
-    runner.add_argument("--format", choices=("json", "text"), default="json")
+    def display_options(command):
+        group = command.add_mutually_exclusive_group()
+        group.add_argument("--format", choices=("json", "text", "rich"))
+        group.add_argument("--json", dest="format", action="store_const", const="json")
+        command.add_argument("--interactive", action="store_true")
+    display_options(runner)
     for name in ("preview", "status", "pause", "resume", "schedule-enable", "schedule-disable", "schedule-status"):
-        commands.add_parser(name)
+        display_options(commands.add_parser(name))
     export = commands.add_parser("export-plan")
     export.add_argument("--plan-id", required=True)
+    selected = list(sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, legacy="text" if selected[1:2] == ["run"] else "json")
+    args = parser.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if (getattr(args, "trigger", None) != "scheduled" and getattr(args, "format", None) != "json"
+            and (task or getattr(args, "format", None) or getattr(args, "interactive", False))):
+        from storage_terminal import select
+        view = select(args, review=args.command in {"preview", "status"})
+    args.view = view
     try:
-        args = parser.parse_args(argv)
         result = dispatch(p.ROOT, args)
-        if getattr(args, "format", "json") == "text":
+        if view:
+            if args.command.startswith("schedule-") and result.get("scheduler_available"):
+                from storage_console import schedule_details
+                schedule_details(view, p.ROOT)
+            view.show("Maintenance / " + args.command, result)
+        elif getattr(args, "format", "json") == "text":
             print(f"P5 {result.get('mode', '')}: {result.get('status', 'unknown')}")
             print("Managed pressure:", result.get("managed_pressure", "unknown"))
             print("Candidates:", len(result.get("candidates", [])))
@@ -1257,7 +1304,12 @@ def main(argv=None):
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
         code = reason(exc)
         busy = code == "P3_LOCK_BUSY"
-        print(p.canonical({"status": "deferred" if busy else "error", "reason_codes": [code], "execution_authorization": False}).decode())
+        error = {"status": "deferred" if busy else "error", "reason_codes": [code], "execution_authorization": False}
+        if view:
+            view.show("Maintenance / " + args.command, dict(error, status=(
+                "busy" if busy else "interrupted" if isinstance(exc, KeyboardInterrupt) else "error")))
+        else:
+            print(p.canonical(error).decode())
         return 0 if busy else 2
 
 

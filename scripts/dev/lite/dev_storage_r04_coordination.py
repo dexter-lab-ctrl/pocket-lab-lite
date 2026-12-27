@@ -1419,11 +1419,27 @@ def main(argv=None):
 
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
-    sub.add_parser("status")
+    status_cli = sub.add_parser("status")
+    formats = status_cli.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    status_cli.add_argument("--interactive", action="store_true")
     sub.add_parser("enroll")
     reconcile_parser = sub.add_parser("reconcile")
     reconcile_parser.add_argument("--transaction", required=True)
-    args = cli.parse_args(argv)
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = cli.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     try:
         if args.command == "status":
             value = status(p.ROOT)
@@ -1431,12 +1447,19 @@ def main(argv=None):
             value = enroll(p.ROOT)
         else:
             value = reconcile(p.ROOT, args.transaction)
-        print(p.canonical(value).decode())
+        if view:
+            view.show("R04 / Workspace coordination", value)
+        else:
+            print(p.canonical(value).decode())
         return 2 if value.get("status") == "blocked" else 0
     except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
         code = str(exc) if isinstance(exc, p.PolicyError) else "P5_R04_COORDINATOR_ERROR"
-        print(p.canonical({"status": "blocked", "reason_codes": [code],
-                           "execution_authorization": False}).decode())
+        error = {"status": "blocked", "reason_codes": [code],
+                           "execution_authorization": False}
+        if view:
+            view.show("R04 / Workspace coordination", error)
+        else:
+            print(p.canonical(error).decode())
         return 2
 
 

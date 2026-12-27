@@ -78,7 +78,10 @@ def parser():
     cli.add_argument("--limit", type=int, default=20)
     cli.add_argument("--cursor")
     cli.add_argument("--outcome", choices=("completed", "blocked", "failed", "interrupted", "recovery_required"))
-    cli.add_argument("--format", choices=("json", "text"), default="json")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--format", choices=("json", "text", "rich"))
+    group.add_argument("--json", action="store_const", dest="format", const="json")
+    cli.add_argument("--interactive", action="store_true")
     return cli
 
 
@@ -138,9 +141,26 @@ def main(argv=None):
     if selected and selected[0] == "maintenance":
         from dev_storage_maintenance import main as maintenance_main
         return maintenance_main(selected[1:])
+    if selected[:1] == ["console"]:
+        from storage_console import main as console
+        return console(selected[1:])
     cli = parser()
-    args = cli.parse_args(argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        name = selected[1] if len(selected) > 1 else None
+        selected, task = task_args(selected, selection=name,
+            legacy="text" if name in {"inventory", "explain", "history"} else "json")
+    args = cli.parse_args(selected)
+    args.storage_task = task
     command = args.command
+    view = None
+    if (command in {"inventory", "explain", "plan", "history", "capacity", "provider", "producers", "producer-status"}
+            and args.format != "json" and (task or args.interactive or args.format)
+            and not args.qualification_root):
+        from storage_terminal import select
+        view = select(args, review=command in {"inventory", "explain", "history"})
+    args.format = args.format or "json"
     try:
         if args.producer_id in summaries.profiles.COMPONENTS and args.artifact_class != summaries.profiles.COMPONENTS[args.producer_id][0]:
             raise p.PolicyError("P4_ARTIFACT_CLASS_UNSUPPORTED")
@@ -175,7 +195,10 @@ def main(argv=None):
                 raise p.PolicyError("P4_PRODUCER_OBSERVATION_ONLY")
             result = (producer_views.explain_path(args.producer_path) if args.producer_path is not None
                       else producer_views.producer_catalog())
-            output(result, args.format)
+            if view:
+                view.show(command, result)
+            else:
+                output(result, args.format)
             return 0
         if args.at and command in {"approve", "apply", "history", "reconcile", "provider", "init-evidence",
                                    "provider-qualify", "provider-activate", "provider-revoke", "provider-renew", "producer-activate", "producer-revoke", "producer-renew", "producer-status", "producer-trust-qualifier", "producer-qualifier-status", "producer-rotate-qualifier", "producer-reference", "producer-hold"}:
@@ -395,12 +418,27 @@ def main(argv=None):
                         result = providers.status(store, args.archive_root, root, args.expected_nas_mount)
                 except FileNotFoundError:
                     result = providers.status(None, args.archive_root, root, args.expected_nas_mount)
-        output(result, args.format)
+        if view:
+            def selected_artifact(artifact_id):
+                return explain(result, check_id(artifact_id))
+
+            def next_page(cursor):
+                return manager.history(limit=args.limit, cursor=cursor, outcome=args.outcome,
+                    run=exact_run, producer=args.producer_id or (PRODUCER if args.qualification_root else None))
+
+            view.show(command, result,
+                      explain=selected_artifact if command == "inventory" else None,
+                      more=next_page if command == "history" and not args.operation_id else None)
+        else:
+            output(result, args.format)
         if result.get("reasons") or result.get("status") == "blocked" or result.get("outcome") in {
                 "blocked", "failed", "interrupted", "recovery_required"}:
             return 2
         return 0
     except (OSError, p.PolicyError, ValueError, KeyError, TypeError, KeyboardInterrupt) as exc:
+        if view:
+            view.show(command, {"status": "interrupted" if isinstance(exc, KeyboardInterrupt) else "blocked",
+                                "reason_codes": [reason(exc)]})
         cli.exit(2, "ERROR developer storage: " + reason(exc) + "\n")
 
 

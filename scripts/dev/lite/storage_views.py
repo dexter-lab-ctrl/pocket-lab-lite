@@ -85,6 +85,8 @@ def overview(view, result):
     current = not cached and row.get("freshness") == "current"
     view.field("Configured mode", config.get("mode"))
     view.field("Observation mode", row.get("mode"))
+    if row.get("trigger") == "preview":
+        view.line("  Read-only preview. No operation authorized.", "info")
     view.field("Workspace", row.get("workspace", ctx.get("workspace")))
     view.field("Source commit", (row.get("source") or {}).get("head"))
     fields(view, row, ["run_id", "trigger", "observed_at"])
@@ -124,6 +126,8 @@ def overview(view, result):
     fields(view, coord, ["state", "transaction_id"])
     view.field("R05 Schedule configured", result.get("schedule_enabled", config.get("schedule_enabled")))
     view.field("Producer admission", "Unknown | requires producer preflight")
+    if cached:
+        view.field("Last scheduled snapshot", ctx.get("last_scheduled_at"))
     view.heading("Execution safety")
     view.field("Paused", config.get("paused"))
     view.field("Automation configured", config.get("automation_enabled"))
@@ -147,7 +151,7 @@ def schedule(view, result):
     view.field("Service state", timing.get("ActiveState"))
     view.field("Last service start", timing.get("ExecMainStartTimestamp"))
     view.field("Service result", timing.get("Result") if timing.get("ExecMainStartTimestamp") else None)
-    view.field("Last scheduled observation", view.context.get("last_scheduled_at"))
+    view.field("Mode", "Observe only")
     view.line("  Missing timing is unknown. Service exit does not prove accounting coverage.")
 
 
@@ -171,7 +175,9 @@ def summary(view, row):
         view.field("Physical reclamation", "Not established")
     if row.get("stage_demand") or "sequence" in row:
         view.line("  R02 samples are advisory. Full-peak fallback retains the entire peak requirement.")
-        view.field("Historical lineage", row.get("historical_reservation_id"))
+        view.field("Historical reservation ID", row.get("historical_reservation_id"))
+        if row.get("historical_reservation_id") is None:
+            view.line("  Historical lineage requires the separate rollover record.")
     if "retained_incomplete" in str(row.get("status")) or row.get("state") == "retained_incomplete":
         view.line("! Historical evidence retained. Successful completion is unproven.", "warn")
 
@@ -321,6 +327,19 @@ def render(view, title, result, *, explain=None, more=None):
             capacity(view, budget, {})
         elif "physical_host" in result:
             capacity(view, result, {})
+    if view.context.get("reservation") is not None:
+        view.heading("Producer admission")
+        admission = view.context["reservation"]
+        fields(view, admission, ["status", "reservation_id", "peak_bytes", "peak_inodes",
+                                 "admission_mode", "r04_transaction_id"])
+        lists(view, admission)
+        if view.context.get("demand"):
+            view.heading("Publication demand")
+            fields(view, view.context["demand"], ["stage", "admission_mode", "peak_bytes", "peak_inodes"])
+            lists(view, view.context["demand"])
+        fields(view, view.context, ["artifact_bytes", "drained", "settlement"], missing=True)
+        view.field("Scratch cleanup", "Not reported")
+        view.field("Physical reclamation", "Not established")
     fields(view, result, ["execution_authorization"], missing=True)
     lists(view, result)
     if "artifact" in result:
@@ -332,6 +351,10 @@ def render(view, title, result, *, explain=None, more=None):
     if view.events:
         view.field("Elapsed", f"{time.monotonic()-view.started:.2f} s")
     view.field("Result", state)
+    if state == "deferred" and row.get("effects") == []:
+        view.line("  Observation deferred. No lifecycle effects recorded.", "warn")
+    if view.context.get("drained") is False:
+        view.line("! Child drain unresolved. Inspect p5:r03:status. Settlement is unconfirmed.", "danger")
     if row.get("next_action"):
         view.field("Engine guidance", row["next_action"])
     blocker = next((code for code in [reason, *codes[:80]] if code in GUIDE), None)
