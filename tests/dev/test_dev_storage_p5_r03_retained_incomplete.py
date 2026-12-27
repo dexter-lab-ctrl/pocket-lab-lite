@@ -15,6 +15,7 @@ import dev_storage_fs as fs
 import dev_storage_package_producer as package
 import dev_storage_p5_retained_incomplete as retained
 import dev_storage_policy as p
+import dev_storage_r02_measurement as r02
 import dev_storage_r04_coordination as r04
 import dev_storage_reservation as reservation
 import dev_storage_receipts as receipts
@@ -166,3 +167,7 @@ def test_owner_approved_retained_incomplete_settles_without_changing_terminal(
     retained_record = p.load_json(retained_path)
     p.validate_schema("p5-r03-retained-incomplete", retained_record)
     assert r04.status(protected_incomplete_repo)["state"] == "retained_incomplete"
+    measurement = p.load_json(protected_incomplete_repo / r02.DOMAIN / r02.SLOT)
+    assert measurement["event"] == "retained_incomplete"
+    assert measurement["state"] == "retained_incomplete"
+    assert measurement["execution_authorization"] is False

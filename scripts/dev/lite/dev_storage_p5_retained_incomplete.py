@@ -76,6 +76,36 @@ def _module_identity():
             "source_tree": reservations.git(root, "rev-parse", "HEAD^{tree}")}
 
 
+def _r02_bound_reservation(root, value):
+    """Reuse the immutable admission binding for the retained R02 sample.
+
+    R03 owner binding and R04 settlement add lifecycle metadata to the local
+    reservation.  R02 is intentionally bound to the exact admission identity,
+    so passing the later reservation object directly would look like a binding
+    change and silently lose the retained-incomplete sample.  Reuse is allowed
+    only when the existing R02 record independently matches every immutable
+    admission field and contains a valid original R03 digest.  Missing or
+    mismatched telemetry remains advisory-incomplete; this helper never
+    invents a binding.
+    """
+    if value.get("r03_binding_digest") is not None:
+        return value
+    try:
+        import dev_storage_r02_measurement as r02
+        prior = r02._read_latest(root)
+    except (OSError, p.PolicyError, ValueError, TypeError, KeyError):
+        return value
+    fields = ("reservation_id", "workspace", "producer", "producer_id", "scope",
+              "source_head", "source_tree", "policy_digest")
+    if (not isinstance(prior, dict)
+            or any(prior.get(field) != value.get(field) for field in fields)):
+        return value
+    digest = prior.get("r03_binding_digest")
+    if not isinstance(digest, str) or not HEX64.fullmatch(digest):
+        return value
+    return {**value, "r03_binding_digest": digest}
+
+
 def _current_source(root):
     return {"head": reservations.git(root, "rev-parse", "HEAD"),
             "tree": reservations.git(root, "rev-parse", "HEAD^{tree}"),
@@ -647,7 +677,9 @@ def execute(root, proposal_value, approval_path):
             raise p.PolicyError("P5_R03_RETAINED_SETTLEMENT_CONFLICT")
         coordination = final["coordination"]
         from dev_storage_admission import _observe_r02, notify_many
-        _observe_r02(root, "source-package", value, scope=value["recovery"]["run_id"],
+        r02_binding = _r02_bound_reservation(root, value)
+        _observe_r02(root, "source-package", r02_binding,
+                     scope=value["recovery"]["run_id"],
                      event="retained_incomplete")
         notify_many(root, "developer-packages")
     return _settle_coordination(root, final, receipt)

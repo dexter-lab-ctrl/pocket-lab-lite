@@ -32,7 +32,7 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "1e294297455a7b47fd83c2d211cc7fe94f61c9115f60ceff93242c74e67c5553",
+  "source_fingerprint": "e2314f273c0a6ca58dbb9c362f4059f922c94029e584b58cd29aa2ee8890d286",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
     ".github/workflows/lite-quality.yml": "346ae433aad634cb183abe1c7d98cb74d3be4fe38595a013fc6262a90059a55d",
@@ -116,7 +116,7 @@
     "scripts/dev/lite/dev_storage_p5_abandonment.py": "33b062bf10cf63d049cef64ae7b7db3abd6169891197c1f67d00ab9c5390a295",
     "scripts/dev/lite/dev_storage_p5_qualification_runner.py": "ada81dd66d343e9429ed1ec19c781a666be4df7e238ed08a1f42ff6d48738260",
     "scripts/dev/lite/dev_storage_p5_recovery.py": "d193d0fc83da1eabdfe582e4d0343a36b4c6990427a44c811265d06bab0598f6",
-    "scripts/dev/lite/dev_storage_p5_retained_incomplete.py": "adac3009d02e684faf304957df7e8b2cfb1d254e9f48eec54eda69e647d6290b",
+    "scripts/dev/lite/dev_storage_p5_retained_incomplete.py": "eb1838404204502a3f159f763496d287c9921ac7d4396c197e811a611746b289",
     "scripts/dev/lite/dev_storage_package_authority.py": "07e223c402c6c8b40b09183881ab31849832014688f8c31755c6eb1218e894b0",
     "scripts/dev/lite/dev_storage_package_integrity.py": "23741f6edce9499406d2d92d67a0e1aba91c9955e92438d4880f43f948dd732d",
     "scripts/dev/lite/dev_storage_package_producer.py": "d12290a901832d427e72419143362c1d0dd41b7ee2e85b8fce52671008dda64d",
