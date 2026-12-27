@@ -1,10 +1,10 @@
 {
   "counts": {
-    "development": 2250,
-    "direct": 97,
+    "development": 2251,
+    "direct": 98,
     "release": 0,
     "runtime": 24,
-    "total": 2274,
+    "total": 2275,
     "transitive": 2177
   },
   "dependencies": [
@@ -390,6 +390,22 @@
       "transitive": false,
       "upstream_posture": "normalized evidence when promoted",
       "version": "6.0",
+      "vulnerability_status": "canonical scanner evidence when promoted"
+    },
+    {
+      "architecture": "platform-dependent",
+      "arm64_support": "verify from package wheel/source metadata; not inferred",
+      "category": "Python dependency",
+      "direct": true,
+      "ecosystem": "PyPI",
+      "license": "unobserved until ScanCode/SBOM evidence",
+      "name": "rich",
+      "purpose": "development Python dependency",
+      "release_introduced": "current-release-candidate",
+      "runtime_or_dev": "development",
+      "transitive": false,
+      "upstream_posture": "normalized evidence when promoted",
+      "version": "13.9,<15",
       "vulnerability_status": "canonical scanner evidence when promoted"
     },
     {

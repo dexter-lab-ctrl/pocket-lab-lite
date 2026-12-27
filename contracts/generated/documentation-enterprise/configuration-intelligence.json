@@ -21657,8 +21657,8 @@
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
         "scripts/dev/lite/dev_storage_real_case.py",
-        "tests/dev/test_dev_storage_p4_browser.py",
-        "tests/dev/test_dev_storage_p4_real_case.py"
+        "scripts/dev/lite/storage_terminal.py",
+        "tests/dev/test_dev_storage_p4_browser.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -24207,7 +24207,7 @@
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
-        "tests/backend/test_lite_isolated_qualification_lane.py"
+        "scripts/dev/lite/storage_terminal.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

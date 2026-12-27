@@ -15,7 +15,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 288 |
+| Development loop | 291 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
@@ -1433,6 +1433,40 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:scratch:prepare`
 
+## `lite:dev:storage`
+
+**Purpose:** Browse development storage and explicitly request bounded Observe
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py console --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_manager.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage`
+
 ## `lite:dev:storage:explain`
 
 **Purpose:** Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)
@@ -1445,7 +1479,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"`
 
 **Environment:** POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_MANIFEST
 
@@ -1479,7 +1513,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} history --limit 20`
 
 **Environment:** None source-discovered
 
@@ -1513,7 +1547,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} inventory`
 
 **Environment:** None source-discovered
 
@@ -1547,7 +1581,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode assisted`
 
 **Environment:** None source-discovered
 
@@ -1581,7 +1615,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode automatic`
 
 **Environment:** None source-discovered
 
@@ -1615,7 +1649,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode observe`
 
 **Environment:** None source-discovered
 
@@ -1649,7 +1683,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} pause`
 
 **Environment:** None source-discovered
 
@@ -1683,7 +1717,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} preview`
 
 **Environment:** None source-discovered
 
@@ -1717,7 +1751,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} resume`
 
 **Environment:** None source-discovered
 
@@ -1751,7 +1785,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-disable`
 
 **Environment:** None source-discovered
 
@@ -1785,7 +1819,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-enable`
 
 **Environment:** None source-discovered
 
@@ -1819,7 +1853,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-status`
 
 **Environment:** None source-discovered
 
@@ -1853,7 +1887,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -2300,7 +2334,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py --storage-task={{shellQuote .CLI_ARGS}}`
 
 **Environment:** None source-discovered
 
@@ -3127,7 +3161,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --storage-task={{shellQuote .CLI_ARGS}} --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"`
 
 **Environment:** POCKETLAB_P4_CACHE_INTENT, POCKETLAB_P4_TOOL_ID
 
@@ -3468,7 +3502,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --storage-task={{shellQuote .CLI_ARGS}} --intent create:managed-developer-source-package`
 
 **Environment:** None source-discovered
 
@@ -4528,7 +4562,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -4630,7 +4664,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py status {{.CLI_ARGS}}`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -4936,7 +4970,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -4970,7 +5004,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -5106,7 +5140,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py --storage-task={{shellQuote .CLI_ARGS}} status`
 
 **Environment:** None source-discovered
 
@@ -5276,7 +5310,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"`
 
 **Environment:** POCKETLAB_STORAGE_ACTION, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_MANIFEST
 
@@ -5310,7 +5344,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"`
 
 **Environment:** POCKETLAB_STORAGE_AT, POCKETLAB_STORAGE_FACTS
 
@@ -5344,7 +5378,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"`
 
 **Environment:** POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_AT, POCKETLAB_STORAGE_FACTS
 
@@ -5412,7 +5446,7 @@ sudo -n /bin/sh -c '
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate`
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} validate`
 
 **Environment:** None source-discovered
 
@@ -5571,6 +5605,74 @@ sudo -n /bin/sh -c '
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:release:zip`
+
+## `lite:dev:storage:terminal:regression`
+
+**Purpose:** Isolated storage presentation, console and machine compatibility tests
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_terminal.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_terminal.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:terminal:regression`
+
+## `lite:dev:storage:terminal:summary`
+
+**Purpose:** Show selected fields from one existing storage JSON report on stdin
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/storage_report.py --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_report.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:terminal:summary`
 
 ## `lite:contracts:check`
 
