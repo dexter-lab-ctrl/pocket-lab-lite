@@ -35,7 +35,7 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "a40ecad3d1f619074c68d7b1c10c875c5c1cb5e3bb2e52e623274aa9e669c35e",
+  "source_fingerprint": "9036b819bbf1bcbab2466283bf844f063ace9d5bf7d87ed077360228d628bcac",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
     ".github/workflows/lite-quality.yml": "346ae433aad634cb183abe1c7d98cb74d3be4fe38595a013fc6262a90059a55d",
@@ -133,7 +133,7 @@
     "scripts/dev/lite/dev_storage_provider.py": "c397a1080dd2b4da1d7d4c1e30b240e9c20f6eb5418f7ee8205efae62a0a97bc",
     "scripts/dev/lite/dev_storage_pypi_generation.py": "4c832cb032869195e4b010655f42fa1ae9dca5b085f92441772b7ec419b6f873",
     "scripts/dev/lite/dev_storage_qualification_authority.py": "48733b58a7fb80ef2ad2a5e0c59409de53785560663142cfd27936bcd5e84068",
-    "scripts/dev/lite/dev_storage_qualification_preflight.py": "983f186ff96ca97a1600e0e1f85fe12f950beeb3ae9872e0c751146399a81ee7",
+    "scripts/dev/lite/dev_storage_qualification_preflight.py": "18236a4712e7623fa26256d68387de1025dfc03503a6f69c89d7395c9076fb80",
     "scripts/dev/lite/dev_storage_r01_live_policy.py": "8147427225435d999e8820e8eec1894b52dbfd1b0839dae6e1aaeef1b1eb0a49",
     "scripts/dev/lite/dev_storage_r01_live_scope.py": "f613f4dc8b9c3eaedd066ec0d0b9bfc92b86ea61521f017608a50465db8c21c2",
     "scripts/dev/lite/dev_storage_r01_live_status.py": "d5551fd92d9aafa3eb0bb29f254e7b7c659de8cc59361cf1bb8447321eab0332",
