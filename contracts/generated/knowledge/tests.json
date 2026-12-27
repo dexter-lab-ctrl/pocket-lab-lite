@@ -2993,6 +2993,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_terminal.py",
+      "name": "tests/dev/test_dev_storage_terminal.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "name": "tests/dev/test_docs_scratch_lifecycle.py",
       "source_refs": [
@@ -4517,6 +4527,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "9038c028b1dfb138482446e2e33469f7a7867b8e44f2bb89a134b7649af705b2"
+    "source_fingerprint": "ccf5de0b59d94c846023afa5edde12fc13b55ef9f2c6adada4a5fe236c415fa4"
   }
 }

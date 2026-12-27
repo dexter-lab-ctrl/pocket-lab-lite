@@ -41,6 +41,7 @@ Heavy tools run only through explicit WSL2/CI tasks. MkDocs never invokes them. 
 | pytest-cov | 5.0 | PyPI | yes | development Python dependency | development | unobserved until ScanCode/SBOM evidence | present-in-baseline |
 | pytest-timeout | 2.3 | PyPI | yes | development Python dependency | development | unobserved until ScanCode/SBOM evidence | present-in-baseline |
 | pyyaml | 6.0 | PyPI | yes | development Python dependency | development | unobserved until ScanCode/SBOM evidence | present-in-baseline |
+| rich | 13.9,<15 | PyPI | yes | development Python dependency | development | unobserved until ScanCode/SBOM evidence | current-release-candidate |
 | ruff | 0.5 | PyPI | yes | development Python dependency | development | unobserved until ScanCode/SBOM evidence | present-in-baseline |
 | uvicorn | [standard]>=0.30.0 | PyPI | yes | runtime Python dependency | runtime | unobserved until ScanCode/SBOM evidence | present-in-baseline |
 | @acemir/cssom | 0.9.31 | npm | no | development/tooling dependency | development | MIT | present-in-baseline |
@@ -366,7 +367,6 @@ Heavy tools run only through explicit WSL2/CI tasks. MkDocs never invokes them. 
 | @jridgewell/trace-mapping | 0.3.31 | npm | no | development/tooling dependency | development | MIT | present-in-baseline |
 | @jridgewell/trace-mapping | 0.3.9 | npm | no | development/tooling dependency | development | MIT | present-in-baseline |
 | @jsdevtools/ono | 7.1.3 | npm | no | development/tooling dependency | development | MIT | present-in-baseline |
-| @jsep-plugin/assignment | 1.3.0 | npm | no | development/tooling dependency | development | MIT | present-in-baseline |
 
 ## Canonical promoted tool artifacts
 

@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 2dcdb506e4f466ce7d74ff4eba692614386d5e3b9c3ea3b67b054c217476a951
+source_fingerprint: 7a7bf4a9960228890215a6fc8d816a086b733ad0be26fdebf0a6c5b58b9f03a9
 schema_revision: 1
 validation_status: generated
 ---
@@ -195,6 +195,7 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:scratch:check`
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
+- `lite:dev:storage`
 - `lite:dev:storage:explain`
 - `lite:dev:storage:history`
 - `lite:dev:storage:inventory`
@@ -316,6 +317,8 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:storage:release:syft`
 - `lite:dev:storage:release:syft:actual`
 - `lite:dev:storage:release:zip`
+- `lite:dev:storage:terminal:regression`
+- `lite:dev:storage:terminal:summary`
 - `lite:dev:up`
 - `lite:dev:worker`
 - `lite:docs:architecture:check`

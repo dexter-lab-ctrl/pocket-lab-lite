@@ -279,12 +279,15 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # Developer storage scripts execute with their own directory on sys.path.
     # Only resolve a sibling for this fixed script family, not an arbitrary
     # same-basename match elsewhere in the repository.
-    if source and source.startswith("scripts/dev/lite/") and (module.startswith("dev_storage_") or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):
+    storage_module = module.startswith("dev_storage_") or module in {
+        "storage_console", "storage_views", "storage_terminal", "storage_report",
+    }
+    if source and source.startswith("scripts/dev/lite/") and (storage_module or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):
         sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
         if sibling in tracked:
             return sibling
     # P4 tests explicitly add the developer script directory to sys.path.
-    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source == "tests/dev/test_docs_scratch_lifecycle.py") and module.startswith("dev_storage_"):
+    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source in {"tests/dev/test_docs_scratch_lifecycle.py", "tests/dev/test_dev_storage_terminal.py"}) and storage_module:
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:
             return target

@@ -392,14 +392,33 @@ def reconcile(root, token, *, finalize_incomplete=False):
 def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="command", required=True)
-    sub.add_parser("status")
+    status_cli = sub.add_parser("status")
+    formats = status_cli.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    status_cli.add_argument("--interactive", action="store_true")
     reconcile_parser = sub.add_parser("reconcile")
     reconcile_parser.add_argument("--reservation", required=True)
     reconcile_parser.add_argument("--finalize-incomplete", action="store_true")
-    args = cli.parse_args(argv)
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = cli.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     row = (inspect(p.ROOT) if args.command == "status" else
            reconcile(p.ROOT, args.reservation, finalize_incomplete=args.finalize_incomplete))
-    print(p.canonical(row).decode())
+    if view:
+        view.show("R03 / Producer recovery", row)
+    else:
+        print(p.canonical(row).decode())
     return 2 if row["status"] in {"unresolved", "stopped_incomplete"} else 0
 
 

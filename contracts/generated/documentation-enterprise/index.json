@@ -23820,8 +23820,8 @@
           "scripts/dev/lite/dev_storage_case_runner.py",
           "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
           "scripts/dev/lite/dev_storage_real_case.py",
-          "tests/dev/test_dev_storage_p4_browser.py",
-          "tests/dev/test_dev_storage_p4_real_case.py"
+          "scripts/dev/lite/storage_terminal.py",
+          "tests/dev/test_dev_storage_p4_browser.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -26370,7 +26370,7 @@
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
           "scripts/dev/lite/run-system-health-android-qualification.py",
-          "tests/backend/test_lite_isolated_qualification_lane.py"
+          "scripts/dev/lite/storage_terminal.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -45680,6 +45680,12 @@
                   "ecosystem": "PyPI",
                   "name": "cryptography",
                   "version": "44.0"
+                },
+                {
+                  "classification": "dependency-added",
+                  "ecosystem": "PyPI",
+                  "name": "rich",
+                  "version": "13.9,<15"
                 }
               ],
               "dependencies_removed": [
@@ -49247,6 +49253,12 @@
             "ecosystem": "PyPI",
             "name": "cryptography",
             "version": "44.0"
+          },
+          {
+            "classification": "dependency-added",
+            "ecosystem": "PyPI",
+            "name": "rich",
+            "version": "13.9,<15"
           }
         ],
         "dependencies_removed": [
@@ -52867,7 +52879,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "54f5874e8938322a0aa284746ef6b26410187c759edb88528394227bb72ef36b",
+        "documentation": "7c6fb6ebc4863fd2eba737e413d9446610cc3789f165b8626111f504b2d54199",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
@@ -54807,7 +54819,7 @@
         },
         {
           "path": "requirements-dev.txt",
-          "sha256": "80fa6aa7d22918ee88af80ad7e1ec2a26d2f90e31dacc97d4cf8f66b0bfb9cd2"
+          "sha256": "844d990295e6416ad96549426281040feb7139314969948100f06cd1d17527c9"
         },
         {
           "path": "requirements-docs.txt",
@@ -55454,6 +55466,12 @@
           "ecosystem": "PyPI",
           "name": "cryptography",
           "version": "44.0"
+        },
+        {
+          "classification": "dependency-added",
+          "ecosystem": "PyPI",
+          "name": "rich",
+          "version": "13.9,<15"
         }
       ],
       "dependencies_removed": [
@@ -58611,11 +58629,11 @@
     },
     "supply_chain_inventory": {
       "counts": {
-        "development": 2250,
-        "direct": 97,
+        "development": 2251,
+        "direct": 98,
         "release": 0,
         "runtime": 24,
-        "total": 2274,
+        "total": 2275,
         "transitive": 2177
       },
       "dependencies": [
@@ -59001,6 +59019,22 @@
           "transitive": false,
           "upstream_posture": "normalized evidence when promoted",
           "version": "6.0",
+          "vulnerability_status": "canonical scanner evidence when promoted"
+        },
+        {
+          "architecture": "platform-dependent",
+          "arm64_support": "verify from package wheel/source metadata; not inferred",
+          "category": "Python dependency",
+          "direct": true,
+          "ecosystem": "PyPI",
+          "license": "unobserved until ScanCode/SBOM evidence",
+          "name": "rich",
+          "purpose": "development Python dependency",
+          "release_introduced": "current-release-candidate",
+          "runtime_or_dev": "development",
+          "transitive": false,
+          "upstream_posture": "normalized evidence when promoted",
+          "version": "13.9,<15",
           "vulnerability_status": "canonical scanner evidence when promoted"
         },
         {
@@ -96727,7 +96761,47 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py console --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_manager.py"
+        ],
+        "name": "lite:dev:storage",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Browse development storage and explicitly request bounded Observe",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} explain --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
         ],
         "dependencies": [],
         "environment": [
@@ -96770,7 +96844,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} history --limit 20"
         ],
         "dependencies": [],
         "environment": [],
@@ -96810,7 +96884,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} inventory"
         ],
         "dependencies": [],
         "environment": [],
@@ -96850,7 +96924,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode assisted"
         ],
         "dependencies": [],
         "environment": [],
@@ -96890,7 +96964,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode automatic"
         ],
         "dependencies": [],
         "environment": [],
@@ -96930,7 +97004,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode observe"
         ],
         "dependencies": [],
         "environment": [],
@@ -96970,7 +97044,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} pause"
         ],
         "dependencies": [],
         "environment": [],
@@ -97010,7 +97084,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} preview"
         ],
         "dependencies": [],
         "environment": [],
@@ -97050,7 +97124,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} resume"
         ],
         "dependencies": [],
         "environment": [],
@@ -97090,7 +97164,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-disable"
         ],
         "dependencies": [],
         "environment": [],
@@ -97130,7 +97204,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-enable"
         ],
         "dependencies": [],
         "environment": [],
@@ -97170,7 +97244,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-status"
         ],
         "dependencies": [],
         "environment": [],
@@ -97210,7 +97284,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -97801,7 +97875,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py --storage-task={{shellQuote .CLI_ARGS}}"
         ],
         "dependencies": [],
         "environment": [],
@@ -98954,7 +99028,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id \"$POCKETLAB_P4_TOOL_ID\" --intent \"$POCKETLAB_P4_CACHE_INTENT\""
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --storage-task={{shellQuote .CLI_ARGS}} --tool-id \"$POCKETLAB_P4_TOOL_ID\" --intent \"$POCKETLAB_P4_CACHE_INTENT\""
         ],
         "dependencies": [],
         "environment": [
@@ -99425,7 +99499,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --storage-task={{shellQuote .CLI_ARGS}} --intent create:managed-developer-source-package"
         ],
         "dependencies": [
           "lite:dev:scratch:prepare"
@@ -100711,7 +100785,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -100831,7 +100905,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py status {{.CLI_ARGS}}"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -101195,7 +101269,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -101235,7 +101309,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -101395,7 +101469,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py --storage-task={{shellQuote .CLI_ARGS}} status"
         ],
         "dependencies": [],
         "environment": [],
@@ -101604,7 +101678,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --action \"$POCKETLAB_STORAGE_ACTION\""
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} plan --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\" --action \"$POCKETLAB_STORAGE_ACTION\""
         ],
         "dependencies": [],
         "environment": [
@@ -101648,7 +101722,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\""
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} evaluate --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\""
         ],
         "dependencies": [],
         "environment": [
@@ -101691,7 +101765,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} explain --facts \"$POCKETLAB_STORAGE_FACTS\" --at \"$POCKETLAB_STORAGE_AT\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
         ],
         "dependencies": [],
         "environment": [
@@ -101780,7 +101854,7 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate"
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} validate"
         ],
         "dependencies": [],
         "environment": [],
@@ -101992,6 +102066,86 @@
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_terminal.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:terminal:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_terminal.py"
+        ],
+        "name": "lite:dev:storage:terminal:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Isolated storage presentation, console and machine compatibility tests",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/storage_report.py --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:terminal:summary",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_report.py"
+        ],
+        "name": "lite:dev:storage:terminal:summary",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Show selected fields from one existing storage JSON report on stdin",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
       },
       {
         "aliases": [],
@@ -134132,6 +134286,12 @@
                   "ecosystem": "PyPI",
                   "name": "cryptography",
                   "version": "44.0"
+                },
+                {
+                  "classification": "dependency-added",
+                  "ecosystem": "PyPI",
+                  "name": "rich",
+                  "version": "13.9,<15"
                 }
               ],
               "dependencies_removed": [
@@ -135573,5 +135733,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "75a1608ba82bafa73a09e27e5fe032f80a8f314933905dcaf7ca4bd68b55afbf"
+  "source_fingerprint": "2fda38a74c0046c5ab72bb61a01cd572a3a33af597ac830d048ba1f6d404a979"
 }

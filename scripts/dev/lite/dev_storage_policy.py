@@ -526,8 +526,24 @@ def main(argv=None):
     parser.add_argument("--manifest", action="append", default=[], help="Explicit repo-relative producer metadata path (observe only)")
     parser.add_argument("--at", help="Explicit timezone-aware evaluation timestamp")
     parser.add_argument("--artifact-id")
-    parser.add_argument("--format", choices=("json", "text"), default="json")
-    args = parser.parse_args(argv)
+    formats = parser.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    parser.add_argument("--interactive", action="store_true")
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = parser.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
+    args.format = args.format or "json"
     try:
         policy = load_json(args.policy)
         registry = load_json(CONTRACT / "producer-registry.json")
@@ -551,7 +567,9 @@ def main(argv=None):
                 if not selected:
                     raise PolicyError("ARTIFACT_ID_UNKNOWN")
                 report = {**report, "decisions": selected}
-        if args.format == "json" or args.command == "validate":
+        if view:
+            view.show("Policy / " + args.command, report)
+        elif args.format == "json" or args.command == "validate":
             print(json.dumps(report, sort_keys=True, indent=2))
         else:
             print("REPORT ONLY — execution_authorization=false")
@@ -560,6 +578,9 @@ def main(argv=None):
             print("Physical pressure:", report["budget"]["physical_host"]["pressure"],
                   "| guest:", report["budget"]["guest"]["pressure"], "| NAS:", report["budget"]["nas"]["capability"])
     except (PolicyError, OSError, TypeError, KeyError, ValueError) as exc:
+        if view:
+            view.show("Policy / " + args.command, {"status": "blocked",
+                "reason_codes": [str(exc) if isinstance(exc, PolicyError) else type(exc).__name__]})
         parser.exit(2, "ERROR storage policy: " + (str(exc) if isinstance(exc, PolicyError) else type(exc).__name__) + "\n")
     return 0
 

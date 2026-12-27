@@ -62,7 +62,7 @@ def github_payload(fd, tool, arch):
     return name, expected, size
 
 
-def regenerate(root, tool_id, *, intent):
+def regenerate(root, tool_id, *, intent, view=None):
     root = Path(root)
     if root != p.ROOT or tools.is_termux() or intent != INTENT + tool_id:
         raise p.PolicyError("P4_EXPLICIT_CACHE_REGENERATION_REQUIRED")
@@ -81,9 +81,15 @@ def regenerate(root, tool_id, *, intent):
     reject_tracked(root / NAMESPACE)
     from dev_storage_cache_payload import source_binding, publish
     source = source_binding(root)
+    if view:
+        view.event("Tool contract and source resolved", "verified")
     run = uuid.uuid4().hex
     paths = [root / NAMESPACE, *tool_paths(pip=True, temporary=True)]
+    if view:
+        view.event("Check producer capacity and admission")
     reservation = require_if_selected(root, "cache-generation", paths, scope=run, recovery=True)
+    if view:
+        view.reservation(reservation)
     recheck(root, "cache-generation", reservation, paths, scope=run)
     with absolute_dir(root) as repo, relative_dir(repo, NAMESPACE, create=True) as namespace, lock(namespace):
         require_private(namespace)
@@ -111,6 +117,8 @@ def regenerate(root, tool_id, *, intent):
                 CacheOwner(root).check_locator(root, binding, fd)
             state, digest, size = "interrupted", None, None
             try:
+                if view:
+                    view.event("Build PyPI environment" if method == "pypi-venv" else "Fetch and verify release payload")
                 with managed_generation(root, namespace, fd, run, tool, arch):
                     if method == "pypi-venv":
                         from dev_storage_pypi_generation import regenerate as regenerate_wheelhouse
@@ -130,6 +138,8 @@ def regenerate(root, tool_id, *, intent):
                     # Actual reusable payload membership is published before the
                     # terminal record. Missing terminal means no eligible generation.
                     publish(root, fd, owner, tool, source, digest, size)
+                    if view:
+                        view.event("Payload membership published", "verified", artifact_bytes=size)
                     with relative_dir(repo, NAMESPACE) as current_namespace, relative_dir(current_namespace, run, private=True) as current:
                         if identity(current_namespace) != identity(namespace) or identity(current) != identity(fd):
                             raise p.PolicyError("P4_CACHE_ROOT_CHANGED")
@@ -151,27 +161,49 @@ def regenerate(root, tool_id, *, intent):
                     CacheOwner(root).capture_terminal(fd, binding, terminal)
                 atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
                 notify_many(root, "cache-generations")
+                if view:
+                    view.receipt("Cache terminal receipt recorded", state)
             # The managed-generation context has successfully exited.
             if state == "verified" and binding is not None:
                 CacheOwner(root).publish_ready(fd, binding)
     if state == "verified":
-        recheck(root, "cache-generation", reservation, paths, scope=run,
+        demand = recheck(root, "cache-generation", reservation, paths, scope=run,
                 stage=("cache-generation:pypi-publication" if method == "pypi-venv"
                        else "cache-generation:github-publication"))
+        if view:
+            view.receipt("Cache publication rechecked", "verified", demand=demand)
         complete(root, "cache-generation", reservation, terminal, scope=run,
                  stage=("cache-generation:pypi-publication" if method == "pypi-venv"
                         else "cache-generation:github-publication"), paths=paths)
+        if view:
+            view.settled(reservation)
     return {"run_id": run, "outcome": state, "regeneration_verified_at_completion": state == "verified",
             "retirement_authorization": False, "execution_authorization": False}
 
 
-def main():
+def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--tool-id")
     cli.add_argument("--intent")
     cli.add_argument("--compare-old")
     cli.add_argument("--compare-replacement")
-    args = cli.parse_args()
+    formats = cli.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    cli.add_argument("--interactive", action="store_true")
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = cli.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     try:
         if args.compare_old or args.compare_replacement:
             if not args.compare_old or not args.compare_replacement or args.tool_id or args.intent:
@@ -181,10 +213,16 @@ def main():
         else:
             if not args.tool_id or not args.intent:
                 raise p.PolicyError("P4_EXPLICIT_CACHE_REGENERATION_REQUIRED")
-            result = regenerate(p.ROOT, args.tool_id, intent=args.intent)
-        print(p.canonical(result).decode())
+            result = regenerate(p.ROOT, args.tool_id, intent=args.intent, view=view)
+        if view:
+            view.show("Managed cache", result)
+        else:
+            print(p.canonical(result).decode())
         return 0
     except (OSError, ValueError, RuntimeError, SystemExit, ImportError, KeyboardInterrupt) as exc:
+        if view:
+            view.show("Managed cache", {"status": "interrupted" if isinstance(exc, KeyboardInterrupt) else "blocked",
+                                  "reason_codes": [reason(exc)]})
         print("P4 cache generation blocked:", reason(exc), file=sys.stderr)
         return 2
 

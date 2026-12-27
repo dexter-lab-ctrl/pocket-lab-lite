@@ -113,7 +113,7 @@ def _supervise(gate_fd, proof_fd, argv):
         os.close(proof_fd)
 
 
-def run_child(owned, result, argv, *, cwd, env, on_start=None):
+def run_child(owned, result, argv, *, cwd, env, on_start=None, native_to_stderr=False):
     """Immutable start/terminal evidence around an isolated subreaper."""
     with absolute_dir(owned) as fd:
         gate_read, gate_write = os.pipe()
@@ -128,6 +128,7 @@ def run_child(owned, result, argv, *, cwd, env, on_start=None):
                     [sys.executable, str(Path(__file__).resolve()), "--supervise",
                      str(gate_read), str(proof_write), *argv],
                     cwd=cwd, env=env, start_new_session=True,
+                    stdout=sys.stderr if native_to_stderr else None,
                     pass_fds=(gate_read, proof_write))
             finally:
                 os.close(gate_read)

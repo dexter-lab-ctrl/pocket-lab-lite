@@ -792,13 +792,17 @@ def stage_demand(producer, stage, reservation, measurement, *, peak_bytes, peak_
             "measurement_role": "advisory", "bound_source": "closed-source-owned-stage-envelope"}
 
 
-def status(root):
+def status(root, *, display_details=False):
     """Read-only, sanitized status; never creates the R02 domain."""
     try:
         value = _read_latest(root)
         if value is None:
             return {"state": "none", "execution_authorization": False}
-        return {key: value.get(key) for key in ("state", "producer", "producer_id", "reservation_id", "updated_at", "event", "sequence", "coverage", "reason_codes", "stage", "stage_demand", "execution_authorization")}
+        result = {key: value.get(key) for key in ("state", "producer", "producer_id", "reservation_id", "updated_at", "event", "sequence", "coverage", "reason_codes", "stage", "stage_demand", "execution_authorization")}
+        if display_details:
+            result.update(run_id=value.get("run_id"), high_water=value.get("high_water"),
+                          source_commit=value.get("source_head"))
+        return result
     except (OSError, p.PolicyError, ValueError, TypeError, KeyError) as exc:
         return {"state": "refused", "reason_codes": [_reason(str(exc))], "execution_authorization": False}
 
@@ -807,18 +811,41 @@ def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("command", choices=("status", "measurement", "admission"))
     cli.add_argument("--producer", choices=sorted(PRODUCERS), default="docs")
-    args = cli.parse_args(argv)
+    formats = cli.add_mutually_exclusive_group()
+    formats.add_argument("--format", choices=("json", "rich", "text"))
+    formats.add_argument("--json", action="store_const", dest="format", const="json")
+    cli.add_argument("--interactive", action="store_true")
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection=None)
+    args = cli.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     try:
         if args.command == "status":
-            value = status(p.ROOT)
+            value = status(p.ROOT, display_details=True) if view else status(p.ROOT)
         elif args.command == "measurement":
             value = {"status": "blocked", "reason_codes": ["P5_R02_CLI_READ_ONLY"], "execution_authorization": False}
         else:
             value = {"status": "blocked", "reason_codes": ["P5_R02_CLI_READ_ONLY"], "execution_authorization": False}
-        print(p.canonical(value).decode())
+        if view:
+            view.show("R02 / Producer measurement", value)
+        else:
+            print(p.canonical(value).decode())
         return 0
     except (OSError, p.PolicyError, ValueError, TypeError, KeyError) as exc:
-        print(p.canonical({"status": "blocked", "reason_codes": [_reason(str(exc))], "execution_authorization": False}).decode())
+        error = {"status": "blocked", "reason_codes": [_reason(str(exc))], "execution_authorization": False}
+        if view:
+            view.show("R02 / Producer measurement", error)
+        else:
+            print(p.canonical(error).decode())
         return 2
 
 

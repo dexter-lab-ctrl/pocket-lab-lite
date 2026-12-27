@@ -17461,6 +17461,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_terminal.py",
+      "name": "tests/dev/test_dev_storage_terminal.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_docs_scratch_lifecycle.py",
       "name": "tests/dev/test_docs_scratch_lifecycle.py",
       "source_refs": [
@@ -64206,6 +64217,20 @@
       "source": "component:backup-engine",
       "target": "subject:pocketlab.events.lite.backup.snapshot_created",
       "type": "publishes"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "id": "rel:ae6e8bed79262370",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_terminal.py",
+      "type": "verified_by"
     },
     {
       "derivation": {

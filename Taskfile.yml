@@ -77,6 +77,17 @@ tasks:
     cmds:
       - bash scripts/dev/lite/dev-scratch.sh check manual
 
+  lite:dev:storage:terminal:regression:
+    desc: Isolated storage presentation, console and machine compatibility tests
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_terminal.py'
+
+  lite:dev:storage:terminal:summary:
+    desc: Show selected fields from one existing storage JSON report on stdin
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/storage_report.py --storage-task={{shellQuote .CLI_ARGS}}'
+
   lite:dev:storage:regression:
     desc: Run bounded synthetic release-packaging and documentation-scratch lifecycle regressions
     cmds:
@@ -111,7 +122,7 @@ tasks:
     desc: Read-only P5 R02 measurement status (no producer execution)
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r02_measurement.py --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:p5:scheduler:
     desc: Run focused P5 scheduler qualification fixtures
@@ -137,7 +148,7 @@ tasks:
     desc: Read-only exact P5 reservation recovery status (no producer execution)
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:p5:r03:reconcile:
     desc: Explicit owner-verified reconciliation of one exact P5 reservation
@@ -149,7 +160,7 @@ tasks:
     desc: Read-only assessment of one historical source-package reservation
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py status {{.CLI_ARGS}}'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_abandonment.py --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:p5:r03:abandonment:proposal:
     desc: Read-only exact proposal assessment for one historical source-package reservation
@@ -166,7 +177,7 @@ tasks:
     desc: Read-only assessment of one historical protected-incomplete source-package reservation
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:p5:r03:retained-incomplete:proposal:
     desc: Read-only exact Owner proposal for retained-incomplete allowance accounting
@@ -209,7 +220,7 @@ tasks:
     desc: Read-only P5 R04 shared coordinator status (no create, settle or clear)
     silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_r04_coordination.py --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:p5:r04:enroll:
     desc: Explicitly enroll the current checkout in the trusted local R04 domain
@@ -637,75 +648,101 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k storage'
 
+  lite:dev:storage:
+    desc: Browse development storage and explicitly request bounded Observe
+    silent: true
+    interactive: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py console --storage-task={{shellQuote .CLI_ARGS}}'
+
   lite:dev:storage:maintenance:observe:
     desc: Observe bounded developer storage without lifecycle mutation
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode observe --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode observe'
 
   lite:dev:storage:maintenance:assisted:
     desc: Prepare exact reviewed archive proposals with P3 approval
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode assisted --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode assisted'
 
   lite:dev:storage:maintenance:automatic:
     desc: Evaluate automatic eligibility and fail closed without standing authority
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance run --mode automatic --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} run --mode automatic'
 
   lite:dev:storage:maintenance:preview:
     desc: Read-only maintenance preview
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance preview'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} preview'
 
   lite:dev:storage:maintenance:status:
     desc: Read-only cached maintenance status
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} status'
 
   lite:dev:storage:maintenance:pause:
     desc: Pause new maintenance runs
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance pause'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} pause'
 
   lite:dev:storage:maintenance:resume:
     desc: Resume new maintenance observations
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance resume'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} resume'
 
   lite:dev:storage:maintenance:schedule:enable:
     desc: Explicitly enable optional user Observe timer
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-enable'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-enable'
 
   lite:dev:storage:maintenance:schedule:disable:
     desc: Disable future Observe timer invocations
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-disable'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-disable'
 
   lite:dev:storage:maintenance:schedule:status:
     desc: Read-only user timer status
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance schedule-status'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py maintenance --storage-task={{shellQuote .CLI_ARGS}} schedule-status'
 
   lite:dev:storage:inventory:
     desc: Read-only bounded P3 producer metadata inventory
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py inventory --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} inventory'
 
   lite:dev:storage:explain:
     desc: Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} explain --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"'
 
   lite:dev:storage:plan:
     desc: Read-only P3 plan (POCKETLAB_STORAGE_MANIFEST, POCKETLAB_STORAGE_ARTIFACT_ID, POCKETLAB_STORAGE_ACTION)
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} plan --manifest "$POCKETLAB_STORAGE_MANIFEST" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID" --action "$POCKETLAB_STORAGE_ACTION"'
 
   lite:dev:storage:history:
     desc: Bounded read-only P3 operation history
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py history --limit 20 --format text'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} history --limit 20'
 
   lite:dev:storage:p3:validate:
     desc: P3 static compilation and schema contract regressions (qualification only)
@@ -777,19 +814,22 @@ tasks:
 
   lite:dev:storage:p4:browser:managed:
     desc: Explicit opt-in managed mocked browser run (retains protected reports; no live runtime)
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_browser.py --storage-task={{shellQuote .CLI_ARGS}}'
 
   lite:dev:storage:p4:source:managed:
     desc: Explicit managed developer source package; protected local artifact, never a release
     deps: [lite:dev:scratch:prepare]
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --intent create:managed-developer-source-package'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_package_producer.py --storage-task={{shellQuote .CLI_ARGS}} --intent create:managed-developer-source-package'
 
   lite:dev:storage:p4:cache:regenerate:
     desc: Explicit fresh bounded GitHub/PyPI tool-cache generation (no retirement)
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_cache_generation.py --storage-task={{shellQuote .CLI_ARGS}} --tool-id "$POCKETLAB_P4_TOOL_ID" --intent "$POCKETLAB_P4_CACHE_INTENT"'
 
   lite:dev:storage:p4:qualification:preflight:
     desc: Read-only P4 independently reviewed HEAD, tree, branch, workspace and contract fingerprint preflight
@@ -983,18 +1023,23 @@ tasks:
 
   lite:dev:storage:policy:validate:
     desc: Validate P2 declarative policy and registry (no artifact mutation)
+    silent: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py validate'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} validate'
 
   lite:dev:storage:policy:evaluate:
     desc: Evaluate explicit sanitized facts with POCKETLAB_STORAGE_FACTS and POCKETLAB_STORAGE_AT
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} evaluate --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT"'
 
   lite:dev:storage:policy:explain:
     desc: Explain one decision using POCKETLAB_STORAGE_ARTIFACT_ID and explicit facts/time
+    silent: true
+    interactive: true
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"'
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_policy.py --storage-task={{shellQuote .CLI_ARGS}} explain --facts "$POCKETLAB_STORAGE_FACTS" --at "$POCKETLAB_STORAGE_AT" --artifact-id "$POCKETLAB_STORAGE_ARTIFACT_ID"'
 
   lite:dev:storage:policy:regression:
     desc: Bounded synthetic P2 policy regressions
