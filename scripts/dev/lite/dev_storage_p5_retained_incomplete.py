@@ -29,6 +29,7 @@ from dev_storage_package_integrity import verify_archive
 
 
 VERSION = "pocketlab-lite.dev-storage-r03-retained-incomplete/v1"
+RETAINED_RECORD_VERSION = "pocketlab-lite.p5-r03-retained-incomplete/v1"
 PROPOSAL_VERSION = "pocketlab-lite.p5-r03-retained-incomplete-proposal/v1"
 APPROVAL_VERSION = "pocketlab-lite.p5-r03-retained-incomplete-approval/v1"
 RECEIPT_VERSION = "pocketlab-lite.p5-r03-retained-incomplete-receipt/v1"
@@ -478,7 +479,7 @@ def verify_recorded_retained(root, value, *, fd=None, workspace=None):
 def _retained_record(value, proposal_value, approval, facts):
     core = facts["core"]
     record_value = {
-        "schema_version": VERSION,
+        "schema_version": RETAINED_RECORD_VERSION,
         "record_type": "retained-incomplete",
         "reservation_id": value["reservation_id"],
         "reservation_before_digest": p.digest(value),

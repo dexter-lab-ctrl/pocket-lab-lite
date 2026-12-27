@@ -11,11 +11,13 @@ sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 
 import dev_storage_admission as admission
 import dev_storage_child_session as children
+import dev_storage_fs as fs
 import dev_storage_package_producer as package
 import dev_storage_p5_retained_incomplete as retained
 import dev_storage_policy as p
 import dev_storage_r04_coordination as r04
 import dev_storage_reservation as reservation
+import dev_storage_receipts as receipts
 import release_source_sbom as sbom
 
 
@@ -109,3 +111,58 @@ def test_invalid_owner_approval_does_not_publish_retained_state(protected_incomp
     after = p.decode((protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT).read_bytes())
     assert after["state"] == "active"
     assert not (protected_incomplete_repo / reservation.DOMAIN / reservation.RETAINED_PENDING).exists()
+
+
+def _sealed_retained_approval(repo, value, proposal, tmp_path):
+    state = repo / ".pocketlab-dev"
+    state.mkdir(mode=0o700, exist_ok=True)
+    state.chmod(0o700)
+    with fs.absolute_dir(repo) as root_fd:
+        with fs.relative_dir(root_fd, receipts.DOMAIN, create=True, private=True) as domain:
+            receipts.initialize_domain(domain)
+    body = {
+        "schema_version": "pocketlab-lite.p5-r03-retained-incomplete-approval/v1",
+        "purpose": "p5-r03-retain-incomplete-reservation-allowance",
+        "proposal_id": proposal["proposal_id"],
+        "reservation_id": value["reservation_id"],
+        "reservation_digest": p.digest(value),
+        "nonce": "1" * 64,
+        "approved_at": proposal["issued_at"],
+        "expires_at": proposal["expires_at"],
+        "negative_authorization": proposal["negative_authorization"],
+        "execution_authorization": False,
+    }
+    body["approval_id"] = p.digest(body)
+    p.validate_schema("p5-r03-retained-incomplete-approval", body)
+    path = tmp_path / "retained-incomplete-approval.json"
+    with receipts.open_store(repo) as store:
+        path.write_bytes(p.canonical(store.seal(body)) + b"\n")
+    path.chmod(0o600)
+    return path
+
+
+def test_owner_approved_retained_incomplete_settles_without_changing_terminal(
+        protected_incomplete_repo, monkeypatch, tmp_path):
+    package.create(protected_incomplete_repo, intent=package.INTENT)
+    slot = protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT
+    value = p.decode(slot.read_bytes())
+    run_root = protected_incomplete_repo / package.NAMESPACE / value["recovery"]["run_id"]
+    terminal = (run_root / "terminal.json").read_bytes()
+    monkeypatch.setattr(children, "process", lambda _pid: None)
+    proposal = retained.assess(protected_incomplete_repo, value["reservation_id"])["proposal"]
+    approval = _sealed_retained_approval(protected_incomplete_repo, value, proposal, tmp_path)
+
+    result = retained.execute(protected_incomplete_repo, proposal, approval)
+
+    assert result["status"] == "retained_incomplete"
+    after = p.decode(slot.read_bytes())
+    assert after["state"] == "retained_incomplete"
+    assert terminal == (run_root / "terminal.json").read_bytes()
+    receipt = result["receipt"]
+    assert receipt["disposition"] == "retained_incomplete"
+    assert receipt["released_bytes"] > 0
+    assert receipt["released_inodes"] > 0
+    retained_path = run_root / "p5-retained-incomplete.json"
+    retained_record = p.load_json(retained_path)
+    p.validate_schema("p5-r03-retained-incomplete", retained_record)
+    assert r04.status(protected_incomplete_repo)["state"] == "retained_incomplete"
