@@ -88,7 +88,7 @@ MAX_SYMBOLS_PER_FILE = 200
 # entities, relationships or source navigation.
 # Keep the downloaded projection below the strict 10 MB browser contract while
 # retaining the path and highest-value labels at the front of each search key.
-MAX_BROWSER_SEARCH_CHARS = 56
+MAX_BROWSER_SEARCH_CHARS = 53
 MAX_BROWSER_SYMBOLS_PER_FILE = 15
 
 
