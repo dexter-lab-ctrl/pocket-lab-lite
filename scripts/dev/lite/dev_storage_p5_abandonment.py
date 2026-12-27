@@ -2,11 +2,12 @@
 
 This is deliberately separate from ordinary R03 terminal recovery.  It can
 release only a reservation allowance whose producer-owned abandonment closure
-is independently verified, and it never claims that the producer completed.
-The closure must already be producer-authored durable evidence; assessment
-never synthesizes it from a missing terminal or from an empty directory.
-The P5 admission slot remains the accounting authority and the existing P3
-sealed approval key is the only accepted Owner-approval primitive.
+or independently evidenced retrospective assessment is verified, and it never
+claims that the producer completed.  A retrospective assessment is not a
+producer closure and is accepted only when the exact historical root proves
+that no producer effects were materialized.  The P5 admission slot remains the
+accounting authority and the existing P3 sealed approval key is the only
+accepted Owner-approval primitive.
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ from dev_storage_planning import now_utc
 
 VERSION = "pocketlab-lite.dev-storage-r03-abandonment/v1"
 CLOSURE_VERSION = "pocketlab-lite.dev-storage-r03-abandonment-closure/v1"
+RETROSPECTIVE_VERSION = "pocketlab-lite.dev-storage-r03-abandonment-retrospective/v1"
 PROPOSAL_VERSION = "pocketlab-lite.dev-storage-r03-abandonment-proposal/v1"
 APPROVAL_VERSION = "pocketlab-lite.dev-storage-r03-abandonment-approval/v1"
 RECEIPT_VERSION = "pocketlab-lite.dev-storage-r03-abandonment-receipt/v1"
@@ -180,16 +182,10 @@ def _wrapper_quiescent(value, closure=None):
     descriptor = value.get("recovery")
     if not isinstance(descriptor, dict):
         raise p.PolicyError("P5_R03_ABANDONMENT_HISTORICAL_LINEAGE_INVALID")
-    try:
-        active = recovery.wrapper_active(value)
-    except p.PolicyError as exc:
-        if str(exc) not in {"P5_R03_BOOT_CHANGED", "P5_R03_PID_REUSED"}:
-            raise
-        active = False
-    if active:
+    if recovery.wrapper_active(value):
         raise p.PolicyError("P5_R03_ABANDONMENT_WRITER_ACTIVE")
     process = children.process(descriptor["pid"])
-    if process is not None and not process.get("zombie"):
+    if process is not None:
         raise p.PolicyError("P5_R03_ABANDONMENT_WRITER_ACTIVE")
     if closure is not None:
         if closure["quiescence"]["boot"] != children.boot_identity():
@@ -234,6 +230,51 @@ def _validate_closure(fd, value, owner):
     return closure
 
 
+def _validate_retrospective(fd, value, owner):
+    """Assess a legacy run without pretending that a producer wrote closure evidence.
+
+    The only admissible legacy shape is a private run root containing the
+    exact owner record and nothing else.  Current custody, source lineage,
+    process identity, the producer lease and the P3/R04 fences are checked by
+    the surrounding assessment.  This deliberately rejects an empty root,
+    an owner statement with other material, and every uncertain filesystem
+    shape.
+    """
+    names = _owner_files(fd)
+    if names != ["owner.json"]:
+        raise p.PolicyError("P5_R03_ABANDONMENT_EFFECTS_UNCERTAIN")
+    owner_digest = p.digest(owner)
+    owner_measurement = _measure_owner(fd, owner_digest)
+    retained = _measure_owner_allocation(fd)
+    _wrapper_quiescent(value)
+    evidence = {
+        "schema_version": RETROSPECTIVE_VERSION,
+        "record_type": "historical-retrospective-assessment",
+        "reservation_id": value["reservation_id"],
+        "producer_id": value["producer_id"],
+        "run_id": value["recovery"]["run_id"],
+        "workspace": value["workspace"],
+        "owner_digest": owner_digest,
+        "source_head": value["source_head"],
+        "source_tree": value["source_tree"],
+        "root_identity": p.digest(identity(fd)),
+        "root_members": names,
+        "quiescence": {"status": "verified", "boot": children.boot_identity(),
+                       "pid": value["recovery"]["pid"]},
+        "producer_closure": "absent",
+        "terminal_receipt": "absent",
+        "effect_state": "none",
+        "reference_state": "none",
+        "holds": [],
+        "lease_state": "exclusive-unheld",
+        "owner_measurement": owner_measurement,
+        "retained_allocation": retained,
+        "execution_authorization": False,
+    }
+    p.validate_schema("p5-r03-abandonment-retrospective", evidence)
+    return evidence
+
+
 def _read_historical_owner(fd, value, owner_adapter):
     """Read the original owner binding without applying the live source fence."""
     owner = record(fd, "owner.json", owner_adapter.schema)
@@ -262,8 +303,9 @@ def _read_owner(root, fd, value):
         if descriptor.get("owner_digest") is not None and (
                 descriptor["owner_digest"], descriptor["root_digest"]) != (owner_digest, root_digest):
             raise p.PolicyError("P5_R03_ABANDONMENT_OWNER_CHANGED")
-        closure = _validate_closure(owned, value, owner)
-        return owner_digest, closure
+        if exists(owned, CLOSURE):
+            return owner_digest, "producer_closure", _validate_closure(owned, value, owner)
+        return owner_digest, "historical_retrospective", _validate_retrospective(owned, value, owner)
 
 
 def _base_result(value, status, codes, *, proposal=None, evidence=None):
@@ -282,7 +324,14 @@ def _base_result(value, status, codes, *, proposal=None, evidence=None):
     return row
 
 
-def _proposal(value, owner_digest, closure, current, r04, retained):
+def _proposal(value, owner_digest, evidence_kind, evidence_record, current, r04, retained,
+              *, issued_at=None, expires_at=None):
+    if issued_at is None:
+        issued_at = p.utc(p.instant(now_utc()).isoformat())
+    if expires_at is None:
+        expires_at = p.utc((p.instant(issued_at) + timedelta(seconds=MAX_APPROVAL_SECONDS)).isoformat())
+    if p.instant(expires_at) - p.instant(issued_at) != timedelta(seconds=MAX_APPROVAL_SECONDS):
+        raise p.PolicyError("P5_R03_ABANDONMENT_PROPOSAL_EXPIRY_INVALID")
     body = {
         "schema_version": PROPOSAL_VERSION,
         "purpose": APPROVAL_PURPOSE,
@@ -293,7 +342,11 @@ def _proposal(value, owner_digest, closure, current, r04, retained):
             "run_id": value["recovery"]["run_id"], "source_head": value["source_head"],
             "source_tree": value["source_tree"], "workspace": value["workspace"],
             "policy_digest": value["policy_digest"],
-            "owner_digest": owner_digest, "closure_digest": p.digest(closure),
+            "owner_digest": owner_digest,
+            "closure_digest": (p.digest(evidence_record)
+                               if evidence_kind == "producer_closure" else None),
+            "evidence_kind": evidence_kind,
+            "evidence_digest": p.digest(evidence_record),
         },
         "current": {"source_head": current["head"], "source_tree": current["tree"],
                     "policy_digest": current["policy_digest"],
@@ -311,7 +364,8 @@ def _proposal(value, owner_digest, closure, current, r04, retained):
         "negative_authorization": ["producer_completion", "artifact_retirement", "cleanup",
                                    "archive", "restore", "quarantine", "nas", "production"],
         "implementation": _module_identity(),
-        "expires_at": p.utc((p.instant(now_utc()) + timedelta(seconds=MAX_APPROVAL_SECONDS)).isoformat()),
+        "issued_at": issued_at,
+        "expires_at": expires_at,
         "execution_authorization": False,
     }
     body["proposal_id"] = p.digest(body)
@@ -319,18 +373,13 @@ def _proposal(value, owner_digest, closure, current, r04, retained):
     return body
 
 
-def _assess_locked(root, fd, value, *, allow_pending=False):
+def _eligible_facts(root, fd, value, *, allow_pending=False):
     if value is None:
-        return _base_result(None, "abandonment_blocked", ["P5_R03_NO_RESERVATION"])
-    if value["state"] == "abandoned":
-        verify_recorded_abandonment(fd, value)
-        return _base_result(value, "already_abandoned", ["P5_R03_ALREADY_ABANDONED"])
-    if value["state"] == "completed":
-        return _base_result(value, "recoverable", ["P5_R03_ALREADY_SETTLED"])
+        raise p.PolicyError("P5_R03_NO_RESERVATION")
     if value["state"] != "active":
-        return _base_result(value, "abandonment_blocked", ["P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT"])
+        raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
     if value["producer"] != "source-package":
-        return _base_result(value, "abandonment_blocked", ["P5_R03_ABANDONMENT_PRODUCER_UNSUPPORTED"])
+        raise p.PolicyError("P5_R03_ABANDONMENT_PRODUCER_UNSUPPORTED")
     if exists(fd, reservations.abandonment_receipt_name(value["reservation_id"])):
         raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
     if exists(fd, reservations.ABANDONMENT_PENDING) and not allow_pending:
@@ -345,12 +394,35 @@ def _assess_locked(root, fd, value, *, allow_pending=False):
     _historical_objects_exist(root, value)
     r04 = _r04_fence(root, value)
     _p3_fence(root)
-    owner_digest, closure = _read_owner(root, fd, value)
-    retained = closure["retained_allocation"]
-    proposal = _proposal(value, owner_digest, closure, current, r04, retained)
-    evidence = {"owner_digest": owner_digest, "closure_digest": p.digest(closure),
-                "historical_source_verified": True, "current_source": current,
-                "r04": r04, "retained_allocation": retained}
+    owner_digest, evidence_kind, evidence_record = _read_owner(root, fd, value)
+    retained = evidence_record["retained_allocation"]
+    return {"owner_digest": owner_digest, "evidence_kind": evidence_kind,
+            "evidence_record": evidence_record, "current": current, "r04": r04,
+            "retained": retained}
+
+
+def _assess_locked(root, fd, value, *, allow_pending=False):
+    if value is None:
+        return _base_result(None, "abandonment_blocked", ["P5_R03_NO_RESERVATION"])
+    if value["state"] == "abandoned":
+        verify_recorded_abandonment(fd, value)
+        return _base_result(value, "already_abandoned", ["P5_R03_ALREADY_ABANDONED"])
+    if value["state"] == "completed":
+        return _base_result(value, "recoverable", ["P5_R03_ALREADY_SETTLED"])
+    if value["state"] != "active":
+        return _base_result(value, "abandonment_blocked", ["P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT"])
+    if value["producer"] != "source-package":
+        return _base_result(value, "abandonment_blocked", ["P5_R03_ABANDONMENT_PRODUCER_UNSUPPORTED"])
+    facts = _eligible_facts(root, fd, value, allow_pending=allow_pending)
+    proposal = _proposal(value, facts["owner_digest"], facts["evidence_kind"],
+                         facts["evidence_record"], facts["current"], facts["r04"],
+                         facts["retained"])
+    evidence = {"owner_digest": facts["owner_digest"],
+                "historical_source_verified": True,
+                "evidence_kind": facts["evidence_kind"],
+                "evidence_digest": p.digest(facts["evidence_record"]),
+                "current_source": facts["current"], "r04": facts["r04"],
+                "retained_allocation": facts["retained"]}
     return _base_result(value, "abandonment_eligible", ["P5_R03_ABANDONMENT_PROPOSAL_READY"],
                         proposal=proposal, evidence=evidence)
 
@@ -411,6 +483,8 @@ def _load_approval(root, path, proposal_value, value, *, reservation_digest=None
     try:
         approved = p.instant(body["approved_at"])
         expires = p.instant(body["expires_at"])
+        issued = p.instant(proposal_value["issued_at"])
+        proposal_expires = p.instant(proposal_value["expires_at"])
         now = p.instant(now_utc())
     except (ValueError, TypeError) as exc:
         raise p.PolicyError("P5_R03_ABANDONMENT_APPROVAL_INVALID") from exc
@@ -420,7 +494,10 @@ def _load_approval(root, path, proposal_value, value, *, reservation_digest=None
             transaction_at = p.instant(pending_receipt["recorded_at"])
         except (ValueError, TypeError, KeyError) as exc:
             raise p.PolicyError("P5_R03_ABANDONMENT_PENDING_CONFLICT") from exc
-    if (expires <= approved or expires - approved > timedelta(seconds=MAX_APPROVAL_SECONDS)
+    if (body["expires_at"] != proposal_value["expires_at"]
+            or approved < issued or approved >= proposal_expires
+            or expires <= approved or expires - approved > timedelta(seconds=MAX_APPROVAL_SECONDS)
+            or expires != proposal_expires
             or (transaction_at or now) < approved
             or (transaction_at or now) >= expires
             or (pending_receipt is None and now >= expires)):
@@ -463,6 +540,18 @@ def _pending_record(fd, proposal_value):
     return pending
 
 
+def _revalidate_proposal(root, fd, value, proposal_value, *, allow_pending=False):
+    """Rebuild only from current evidence while preserving the proposal clock."""
+    facts = _eligible_facts(root, fd, value, allow_pending=allow_pending)
+    expected = _proposal(
+        value, facts["owner_digest"], facts["evidence_kind"], facts["evidence_record"],
+        facts["current"], facts["r04"], facts["retained"],
+        issued_at=proposal_value["issued_at"], expires_at=proposal_value["expires_at"])
+    if expected != proposal_value:
+        raise p.PolicyError("P5_R03_ABANDONMENT_PROPOSAL_CHANGED")
+    return facts
+
+
 def execute(root, proposal_value, approval_path):
     """Revalidate and settle one exact proposal; caller supplies separate Owner approval."""
     root = Path(root).absolute()
@@ -476,8 +565,12 @@ def execute(root, proposal_value, approval_path):
         receipt_name = reservations.abandonment_receipt_name(value["reservation_id"])
         pending = _pending_record(fd, proposal_value)
         if pending is None and value["state"] == "abandoned":
+            receipt = verify_recorded_abandonment(fd, value)
+            if (receipt["proposal_id"] != proposal_value["proposal_id"]
+                    or receipt["reservation_digest"] != proposal_value["reservation_digest"]):
+                raise p.PolicyError("P5_R03_ABANDONMENT_PROPOSAL_CHANGED")
             return {"status": "already_abandoned", "reason_codes": ["P5_R03_ALREADY_ABANDONED"],
-                    "receipt": verify_recorded_abandonment(fd, value), "execution_authorization": False}
+                    "receipt": receipt, "execution_authorization": False}
         if value["state"] not in {"active", "abandoned"}:
             raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
         if pending is None:
@@ -485,9 +578,7 @@ def execute(root, proposal_value, approval_path):
                 raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
             if exists(fd, receipt_name):
                 raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
-            observed = _assess_locked(root, fd, value)
-            if observed["status"] != "abandonment_eligible" or observed.get("proposal") != proposal_value:
-                raise p.PolicyError("P5_R03_ABANDONMENT_PROPOSAL_CHANGED")
+            _revalidate_proposal(root, fd, value, proposal_value)
             reservation_before = p.digest(value)
             expected_value = {**value, "state": "abandoned", "terminal_digest": None,
                               "abandonment_digest": None}
@@ -532,9 +623,7 @@ def execute(root, proposal_value, approval_path):
                 if (reservation_before != canonical_before
                         or expected_value != canonical_expected):
                     raise p.PolicyError("P5_R03_ABANDONMENT_PENDING_CONFLICT")
-                observed = _assess_locked(root, fd, value, allow_pending=True)
-                if observed["status"] != "abandonment_eligible" or observed.get("proposal") != proposal_value:
-                    raise p.PolicyError("P5_R03_ABANDONMENT_PROPOSAL_CHANGED")
+                _revalidate_proposal(root, fd, value, proposal_value, allow_pending=True)
             else:
                 raise p.PolicyError("P5_R03_ABANDONMENT_SETTLEMENT_CONFLICT")
             if receipt["reservation_digest"] != reservation_before:

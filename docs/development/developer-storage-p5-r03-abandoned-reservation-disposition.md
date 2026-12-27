@@ -11,17 +11,23 @@ assesses only the source-package route and requires all of the following:
 
 - the original reservation, owner binding, source commit and source tree are
   still identifiable;
-- a producer-authored `p5-abandonment-closure.json` is present and unchanged;
-- the wrapper is quiescent and the run root contains only the protected owner
-  record and closure evidence;
+- either an unchanged producer-authored `p5-abandonment-closure.json`, or an
+  explicitly labeled retrospective assessment for a legacy run whose private
+  root contains only the exact protected owner record;
+- the wrapper, process and exclusive producer lease are quiescent, with the
+  current root identity and custody still bound to the original reservation;
 - the current policy is unchanged, P3 has no unresolved operation, and R04 is
   still unenrolled;
 - the retained owner record is measured independently from the release
   allowance.
 
-An absent terminal, an empty directory, a stopped process, or a changed source
-checkout never synthesizes the closure. The assessment therefore remains
-blocked when authoritative historical evidence is missing.
+The source-package producer itself publishes closure evidence only for a
+verified pre-effect interruption. It does not change the reservation slot or
+authorize release. An absent terminal, an empty directory, an owner statement
+alone, a stopped or uncertain process, or a changed source checkout never
+synthesizes producer closure. The retrospective path is eligible only when its
+independent no-effect predicates are all current; otherwise the reservation
+remains blocked.
 
 ## Authorization and accounting
 
@@ -29,6 +35,9 @@ An eligible assessment emits one exact proposal. Execution requires a separate
 purpose-bound Owner approval sealed by the existing P3 local evidence store.
 The exclusive P5 admission lock revalidates the proposal, records an immutable
 receipt, and publishes the single slot transition to `abandoned` exactly once.
+Proposal issuance and expiry are immutable. Execution revalidates current
+evidence without regenerating the proposal clock; changed evidence, expired or
+substituted approval, and conflicting replay are refused.
 
 The receipt releases only the reservation allowance. It records retained owner
 allocation, keeps `execution_authorization` and

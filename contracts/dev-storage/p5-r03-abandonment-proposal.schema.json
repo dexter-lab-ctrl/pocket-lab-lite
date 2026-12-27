@@ -3,7 +3,7 @@
   "title": "P5 R03 exact abandoned reservation proposal",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "purpose", "proposal_id", "reservation_id", "reservation_digest", "original", "current", "coordination", "accounting", "negative_authorization", "implementation", "expires_at", "execution_authorization"],
+  "required": ["schema_version", "purpose", "proposal_id", "reservation_id", "reservation_digest", "original", "current", "coordination", "accounting", "negative_authorization", "implementation", "issued_at", "expires_at", "execution_authorization"],
   "properties": {
     "schema_version": {"const": "pocketlab-lite.dev-storage-r03-abandonment-proposal/v1"},
     "purpose": {"const": "p5-r03-abandon-reservation-allowance"},
@@ -12,7 +12,7 @@
     "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "original": {
       "type": "object", "additionalProperties": false,
-      "required": ["producer", "producer_id", "run_id", "source_head", "source_tree", "workspace", "policy_digest", "owner_digest", "closure_digest"],
+      "required": ["producer", "producer_id", "run_id", "source_head", "source_tree", "workspace", "policy_digest", "owner_digest", "closure_digest", "evidence_kind", "evidence_digest"],
       "properties": {
         "producer": {"const": "source-package"},
         "producer_id": {"const": "source-packaging"},
@@ -22,7 +22,14 @@
         "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "owner_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "closure_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        "closure_digest": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            {"type": "null"}
+          ]
+        },
+        "evidence_kind": {"enum": ["producer_closure", "historical_retrospective"]},
+        "evidence_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     },
     "current": {
@@ -77,6 +84,7 @@
         "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"}
       }
     },
+    "issued_at": {"type": "string", "format": "date-time"},
     "expires_at": {"type": "string", "format": "date-time"},
     "execution_authorization": {"const": false}
   }

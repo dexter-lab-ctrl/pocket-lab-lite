@@ -135,16 +135,16 @@ def _initialize_p3(workspace):
             receipts.initialize_domain(domain)
 
 
-def _approval(workspace, value, proposal):
+def _approval(workspace, value, proposal, *, approved_at=AT, purpose=None):
     _initialize_p3(workspace)
     body = {
         "schema_version": abandonment.APPROVAL_VERSION,
-        "purpose": abandonment.APPROVAL_PURPOSE,
+        "purpose": purpose or abandonment.APPROVAL_PURPOSE,
         "proposal_id": proposal["proposal_id"],
         "reservation_id": value["reservation_id"],
         "reservation_digest": p.digest(value),
         "nonce": "0" * 64,
-        "approved_at": AT,
+        "approved_at": approved_at,
         "expires_at": proposal["expires_at"],
         "negative_authorization": proposal["negative_authorization"],
         "execution_authorization": False,
@@ -165,15 +165,41 @@ def _eligible_fixture(workspace, monkeypatch):
     return value, assessed, _approval(workspace, value, assessed["proposal"])
 
 
-def test_missing_historical_closure_is_blocked_without_mutation(isolated, monkeypatch):
+def test_owner_only_legacy_run_uses_explicit_retrospective_evidence(isolated, monkeypatch):
     value, _adapter, _ = _create_owner(isolated, monkeypatch)
     before = _slot(isolated).read_bytes()
 
     assessed = abandonment.assess(isolated, value["reservation_id"])
 
-    assert assessed["status"] == "abandonment_blocked"
-    assert assessed["reason_codes"] == ["P5_R03_ABANDONMENT_CLOSURE_MISSING"]
+    assert assessed["status"] == "abandonment_eligible"
+    assert assessed["proposal"]["original"]["evidence_kind"] == "historical_retrospective"
+    assert assessed["proposal"]["original"]["closure_digest"] is None
+    assert assessed["evidence"]["evidence_kind"] == "historical_retrospective"
     assert _slot(isolated).read_bytes() == before
+
+
+def test_retrospective_extra_material_is_blocked_without_mutation(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    run_root = isolated / adapter.namespace / value["recovery"]["run_id"]
+    (run_root / "unknown-material").write_bytes(b"uncertain")
+    before = _slot(isolated).read_bytes()
+
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+
+    assert assessed["status"] == "abandonment_blocked"
+    assert assessed["reason_codes"] == ["P5_R03_ABANDONMENT_EFFECTS_UNCERTAIN"]
+    assert _slot(isolated).read_bytes() == before
+
+
+def test_active_wrapper_blocks_retrospective_assessment(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    monkeypatch.setattr(children, "process", lambda pid: {
+        "pid": pid, "start_ticks": TICKS, "zombie": False})
+
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+
+    assert assessed["status"] == "abandonment_blocked"
+    assert assessed["reason_codes"] == ["P5_R03_ABANDONMENT_WRITER_ACTIVE"]
 
 
 def test_eligible_source_changed_path_requires_approval_and_releases_once(isolated, monkeypatch):
@@ -207,6 +233,69 @@ def test_eligible_source_changed_path_requires_approval_and_releases_once(isolat
     assert (isolated / reservation.DOMAIN /
             reservation.abandonment_receipt_name(value["reservation_id"])).is_file()
     assert _slot(isolated).read_bytes() != before
+
+
+def test_approval_delay_uses_immutable_proposal_lifetime(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    _add_closure(isolated, value, adapter)
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+    approval = _approval(
+        isolated, value, assessed["proposal"], approved_at="2026-12-26T08:30:00Z")
+    monkeypatch.setattr(abandonment, "now_utc", lambda: "2026-12-26T09:00:00Z")
+
+    result = abandonment.execute(isolated, assessed["proposal"], approval)
+
+    assert result["status"] == "abandoned"
+    assert result["receipt"]["recorded_at"] == "2026-12-26T09:00:00Z"
+
+
+def test_expired_or_wrong_purpose_approval_never_settles(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    _add_closure(isolated, value, adapter)
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+    expired = _approval(isolated, value, assessed["proposal"])
+    monkeypatch.setattr(abandonment, "now_utc", lambda: "2026-12-26T10:00:00Z")
+
+    with pytest.raises(p.PolicyError, match="P5_R03_ABANDONMENT_APPROVAL_EXPIRED"):
+        abandonment.execute(isolated, assessed["proposal"], expired)
+    assert _read_slot(isolated)["state"] == "active"
+
+
+def test_wrong_purpose_approval_never_settles(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    _add_closure(isolated, value, adapter)
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+    wrong = _approval(isolated, value, assessed["proposal"], purpose="other-purpose")
+    with pytest.raises(p.PolicyError, match="P5_R03_ABANDONMENT_APPROVAL_INVALID"):
+        abandonment.execute(isolated, assessed["proposal"], wrong)
+
+
+def test_changed_evidence_and_conflicting_replay_are_rejected(isolated, monkeypatch):
+    value, adapter, _ = _create_owner(isolated, monkeypatch)
+    _add_closure(isolated, value, adapter)
+    assessed = abandonment.assess(isolated, value["reservation_id"])
+    approval = _approval(isolated, value, assessed["proposal"])
+    run_root = isolated / adapter.namespace / value["recovery"]["run_id"]
+    owner_path = run_root / "owner.json"
+    owner = p.decode(owner_path.read_bytes())
+    owner["created_at"] = "2026-12-26T08:01:00Z"
+    owner_path.write_bytes(p.canonical(owner) + b"\n")
+
+    with pytest.raises(p.PolicyError, match="P5_R03_ABANDONMENT_OWNER_CHANGED"):
+        abandonment.execute(isolated, assessed["proposal"], approval)
+    assert _read_slot(isolated)["state"] == "active"
+
+
+def test_conflicting_replay_is_rejected(isolated, monkeypatch):
+    value, assessed, approval = _eligible_fixture(isolated, monkeypatch)
+    result = abandonment.execute(isolated, assessed["proposal"], approval)
+    assert result["status"] == "abandoned"
+    conflicting = dict(assessed["proposal"])
+    conflicting["expires_at"] = "2026-12-26T11:00:00Z"
+    conflicting["proposal_id"] = p.digest({
+        key: item for key, item in conflicting.items() if key != "proposal_id"})
+    with pytest.raises(p.PolicyError, match="P5_R03_ABANDONMENT_PROPOSAL_CHANGED"):
+        abandonment.execute(isolated, conflicting, approval)
 
 
 def test_publication_pending_replays_exact_receipt_after_slot_publish(isolated, monkeypatch):
