@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 retained incomplete settlement receipt",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "reservation_id", "reservation_digest", "proposal_id", "approval_id", "transaction_id", "producer_id", "producer_run_id", "disposition", "successful_completion_established", "terminal_digest", "evidence_digest", "released_bytes", "released_inodes", "retained_allocation", "physical_reclamation_claim", "approval_purpose", "recorded_at", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p5-r03-retained-incomplete-receipt/v1"},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "reservation_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "proposal_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "approval_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "producer_id": {"const": "source-packaging"},
+    "producer_run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "disposition": {"const": "retained_incomplete"},
+    "successful_completion_established": {"const": false},
+    "terminal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "evidence_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "released_bytes": {"type": "integer", "minimum": 0},
+    "released_inodes": {"type": "integer", "minimum": 0},
+    "retained_allocation": {"$ref": "#/$defs/retainedAllocation"},
+    "physical_reclamation_claim": {"const": false},
+    "approval_purpose": {"const": "p5-r03-retain-incomplete-reservation-allowance"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false}
+  },
+  "$defs": {
+    "retainedAllocation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scope", "apparent_bytes", "allocated_bytes", "inode_count", "entry_count", "inventory_digest"],
+      "properties": {
+        "scope": {"const": "source-package-run-root"},
+        "apparent_bytes": {"type": "integer", "minimum": 0},
+        "allocated_bytes": {"type": "integer", "minimum": 0},
+        "inode_count": {"type": "integer", "minimum": 1},
+        "entry_count": {"type": "integer", "minimum": 1},
+        "inventory_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

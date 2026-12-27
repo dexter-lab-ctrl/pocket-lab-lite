@@ -32,7 +32,7 @@
     "schema_version": {"const": "pocketlab-lite.dev-storage-r04-coordination/v1"},
     "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed"]},
+    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed", "retained_incomplete"]},
     "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "workspace_path_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "workspace_root_identity_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
@@ -51,6 +51,8 @@
     "local_binding_digest": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
     "r03_binding_digest": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
     "terminal_digest": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
+    "retained_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "settlement_disposition": {"const": "retained_incomplete"},
     "p3_operation_id": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$"}, {"type": "null"}]},
     "execution_authorization": {"const": false}
   },

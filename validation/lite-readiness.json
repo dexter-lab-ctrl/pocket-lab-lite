@@ -150,7 +150,7 @@
     "status": "validation contract documented; local PASS is not claimed"
   },
   "metadata": {
-    "aggregate_fingerprint": "2b50299410b3ac940e1e76acbf46492d7913ebc49735351d558a513f5d905bc5",
+    "aggregate_fingerprint": "854e068e3080cee46fb9df2a1f2e39ceedb4d12933de7d6070b30001ef9c0e5d",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -160,7 +160,7 @@
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "source_fingerprints": {
-      "Taskfile.yml": "3c60b9420511fa69dca4a7a1d3de634c1aa9a517f8db2648bc355a6209339c3d",
+      "Taskfile.yml": "ca03cb19f1e8c772e9c03e379230b43a3ac57a1beef81304dd55e080c214bc22",
       "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",

@@ -117,3 +117,18 @@ def test_unproven_windows_backing_blocks_before_reservation(admission_workspace,
          "free_inodes": 2_000_000, "total_inodes": 3_000_000}], []))
     assert admission.preflight(root, "docs", [root / "scratch"])["status"] == "blocked"
     assert list(root.iterdir()) == []
+
+
+def test_source_package_temp_backing_mismatch_fails_closed(tmp_path, monkeypatch):
+    root = tmp_path / "repo"
+    root.mkdir(mode=0o700)
+    seen = []
+
+    def identity(_fd):
+        seen.append(True)
+        return {"device": 1 if len(seen) == 1 else 2, "mount": "native"}
+
+    monkeypatch.setattr(admission, "identity", identity)
+    with pytest.raises(p.PolicyError, match="P5_SOURCE_PACKAGE_TMPDIR_BACKING_CHANGED"):
+        admission.approved_temporary_path(root)
+    assert len(seen) == 2

@@ -15,7 +15,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 284 |
+| Development loop | 288 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
@@ -4821,6 +4821,142 @@ sudo -n /bin/sh -c '
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:p5:r03:residual`
+
+## `lite:dev:storage:p5:r03:retained-incomplete:execute`
+
+**Purpose:** Execute one exact retained-incomplete disposition with separate Owner approval
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py execute {{.CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p5_retained_incomplete.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:retained-incomplete:execute`
+
+## `lite:dev:storage:p5:r03:retained-incomplete:proposal`
+
+**Purpose:** Read-only exact Owner proposal for retained-incomplete allowance accounting
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py proposal {{.CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p5_retained_incomplete.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:retained-incomplete:proposal`
+
+## `lite:dev:storage:p5:r03:retained-incomplete:regression`
+
+**Purpose:** Run isolated retained-incomplete accounting and admission regressions
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_retained_incomplete.py tests/dev/test_dev_storage_p5_admission.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_p5_admission.py, tests/dev/test_dev_storage_p5_r03_retained_incomplete.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:retained-incomplete:regression`
+
+## `lite:dev:storage:p5:r03:retained-incomplete:status`
+
+**Purpose:** Read-only assessment of one historical protected-incomplete source-package reservation
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/dev_storage_p5_retained_incomplete.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:p5:r03:retained-incomplete:status`
 
 ## `lite:dev:storage:p5:r03:status`
 

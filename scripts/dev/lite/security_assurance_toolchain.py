@@ -1387,6 +1387,30 @@ def _tool_context(tool_id: str, workspace: Path) -> tuple[Path | None, dict[str,
     return binary, _fixed_env(tool_id=tool_id, nmap_data=nmap_data)
 
 
+def resolve_verified_tool(tool_id: str) -> tuple[Path, dict[str, Any]]:
+    """Resolve one executable through the fixed assurance registry.
+
+    This is intentionally a narrow read-only seam for managed producers.  It
+    uses the same approved candidate list, version probe and checksum receipt
+    as the assurance toolchain check; callers never need to put a tool on
+    ``PATH`` or accept a caller-selected executable.
+    """
+    registry = _registry()
+    spec = registry["toolchain"].get(tool_id)
+    if spec is None:
+        raise RuntimeError("assurance_tool_not_registered")
+    binary = _candidate(tool_id)
+    if binary is None:
+        raise RuntimeError("qualified_executable_not_found")
+    checked = _check_one(tool_id, spec)
+    if checked.get("status") != "READY" or checked.get("binary_path") is None:
+        raise RuntimeError("qualified_executable_not_ready")
+    return binary, {key: checked.get(key) for key in (
+        "tool_id", "version", "expected_version", "version_status",
+        "binary_path", "actual_checksum", "checksum_status", "signature_status",
+    )}
+
+
 def _fixed_schema(workspace: Path) -> Path:
     source = json.loads(OPENAPI_SCHEMA.read_text(encoding="utf-8"))
     paths = source.get("paths") if isinstance(source, dict) else {}

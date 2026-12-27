@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 598,
+  "page_count": 599,
   "page_types": [
     "overview",
     "guide",
@@ -4945,6 +4945,29 @@
       "source_or_generator": "development/developer-storage-p5-r03-abandoned-reservation-disposition.md",
       "title": "P5 R03 abandoned-reservation disposition",
       "url": "/development/developer-storage-p5-r03-abandoned-reservation-disposition/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/developer-storage-p5-retained-incomplete.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/developer-storage-p5-retained-incomplete",
+      "intents": [
+        "reference"
+      ],
+      "page_type": "reference",
+      "path": "development/developer-storage-p5-retained-incomplete.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "reference",
+      "related_pages": [],
+      "source_or_generator": "development/developer-storage-p5-retained-incomplete.md",
+      "title": "P5 R03 retained-incomplete accounting",
+      "url": "/development/developer-storage-p5-retained-incomplete/"
     },
     {
       "additional_audiences": [],
@@ -20132,7 +20155,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "b5f0651db34e1d3df607b8e545cd773157e27d963464120d26cce0d70c4b88ad",
+  "source_fingerprint": "f34b15081d74d7db765275c58acedf43251c82721f7a9c163633428754a61de5",
   "top_level": [
     "start-here",
     "use",

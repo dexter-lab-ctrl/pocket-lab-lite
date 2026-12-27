@@ -162,6 +162,29 @@ tasks:
     cmds:
       - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_abandonment.py'
 
+  lite:dev:storage:p5:r03:retained-incomplete:status:
+    desc: Read-only assessment of one historical protected-incomplete source-package reservation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:retained-incomplete:proposal:
+    desc: Read-only exact Owner proposal for retained-incomplete allowance accounting
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py proposal {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:retained-incomplete:execute:
+    desc: Execute one exact retained-incomplete disposition with separate Owner approval
+    silent: true
+    cmds:
+      - '{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py execute {{.CLI_ARGS}}'
+
+  lite:dev:storage:p5:r03:retained-incomplete:regression:
+    desc: Run isolated retained-incomplete accounting and admission regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_retained_incomplete.py tests/dev/test_dev_storage_p5_admission.py'
+
   lite:dev:storage:p5:r03:regression:
     desc: Deferred R03 shared recovery and admission regressions (disposable fixtures)
     cmds:

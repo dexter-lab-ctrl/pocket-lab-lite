@@ -4124,6 +4124,7 @@
       "runtime_readers": [
         "Taskfile.yml",
         "scripts/dev/lite/dev-scratch.sh",
+        "scripts/dev/lite/dev_storage_admission.py",
         "scripts/dev/lite/dev_storage_browser.py",
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p4_standard_qualify.py",

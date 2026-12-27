@@ -20,7 +20,7 @@
         {"type": "null"}
       ]
     },
-    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "completed"]},
+    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "completed", "retained_incomplete"]},
     "reservation": {"type": "object"},
     "execution_authorization": {"const": false}
   }

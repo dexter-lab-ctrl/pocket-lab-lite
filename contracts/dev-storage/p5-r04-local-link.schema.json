@@ -8,6 +8,6 @@
     "schema_version": {"const": "pocketlab-lite.dev-storage-r04-local-link/v1"},
     "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
-    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed"]}
+    "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed", "retained_incomplete"]}
   }
 }

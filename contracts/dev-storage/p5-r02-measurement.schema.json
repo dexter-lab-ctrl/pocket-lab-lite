@@ -12,7 +12,7 @@
   ],
   "properties": {
     "schema_version": {"const": "pocketlab-lite.dev-storage-r02-measurement/v1"},
-    "state": {"enum": ["observed", "incomplete"]},
+    "state": {"enum": ["observed", "incomplete", "retained_incomplete"]},
     "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
     "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "producer": {"enum": ["docs", "browser", "source-package", "cache-generation", "qualification-controller", "coordinated-runtime", "release-dry-run"]},
@@ -24,7 +24,7 @@
     "r03_binding_digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
     "run_id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$"},
     "updated_at": {"type": "string", "format": "date-time"},
-    "event": {"enum": ["admission", "transition", "stage_recheck", "terminal"]},
+    "event": {"enum": ["admission", "transition", "stage_recheck", "terminal", "retained_incomplete"]},
     "sequence": {"type": "integer", "minimum": 1, "maximum": 1000000},
     "baseline": {"$ref": "#/$defs/sampleOrNull"},
     "current": {"$ref": "#/$defs/sample"},
@@ -43,7 +43,7 @@
   "$defs": {
     "sampleOrNull": {"anyOf": [{"$ref": "#/$defs/sample"}, {"type": "null"}]},
     "sample": {"type": "object", "additionalProperties": false, "required": ["at", "event", "status", "apparent_bytes", "allocated_bytes", "unique_inodes", "entries", "root_count", "root_identities", "filesystem_identities", "fingerprint", "reasons", "elapsed_ms"], "properties": {
-      "at": {"type": "string", "format": "date-time"}, "event": {"enum": ["admission", "transition", "stage_recheck", "terminal"]}, "status": {"enum": ["complete", "incomplete"]}, "apparent_bytes": {"type": ["integer", "null"], "minimum": 0}, "allocated_bytes": {"type": ["integer", "null"], "minimum": 0}, "unique_inodes": {"type": ["integer", "null"], "minimum": 0}, "entries": {"type": "integer", "minimum": 0, "maximum": 8192}, "root_count": {"type": "integer", "minimum": 0, "maximum": 8}, "root_identities": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "filesystem_identities": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "fingerprint": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}, "reasons": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,159}$"}}, "elapsed_ms": {"type": "integer", "minimum": 0, "maximum": 60000}
+      "at": {"type": "string", "format": "date-time"}, "event": {"enum": ["admission", "transition", "stage_recheck", "terminal", "retained_incomplete"]}, "status": {"enum": ["complete", "incomplete"]}, "apparent_bytes": {"type": ["integer", "null"], "minimum": 0}, "allocated_bytes": {"type": ["integer", "null"], "minimum": 0}, "unique_inodes": {"type": ["integer", "null"], "minimum": 0}, "entries": {"type": "integer", "minimum": 0, "maximum": 8192}, "root_count": {"type": "integer", "minimum": 0, "maximum": 8}, "root_identities": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "filesystem_identities": {"type": "array", "maxItems": 8, "items": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}, "fingerprint": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}, "reasons": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,159}$"}}, "elapsed_ms": {"type": "integer", "minimum": 0, "maximum": 60000}
     }},
     "highWater": {"type": "object", "additionalProperties": false, "required": ["apparent_bytes", "allocated_bytes", "unique_inodes", "incremental_bytes", "incremental_inodes"], "properties": {"apparent_bytes": {"type": ["integer", "null"], "minimum": 0}, "allocated_bytes": {"type": ["integer", "null"], "minimum": 0}, "unique_inodes": {"type": ["integer", "null"], "minimum": 0}, "incremental_bytes": {"type": ["integer", "null"], "minimum": 0}, "incremental_inodes": {"type": ["integer", "null"], "minimum": 0}}}
   }

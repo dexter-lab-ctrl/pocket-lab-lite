@@ -147,13 +147,17 @@ def create(repo, *, intent):
         raise p.PolicyError("P4_EXPLICIT_PACKAGE_CREATION_REQUIRED")
     if repo != p.ROOT:
         raise p.PolicyError("P4_REPOSITORY_REQUIRED")
-    from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
+    from dev_storage_admission import (require_if_selected, notify_many, complete,
+                                       recheck, tool_paths, source_package_prerequisites)
     reject_tracked(repo / NAMESPACE)
     source_identity = package._git_identity(repo)
     if package._git_worktree_state(repo) != "clean":
         raise p.PolicyError("P4_PACKAGE_CLEAN_SOURCE_REQUIRED")
+    prerequisites = source_package_prerequisites(repo)
+    syft_path = prerequisites["syft_path"]
+    temporary_root = prerequisites["temporary_root"]
     run = uuid.uuid4().hex
-    paths = [repo / NAMESPACE, *tool_paths(temporary=True)]
+    paths = [repo / NAMESPACE, *tool_paths(temporary=True, root=repo)]
     reservation = require_if_selected(repo, "source-package", paths, scope=run, recovery=True)
     recheck(repo, "source-package", reservation, paths, scope=run)
     with absolute_dir(repo) as repo_fd, relative_dir(repo_fd, NAMESPACE, create=True) as namespace:
@@ -205,7 +209,9 @@ def create(repo, *, intent):
                     archive_digest = result["archive_sha256"]
                     provenance_digest = p.digest(provenance)
                     selection_digest = result["selection"]["selection_sha256"]
-                    sbom.generate(root / ARCHIVE, root / PROVENANCE)
+                    sbom.generate(root / ARCHIVE, root / PROVENANCE,
+                                  required=True, syft_path=syft_path,
+                                  temporary_dir=temporary_root)
                     association = sbom.verify_association(root / ARCHIVE, root / PROVENANCE)
                     association_record = record(fd, "sbom-association.json")
                     if (association_record["source_sha256"] != archive_digest

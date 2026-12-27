@@ -160,7 +160,8 @@ def atomic_record(path, payload):
         temp.unlink(missing_ok=True)
 
 
-def generate(archive, provenance, *, expected=(), required=False):
+def generate(archive, provenance, *, expected=(), required=False,
+             syft_path=None, temporary_dir=None):
     archive = _reject_symlink_components(archive)
     provenance = _reject_symlink_components(provenance)
     output = archive.parent / "sbom.spdx.json"
@@ -185,13 +186,15 @@ def generate(archive, provenance, *, expected=(), required=False):
                   "source_tree": source["source_tree"], "worktree_state": source.get("worktree_state"),
                   "source_profile": "source", "source_mode": "file",
                   "production_coverage": "UNQUALIFIED_P7", "signed_attestation": False}
-        executable = shutil.which("syft")
+        executable = (str(Path(syft_path)) if syft_path is not None
+                      else shutil.which("syft"))
         if executable is None:
             atomic_record(evidence, {**record, "status": "skipped", "reason": "SYFT_UNAVAILABLE"})
             if required:
                 raise SourcePackageError("required Syft unavailable")
             return "skipped"
-        fd, raw = tempfile.mkstemp(prefix=".sbom-", suffix=".partial", dir=archive.parent)
+        scratch = Path(temporary_dir) if temporary_dir is not None else archive.parent
+        fd, raw = tempfile.mkstemp(prefix=".sbom-", suffix=".partial", dir=scratch)
         temp = Path(raw)
         published = False
         try:
@@ -202,8 +205,13 @@ def generate(archive, provenance, *, expected=(), required=False):
             with os.fdopen(fd, "wb") as handle:
                 fd = None
                 try:
+                    child_env = os.environ.copy()
+                    if temporary_dir is not None:
+                        child_env.update({"TMPDIR": str(scratch), "TMP": str(scratch),
+                                          "TEMP": str(scratch)})
                     result = subprocess.run([executable, "file:" + str(archive), "-o", "spdx-json"],
-                                            stdout=handle, stderr=subprocess.DEVNULL, timeout=300, check=False)
+                                            stdout=handle, stderr=subprocess.DEVNULL,
+                                            timeout=300, check=False, env=child_env)
                 except (OSError, subprocess.SubprocessError) as exc:
                     raise OptionalCatalogError("SYFT_EXECUTION_FAILED") from exc
                 handle.flush()

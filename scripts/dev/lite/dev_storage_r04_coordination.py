@@ -48,7 +48,8 @@ MAX_HISTORY = 128
 MAX_LOCAL_INTENTS = 256
 MAX_MEMBERS = 1024
 STATES = {"prepared", "local_published", "executing", "interrupted",
-          "settlement_pending", "completed"}
+          "settlement_pending", "completed", "retained_incomplete"}
+TERMINAL_STATES = {"completed", "retained_incomplete"}
 PRODUCER_IDS = {
     "docs": "pocketlab-lite.docs-playwright",
     "browser": "browser-tests",
@@ -207,7 +208,7 @@ def _validate_history(history, meta, *, allow_pending_rollover=False):
             raise p.PolicyError("P5_R04_HISTORY_UNCERTAIN") from exc
         if value["domain_id"] != meta["domain_id"]:
             _error("P5_R04_HISTORY_CONFLICT")
-        if value["state"] != "completed":
+        if value["state"] not in TERMINAL_STATES:
             _error("P5_R04_HISTORY_PROTECTED")
     if exists(history, HISTORY_COMPACTION):
         try:
@@ -296,7 +297,9 @@ def update_local_intent(root, value, *, state):
     existing = _scan_local_intent(root, value["reservation_id"], enforce_bound=False)
     if existing is None:
         _error("P5_R04_PUBLICATION_INTENT_MISSING")
-    ignored = {"coordination", "state", "terminal_digest"}
+    ignored = {"coordination", "state", "terminal_digest", "retained_digest",
+               "retained_allocation", "released_bytes", "released_inodes",
+               "abandonment_digest"}
     old_payload = {key: item for key, item in existing["reservation"].items()
                    if key not in ignored}
     new_payload = {key: item for key, item in value.items() if key not in ignored}
@@ -311,8 +314,8 @@ def update_local_intent(root, value, *, state):
 def _intent_is_obsolete(value, completed_transactions):
     reservation = value.get("reservation")
     link = reservation.get("coordination") if isinstance(reservation, dict) else None
-    if (value.get("state") != "completed" or not isinstance(reservation, dict)
-            or reservation.get("state") != "completed"
+    if (value.get("state") not in TERMINAL_STATES or not isinstance(reservation, dict)
+            or reservation.get("state") not in TERMINAL_STATES
             or not isinstance(reservation.get("terminal_digest"), str)
             or not isinstance(value.get("transaction_id"), str)
             or not isinstance(link, dict)
@@ -321,7 +324,7 @@ def _intent_is_obsolete(value, completed_transactions):
     # A completed coordination link is the local proof that this intent was
     # written after shared settlement. The coordinator record is an
     # additional proof for older intents whose link state predates this rule.
-    return (link.get("state") == "completed"
+    return (link.get("state") in TERMINAL_STATES
             or value["transaction_id"] in completed_transactions)
 
 
@@ -333,12 +336,12 @@ def _completed_shared_transactions():
         with lock(state, shared=True):
             _scan_domain(state)
             current = _slot(state)
-            if current is not None and current.get("state") == "completed":
+            if current is not None and current.get("state") in TERMINAL_STATES:
                 completed.add(current["transaction_id"])
             with relative_dir(state, HISTORY, private=True) as history:
                 for name in _history_record_names(history):
                     value = record(history, name, "p5-r04-coordination")
-                    if value.get("state") == "completed":
+                    if value.get("state") in TERMINAL_STATES:
                         completed.add(value["transaction_id"])
     return completed
 
@@ -716,7 +719,8 @@ def _read_and_validate_local(root, shared, *, require_active=False):
 
 def _protected_history(value):
     """Only compact completed records with no recovery authority or hold."""
-    return (value.get("state") != "completed"
+    return (value.get("state") == "retained_incomplete"
+            or value.get("state") != "completed"
             or value.get("terminal_digest") is None
             or (value.get("producer") == "p3-lifecycle"
                 and not re.fullmatch(r"[a-f0-9]{64}", str(value.get("p3_operation_id"))))
@@ -725,7 +729,7 @@ def _protected_history(value):
 
 
 def _history_summary(value):
-    return {"transaction_id": value["transaction_id"],
+    summary = {"transaction_id": value["transaction_id"],
             "record_digest": p.digest(value),
             "terminal_digest": value["terminal_digest"],
             "workspace": value["workspace"],
@@ -733,6 +737,11 @@ def _history_summary(value):
             "source_head": value["source_head"],
             "source_tree": value["source_tree"],
             "policy_digest": value["policy_digest"]}
+    if value.get("retained_digest") is not None:
+        summary["retained_digest"] = value["retained_digest"]
+    if value.get("settlement_disposition") is not None:
+        summary["settlement_disposition"] = value["settlement_disposition"]
+    return summary
 
 
 def _next_compaction(existing, domain_id, rows):
@@ -828,7 +837,7 @@ def _resume_history_rollover(fd):
                 _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
             if exists(history, name):
                 value = record(history, name, "p5-r04-coordination")
-                if p.digest(value) != item["record_digest"] or value["state"] != "completed" \
+                if p.digest(value) != item["record_digest"] or value["state"] not in TERMINAL_STATES \
                         or _protected_history(value):
                     _error("P5_R04_HISTORY_ROLLOVER_UNCERTAIN")
                 os.unlink(name, dir_fd=history)
@@ -920,8 +929,11 @@ def _recover_local_publication(root, shared):
     value = _intent_matches_shared(intent, shared)
     _current_source_matches(root, shared)
     if shared["state"] == "settlement_pending":
-        if intent["state"] != "completed" or value["state"] != "completed" \
-                or not value.get("terminal_digest"):
+        retained = shared.get("settlement_disposition") == "retained_incomplete"
+        expected_state = "retained_incomplete" if retained else "completed"
+        if (intent["state"] != expected_state or value["state"] != expected_state
+                or not value.get("terminal_digest")
+                or retained and not value.get("retained_digest")):
             _error("P5_R04_LOCAL_SETTLEMENT_UNPROVEN")
     elif intent["state"] not in {"prepared", "local_published"} \
             or value["state"] != "active":
@@ -930,7 +942,8 @@ def _recover_local_publication(root, shared):
         "schema_version": LOCAL_LINK_VERSION,
         "domain_id": shared["domain_id"],
         "transaction_id": shared["transaction_id"],
-        "state": "completed" if value["state"] == "completed" else "local_published"}
+        "state": ("retained_incomplete" if value["state"] == "retained_incomplete"
+                  else "completed" if value["state"] == "completed" else "local_published")}
     if (link["domain_id"] != shared["domain_id"]
             or link["transaction_id"] != shared["transaction_id"]):
         _error("P5_R04_PUBLICATION_INTENT_CONFLICT")
@@ -950,10 +963,14 @@ def _recover_local_publication(root, shared):
         if current != value:
             _error("P5_R04_LOCAL_LINK_MISMATCH")
     if shared["state"] == "settlement_pending":
+        if shared.get("settlement_disposition") == "retained_incomplete":
+            return settle_retained_incomplete(root, shared["transaction_id"])
         return settle(root, shared["transaction_id"])
     linked = link_local(root, shared["transaction_id"])
-    update_local_intent(root, value, state="completed" if value["state"] == "completed"
-                        else "local_published")
+    update_local_intent(root, value, state=("retained_incomplete"
+                        if value["state"] == "retained_incomplete"
+                        else "completed" if value["state"] == "completed"
+                        else "local_published"))
     return linked
 
 
@@ -976,7 +993,7 @@ def prepare(root, *, producer, scope, local_reservation_id, source_head,
             _resume_history_rollover(fd)
             meta = _validate_domain(_scan_domain(fd), fd, expected=marker)
             old = _slot(fd)
-            if old is not None and old["state"] != "completed":
+            if old is not None and old["state"] not in TERMINAL_STATES:
                 _error("P5_R04_SHARED_SLOT_BUSY")
             if old is not None:
                 _archive_completed(fd, old)
@@ -1017,7 +1034,7 @@ def link_local(root, transaction_id):
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
         with lock(fd):
             value = _check_slot(_slot(fd), marker, transaction_id)
-            if value["state"] == "completed":
+            if value["state"] in TERMINAL_STATES:
                 return value
             if value["state"] not in {"prepared", "local_published", "executing"}:
                 _error("P5_R04_TRANSITION_INVALID")
@@ -1040,7 +1057,7 @@ def mark_executing(root, transaction_id):
             _error("P5_R04_COORDINATOR_UNAVAILABLE")
         with lock(fd):
             value = _check_slot(_slot(fd), marker, transaction_id)
-            if value["state"] == "completed":
+            if value["state"] in TERMINAL_STATES:
                 return value
             if value["state"] not in {"local_published", "executing", "interrupted"}:
                 _error("P5_R04_TRANSITION_INVALID")
@@ -1101,6 +1118,67 @@ def settle(root, transaction_id):
     return _finish_settlement(root, transaction_id)
 
 
+def _retained_settlement_pending(root, transaction_id):
+    marker = validate_enrollment(root, resume_rollover=True)
+    with _open_state(_state_path(), create=False) as fd:
+        if fd is None:
+            _error("P5_R04_COORDINATOR_UNAVAILABLE")
+        with lock(fd):
+            value = _check_slot(_slot(fd), marker, transaction_id)
+            if value["state"] == "retained_incomplete":
+                return value
+            if value["state"] == "completed":
+                _error("P5_R04_TERMINAL_CONFLICT")
+            local = _read_and_validate_local(root, value)
+            if (local["state"] != "retained_incomplete"
+                    or not local.get("terminal_digest")
+                    or not local.get("retained_digest")):
+                _error("P5_R04_LOCAL_SETTLEMENT_UNPROVEN")
+            if value.get("terminal_digest") not in {None, local["terminal_digest"]}:
+                _error("P5_R04_TERMINAL_CONFLICT")
+            if value.get("retained_digest") not in {None, local["retained_digest"]}:
+                _error("P5_R04_TERMINAL_CONFLICT")
+            updated = {**value, "state": "settlement_pending",
+                       "settlement_disposition": "retained_incomplete",
+                       "updated_at": now_utc(),
+                       "local_binding_digest": _local_identity(local),
+                       "r03_binding_digest": _r03_digest(local),
+                       "terminal_digest": local["terminal_digest"],
+                       "retained_digest": local["retained_digest"]}
+            _replace(fd, updated)
+            return updated
+
+
+def _finish_retained_settlement(root, transaction_id):
+    marker = validate_enrollment(root, resume_rollover=True)
+    with _open_state(_state_path(), create=False) as fd:
+        if fd is None:
+            _error("P5_R04_COORDINATOR_UNAVAILABLE")
+        with lock(fd):
+            value = _check_slot(_slot(fd), marker, transaction_id)
+            if value["state"] == "retained_incomplete":
+                return value
+            if (value["state"] != "settlement_pending"
+                    or value.get("settlement_disposition") != "retained_incomplete"):
+                _error("P5_R04_TRANSITION_INVALID")
+            local = _read_and_validate_local(root, value)
+            if (local["state"] != "retained_incomplete"
+                    or local.get("terminal_digest") != value["terminal_digest"]
+                    or local.get("retained_digest") != value["retained_digest"]):
+                _error("P5_R04_TERMINAL_CONFLICT")
+            updated = {**value, "state": "retained_incomplete", "updated_at": now_utc()}
+            _replace(fd, updated)
+            return updated
+
+
+def settle_retained_incomplete(root, transaction_id):
+    """Settle an explicitly retained artifact without claiming success."""
+    pending = _retained_settlement_pending(root, transaction_id)
+    if pending["state"] == "retained_incomplete":
+        return pending
+    return _finish_retained_settlement(root, transaction_id)
+
+
 def reconcile(root, transaction_id):
     """Use exact R03 recovery, then settle the shared claim idempotently."""
     marker = validate_enrollment(root, resume_rollover=True)
@@ -1126,7 +1204,7 @@ def reconcile(root, transaction_id):
                         _error("P5_R04_TRANSACTION_OUTSIDE_REPLAY_WINDOW")
                 _check_slot(value, marker, transaction_id)
             _check_slot(value, marker, transaction_id)
-    if value["state"] == "completed":
+    if value["state"] in TERMINAL_STATES:
         return value
     local = _local_reservation(root)
     if local is None or local.get("reservation_id") != value.get("local_reservation_id"):
@@ -1142,6 +1220,8 @@ def reconcile(root, transaction_id):
             recovery.reconcile(root, local["reservation_id"])
         elif observed.get("status") != "completed":
             _error("P5_R04_LOCAL_SETTLEMENT_UNPROVEN")
+    if local["state"] == "retained_incomplete":
+        return settle_retained_incomplete(root, transaction_id)
     return settle(root, transaction_id)
 
 
