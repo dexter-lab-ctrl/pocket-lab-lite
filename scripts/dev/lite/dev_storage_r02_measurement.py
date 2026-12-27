@@ -315,7 +315,8 @@ def _read_latest(root):
 def _new_record(binding, producer, scope, event, measured, cap, stage=None):
     sample = _sample(now_utc(), event, measured)
     return {
-        "schema_version": VERSION, "state": "observed" if measured["status"] == "complete" else "incomplete",
+        "schema_version": VERSION, "state": ("retained_incomplete" if event == "retained_incomplete"
+                                               else "observed" if measured["status"] == "complete" else "incomplete"),
         "reservation_id": binding["reservation_id"], "workspace": binding["workspace"],
         "producer": producer, "producer_id": binding["producer_id"], "scope": binding["scope"],
         "source_head": binding["source_head"], "source_tree": binding["source_tree"],
@@ -351,7 +352,8 @@ def _update_record(old, binding, producer, scope, event, measured, cap, stage):
             # The single latest slot is reusable only after the previous run
             # published its terminal transition.  Never replace active or
             # partially observed evidence with a new run's record.
-            if old.get("event") != "terminal" or old.get("reservation_id") == binding.get("reservation_id"):
+            if old.get("event") not in {"terminal", "retained_incomplete"} \
+                    or old.get("reservation_id") == binding.get("reservation_id"):
                 raise p.PolicyError("P5_R02_BINDING_CHANGED")
             old = None
     if old is None:
@@ -359,7 +361,8 @@ def _update_record(old, binding, producer, scope, event, measured, cap, stage):
     else:
         value = dict(old)
         sample = _sample(now_utc(), event, measured)
-        value.update(state="observed" if measured["status"] == "complete" else "incomplete",
+        value.update(state=("retained_incomplete" if event == "retained_incomplete"
+                            else "observed" if measured["status"] == "complete" else "incomplete"),
                      updated_at=sample["at"], event=event, sequence=int(old.get("sequence", 0)) + 1,
                      current=sample, capacity=cap, run_id=_safe_run_id(scope, producer), stage=stage)
         samples = list(old.get("samples") or []) + [sample]
@@ -388,7 +391,7 @@ def _update_record(old, binding, producer, scope, event, measured, cap, stage):
 
 def observe(root, producer, reservation, paths=(), *, scope=None, stage=None, event="transition"):
     """Record one bounded sample.  The caller may treat all errors as advisory."""
-    if event not in {"admission", "transition", "stage_recheck", "terminal"}:
+    if event not in {"admission", "transition", "stage_recheck", "terminal", "retained_incomplete"}:
         raise p.PolicyError("P5_R02_EVENT_INVALID")
     binding = _binding(root, producer, reservation, scope)
     roots = _candidate_roots(root, producer, scope)

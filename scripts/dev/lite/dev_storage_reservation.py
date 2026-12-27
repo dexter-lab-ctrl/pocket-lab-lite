@@ -34,12 +34,20 @@ GIB = 1024 ** 3
 # publication set; an unknown entry still fences the reservation.
 ABANDONMENT_RECEIPT_PREFIX = "abandonment-receipt-"
 ABANDONMENT_PENDING = ".next-abandonment"
+RETAINED_RECEIPT_PREFIX = "retained-incomplete-receipt-"
+RETAINED_PENDING = ".next-retained-incomplete"
 
 
 def abandonment_receipt_name(reservation_id):
     if not re.fullmatch(r"[a-f0-9]{32}", str(reservation_id)):
         raise p.PolicyError("P5_RESERVATION_ID_INVALID")
     return ABANDONMENT_RECEIPT_PREFIX + reservation_id + ".json"
+
+
+def retained_receipt_name(reservation_id):
+    if not re.fullmatch(r"[a-f0-9]{32}", str(reservation_id)):
+        raise p.PolicyError("P5_RESERVATION_ID_INVALID")
+    return RETAINED_RECEIPT_PREFIX + reservation_id + ".json"
 
 # Code-owned conservative *planning allowances*, not measured maxima or quotas.
 # Include working/staging/output overhead, not only the final P4 artifact.
@@ -105,10 +113,11 @@ def gate(root, *, create=False, shared=False, allow_pending=False, coordination=
             with os.scandir(fd) as entries:
                 allowed = {SLOT}
                 if allow_pending:
-                    allowed.update({".next-reservation", ABANDONMENT_PENDING})
+                    allowed.update({".next-reservation", ABANDONMENT_PENDING, RETAINED_PENDING})
                 for item in entries:
                     valid_receipt = re.fullmatch(
-                        r"abandonment-receipt-[a-f0-9]{32}\.json", item.name)
+                        r"(?:abandonment-receipt|retained-incomplete-receipt)-[a-f0-9]{32}\.json",
+                        item.name)
                     if ((item.name not in allowed and valid_receipt is None)
                             or not item.is_file(follow_symlinks=False)):
                         raise p.PolicyError("P5_RESERVATION_PUBLICATION_UNCERTAIN")
@@ -131,7 +140,16 @@ def current(fd, workspace):
             value["terminal_digest"] is not None
             or not isinstance(value.get("abandonment_digest"), str)):
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
-    if value["state"] in {"active", "completed"} and value.get("abandonment_digest") is not None:
+    if value["state"] == "retained_incomplete" and (
+            not isinstance(value.get("terminal_digest"), str)
+            or not isinstance(value.get("retained_digest"), str)
+            or not isinstance(value.get("retained_allocation"), dict)
+            or type(value.get("released_bytes")) is not int
+            or type(value.get("released_inodes")) is not int):
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if value["state"] in {"active", "completed", "retained_incomplete"} and value.get("abandonment_digest") is not None:
+        raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
+    if value["state"] in {"active", "completed", "abandoned"} and value.get("retained_digest") is not None:
         raise p.PolicyError("P5_RESERVATION_STATE_INVALID")
     if "coordination" in value:
         p.validate_schema("p5-r04-local-link", value["coordination"])
@@ -171,6 +189,11 @@ def status(root):
                 "created_at", "peak_bytes", "peak_inodes", "execution_authorization")}
             if value.get("abandonment_digest") is not None:
                 result["abandonment_digest"] = value["abandonment_digest"]
+            if value.get("retained_digest") is not None:
+                result.update(retained_digest=value["retained_digest"],
+                              released_bytes=value["released_bytes"],
+                              released_inodes=value["released_inodes"],
+                              retained_allocation=value["retained_allocation"])
         if coordinated is not None:
             result["coordination"] = coordinated
         return result

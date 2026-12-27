@@ -99,7 +99,9 @@ def validate_descriptor(value):
 
 def binding_digest(value):
     return p.digest({k: v for k, v in value.items()
-                     if k not in {"state", "terminal_digest"}})
+                     if k not in {"state", "terminal_digest", "retained_digest",
+                                  "retained_allocation", "released_bytes", "released_inodes",
+                                  "abandonment_digest"}})
 
 
 def adapter(value, root=None):
@@ -316,6 +318,12 @@ def inspect(root):
                 return result(None, "none", "P5_R03_NO_RESERVATION", "none")
             if value["state"] == "completed" and not exists(fd, PENDING):
                 return result(value, "completed", "P5_R03_ALREADY_SETTLED", "none")
+            if value["state"] == "retained_incomplete":
+                from dev_storage_p5_retained_incomplete import verify_recorded_retained
+                verify_recorded_retained(root, value, fd=fd, workspace=workspace)
+                return result(value, "retained_incomplete",
+                              "P5_R03_ALREADY_RETAINED_INCOMPLETE", "none",
+                              outcome="protected_incomplete")
             if value["state"] == "abandoned":
                 from dev_storage_p5_abandonment import verify_recorded_abandonment
                 if exists(fd, reservations.ABANDONMENT_PENDING):

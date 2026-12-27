@@ -156,6 +156,19 @@ def test_r03_package_effect_start_failure_preserves_active_reservation(isolated_
     assert assessed["reason_codes"] == ["P5_R03_ABANDONMENT_EFFECTS_UNCERTAIN"]
 
 
+def test_managed_package_prerequisites_block_before_reservation(isolated_repo, monkeypatch):
+    def unavailable(_root):
+        raise p.PolicyError("P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE")
+
+    monkeypatch.setattr(admission, "source_package_prerequisites", unavailable)
+    monkeypatch.setattr(reservation, "reserve",
+                        lambda *_args, **_kwargs: pytest.fail("reservation must not be created"))
+    with pytest.raises(p.PolicyError, match="P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE"):
+        package.create(isolated_repo, intent=package.INTENT)
+    assert not (isolated_repo / reservation.DOMAIN / reservation.SLOT).exists()
+    assert not (isolated_repo / package.NAMESPACE).exists()
+
+
 def github_fixture(monkeypatch):
     data = b"isolated cache payload"
     expected = hashlib.sha256(data).hexdigest()

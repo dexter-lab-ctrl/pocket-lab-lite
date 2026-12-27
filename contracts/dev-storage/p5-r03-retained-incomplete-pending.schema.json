@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 retained incomplete pending publication",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "expected_reservation", "receipt", "retained_record", "evidence_digest", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r03-retained-incomplete-pending/v1"},
+    "expected_reservation": {"type": "object"},
+    "receipt": {"type": "object"},
+    "retained_record": {"type": "object"},
+    "evidence_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "execution_authorization": {"const": false}
+  }
+}

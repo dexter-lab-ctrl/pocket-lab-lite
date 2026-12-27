@@ -102,7 +102,8 @@
       "enum": [
         "active",
         "completed",
-        "abandoned"
+        "abandoned",
+        "retained_incomplete"
       ]
     },
     "terminal_digest": {
@@ -123,6 +124,21 @@
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     },
+    "retained_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "retained_allocation": {
+      "$ref": "#/$defs/retainedAllocation"
+    },
+    "released_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "released_inodes": {
+      "type": "integer",
+      "minimum": 0
+    },
     "coordination": {
       "type": "object",
       "additionalProperties": false,
@@ -131,7 +147,7 @@
         "schema_version": {"const": "pocketlab-lite.dev-storage-r04-local-link/v1"},
         "domain_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
-        "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed"]}
+        "state": {"enum": ["prepared", "local_published", "executing", "interrupted", "settlement_pending", "completed", "retained_incomplete"]}
       }
     },
     "recovery": {
@@ -200,6 +216,21 @@
             }
           ]
         }
+      }
+    }
+  },
+  "$defs": {
+    "retainedAllocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "apparent_bytes", "allocated_bytes", "inode_count", "entry_count", "inventory_digest"],
+      "properties": {
+        "scope": {"const": "source-package-run-root"},
+        "apparent_bytes": {"type": "integer", "minimum": 0},
+        "allocated_bytes": {"type": "integer", "minimum": 0},
+        "inode_count": {"type": "integer", "minimum": 1},
+        "entry_count": {"type": "integer", "minimum": 1},
+        "inventory_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
       }
     }
   },

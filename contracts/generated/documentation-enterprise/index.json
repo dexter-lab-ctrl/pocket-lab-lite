@@ -10786,7 +10786,7 @@
           "conftest.py",
           "playwright.docs.config.ts",
           "scripts/dev/lite/dev-scratch.sh",
-          "scripts/dev/lite/dev_storage_browser.py"
+          "scripts/dev/lite/dev_storage_admission.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -24092,8 +24092,8 @@
           "tests/dev/test_dev_storage_p5_admission.py",
           "tests/dev/test_dev_storage_p5_r03.py",
           "tests/dev/test_dev_storage_p5_r03_abandonment.py",
-          "tests/dev/test_dev_storage_p5_r04.py",
-          "tests/dev/test_dev_storage_p5_r05.py"
+          "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
+          "tests/dev/test_dev_storage_p5_r04.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -44983,7 +44983,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 598,
+      "page_count": 599,
       "top_level": [
         "start-here",
         "use",
@@ -52867,7 +52867,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "cdfdafdb26b9e7528758e37f0763fa7c8ad36568dcf88c94b5de394e0f8ce161",
+        "documentation": "446be5af4a5b7b4f6f6736f2a6dff053ecb8a373a7d3e26fd1edf2625c290502",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
@@ -101074,6 +101074,167 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py execute {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:execute",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_p5_retained_incomplete.py"
+        ],
+        "name": "lite:dev:storage:p5:r03:retained-incomplete:execute",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Execute one exact retained-incomplete disposition with separate Owner approval",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py proposal {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:proposal",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_p5_retained_incomplete.py"
+        ],
+        "name": "lite:dev:storage:p5:r03:retained-incomplete:proposal",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only exact Owner proposal for retained-incomplete allowance accounting",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_p5_r03_retained_incomplete.py tests/dev/test_dev_storage_p5_admission.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_p5_admission.py",
+          "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py"
+        ],
+        "name": "lite:dev:storage:p5:r03:retained-incomplete:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run isolated retained-incomplete accounting and admission regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_retained_incomplete.py status {{.CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/dev_storage_p5_retained_incomplete.py"
+        ],
+        "name": "lite:dev:storage:p5:r03:retained-incomplete:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read-only assessment of one historical protected-incomplete source-package reservation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} scripts/dev/lite/dev_storage_p5_recovery.py status"
         ],
         "dependencies": [],
@@ -135412,5 +135573,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "7dfbf8e0ce0a19564bd221a9838f62bdd3e786540c04b77732255c6534d77c1c"
+  "source_fingerprint": "5f0612458cc752720023389121450ba987143b6ab2ba078a5b13970709b7e5fc"
 }

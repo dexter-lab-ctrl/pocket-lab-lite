@@ -11,7 +11,7 @@ import dev_storage_capacity as capacity
 from dev_storage_accounting_enforcement import standard_admission
 from dev_storage_planning import now_utc
 from dev_storage_adapters import LocalObservation
-from dev_storage_fs import absolute_dir, relative_dir
+from dev_storage_fs import absolute_dir, identity, relative_dir, require_private
 
 PRODUCERS = frozenset({
     "docs", "browser", "qualification-controller", "coordinated-runtime",
@@ -123,7 +123,76 @@ def recheck(root, producer, reservation, paths, *, scope=None, stage=None):
     return None
 
 
-def tool_paths(*, npm=False, pip=False, temporary=False):
+def approved_temporary_path(root):
+    """Create and verify the private temp root used by managed producers.
+
+    Generic process ``TMPDIR`` is deliberately not trusted for a managed
+    source-package reservation.  The explicit Pocket Lab scratch root, or the
+    repository-local default used by ``dev-scratch.sh``, must be a real private
+    directory on the same native filesystem and mount as the repository.
+    """
+    root = Path(root).absolute()
+    configured = os.environ.get("POCKETLAB_DEV_TMPDIR")
+    if configured:
+        candidate = Path(configured).expanduser()
+        if not candidate.is_absolute():
+            candidate = root / candidate
+    else:
+        candidate = root / ".pocketlab-dev" / "tmp"
+    candidate = Path(os.path.abspath(os.fspath(candidate)))
+    if (not candidate.is_absolute() or candidate == Path("/") or candidate == root
+            or ".." in candidate.parts):
+        raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_INVALID")
+    package_namespace = root / ".pocketlab-dev" / "releases" / "p4-developer-packages"
+    try:
+        candidate.relative_to(package_namespace)
+    except ValueError:
+        pass
+    else:
+        raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_INVALID")
+    for part in (candidate, *candidate.parents):
+        if part == Path("/"):
+            break
+        if part.exists() and part.is_symlink():
+            raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_ALIAS")
+    try:
+        candidate.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(candidate, 0o700)
+    except OSError as exc:
+        raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_UNAVAILABLE") from exc
+    try:
+        with absolute_dir(root) as repo_fd, absolute_dir(candidate) as temp_fd:
+            require_private(temp_fd)
+            repo_identity = identity(repo_fd)
+            temp_identity = identity(temp_fd)
+            if (temp_identity["device"], temp_identity["mount"]) != (
+                    repo_identity["device"], repo_identity["mount"]):
+                raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_BACKING_CHANGED")
+    except p.PolicyError:
+        raise
+    except (OSError, ValueError, TypeError) as exc:
+        raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_UNAVAILABLE") from exc
+    return candidate
+
+
+def source_package_prerequisites(root):
+    """Resolve required Syft and temp custody before P5 admission.
+
+    The assurance tool manager owns executable discovery and integrity.  This
+    function is read-only with respect to the reservation and producer
+    namespace; the only filesystem setup is the private approved temp root.
+    """
+    try:
+        from security_assurance_toolchain import resolve_verified_tool
+        syft_path, proof = resolve_verified_tool("syft")
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+        raise p.PolicyError("P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE") from exc
+    temporary_root = approved_temporary_path(root)
+    return {"syft_path": syft_path, "syft_proof": proof,
+            "temporary_root": temporary_root, "execution_authorization": False}
+
+
+def tool_paths(*, npm=False, pip=False, temporary=False, root=None):
     """Resolve actual configured tool destinations; do not hardcode /tmp."""
     paths = []
     if npm:
@@ -132,8 +201,11 @@ def tool_paths(*, npm=False, pip=False, temporary=False):
         cache = Path(os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache"))
         paths.append(Path(os.environ.get("PIP_CACHE_DIR") or str(cache / "pip")).expanduser())
     if temporary:
-        import tempfile
-        paths.append(Path(tempfile.gettempdir()))
+        if root is not None:
+            paths.append(approved_temporary_path(root))
+        else:
+            import tempfile
+            paths.append(Path(tempfile.gettempdir()))
     return paths
 
 

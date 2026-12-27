@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "R03 retained incomplete source-package evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "record_type", "reservation_id", "reservation_before_digest", "workspace", "run_id",
+    "producer_id", "owner_digest", "root_identity", "terminal_digest", "core_digest",
+    "terminal_outcome", "archive_digest", "provenance_digest", "association_digest",
+    "sbom_association", "reference_disposition", "quiescence", "retained_allocation",
+    "source_binding",
+    "released_allowance", "proposal_id", "approval_id", "transaction_id",
+    "recorded_at", "successful_completion_established", "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.p5-r03-retained-incomplete/v1"},
+    "record_type": {"const": "retained-incomplete"},
+    "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "reservation_before_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "run_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "producer_id": {"const": "source-packaging"},
+    "owner_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "root_identity": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "terminal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "core_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "terminal_outcome": {"const": "protected_incomplete"},
+    "archive_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "provenance_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "association_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "sbom_association": {"const": "skipped"},
+    "reference_disposition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["publication", "holds", "dependency_snapshot_digest"],
+      "properties": {
+        "publication": {"const": "not_published"},
+        "holds": {"type": "array", "maxItems": 0},
+        "dependency_snapshot_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "quiescence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "boot", "pid", "start_ticks"],
+      "properties": {
+        "status": {"const": "verified"},
+        "boot": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "pid": {"type": "integer", "minimum": 2},
+        "start_ticks": {"type": "integer", "minimum": 1}
+      }
+    },
+    "retained_allocation": {"$ref": "#/$defs/retainedAllocation"},
+    "source_binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["original", "current", "changed"],
+      "properties": {
+        "original": {
+          "type": "object", "additionalProperties": false,
+          "required": ["source_head", "source_tree", "policy_digest"],
+          "properties": {
+            "source_head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+            "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+            "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "current": {
+          "type": "object", "additionalProperties": false,
+          "required": ["head", "tree", "policy_digest"],
+          "properties": {
+            "head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+            "tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+            "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "changed": {"type": "boolean"}
+      }
+    },
+    "released_allowance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["bytes", "inodes"],
+      "properties": {"bytes": {"type": "integer", "minimum": 0}, "inodes": {"type": "integer", "minimum": 0}}
+    },
+    "proposal_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "approval_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "successful_completion_established": {"const": false},
+    "execution_authorization": {"const": false}
+  },
+  "$defs": {
+    "retainedAllocation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["scope", "apparent_bytes", "allocated_bytes", "inode_count", "entry_count", "inventory_digest"],
+      "properties": {
+        "scope": {"const": "source-package-run-root"},
+        "apparent_bytes": {"type": "integer", "minimum": 0},
+        "allocated_bytes": {"type": "integer", "minimum": 0},
+        "inode_count": {"type": "integer", "minimum": 1},
+        "entry_count": {"type": "integer", "minimum": 1},
+        "inventory_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

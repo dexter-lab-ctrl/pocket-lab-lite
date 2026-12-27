@@ -18,7 +18,8 @@
         "stopped_incomplete",
         "unresolved",
         "completed",
-        "abandoned"
+        "abandoned",
+        "retained_incomplete"
       ]
     },
     "reason_codes": {
@@ -67,7 +68,8 @@
       "enum": [
         "active",
         "completed",
-        "abandoned"
+        "abandoned",
+        "retained_incomplete"
       ]
     },
     "producer_outcome": {
@@ -82,7 +84,8 @@
         "BLOCKED",
         "PREPARED",
         "RUNNING",
-        "UNVALIDATED"
+        "UNVALIDATED",
+        "protected_incomplete"
       ]
     }
   },
@@ -135,6 +138,7 @@
         "P5_R03_ALREADY_ABANDONED",
         "P5_R03_ADMISSION_ROOT_CHANGED",
         "P5_R03_ALREADY_SETTLED",
+        "P5_R03_ALREADY_RETAINED_INCOMPLETE",
         "P5_R03_ARTIFACT_EFFECTS_UNPROVEN",
         "P5_R03_ARTIFACT_OWNER_FINALIZATION_REQUIRED",
         "P5_R03_ARTIFACT_TERMINAL_UNPROVEN",
