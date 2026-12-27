@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+import hashlib
 import os
 import re
 import stat
@@ -18,20 +19,28 @@ from pathlib import Path
 
 import dev_storage_capacity as capacity
 import dev_storage_policy as p
-from dev_storage_fs import absolute_dir, identity, mount_id, open_member, relative_dir, require_private
+from dev_storage_fs import (absolute_dir, identity, mount_id, open_member, read_bounded,
+                            relative_dir, require_private)
 from dev_storage_planning import now_utc
-from dev_storage_receipts import lock, record
+from dev_storage_receipts import atomic_bytes, atomic_record, exists, lock, record
 
 
 DOMAIN = ".pocketlab-dev/storage-p5/r02-measurements"
 SLOT = "latest.json"
 VERSION = "pocketlab-lite.dev-storage-r02-measurement/v1"
+HISTORY = "history"
+PENDING = ".next-rollover"
+ROLLOVER_SUFFIX = ".rollover.json"
+ROLLOVER_VERSION = "pocketlab-lite.dev-storage-r02-measurement-rollover/v1"
+ROLLOVER_PENDING_VERSION = "pocketlab-lite.dev-storage-r02-measurement-rollover-pending/v1"
+ROLLOVER_REASON = "P5_R02_HISTORICAL_SETTLEMENT_VERIFIED"
 PEAK_SEMANTICS = "sampled_transition_high_water"
 MAX_SAMPLES = 16
 MAX_ENTRIES = 8192
 MAX_DEPTH = 16
 MAX_SECONDS = 1.5
 MAX_RECORD = 256 * 1024
+MAX_HISTORY = 128
 GIB = 1024 ** 3
 
 PRODUCERS = frozenset({
@@ -68,6 +77,9 @@ CANONICAL_PRODUCERS = {
 _RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$")
 _HEX = re.compile(r"^[a-f0-9]{32}$")
 _DIGEST = re.compile(r"^[a-f0-9]{64}$")
+_ROLLOVER_HISTORY_NAME = re.compile(r"^[a-f0-9]{32}(?:\.rollover)?\.json$")
+_BINDING_KEYS = ("reservation_id", "workspace", "producer", "producer_id", "scope",
+                 "source_head", "source_tree", "policy_digest", "r03_binding_digest")
 
 
 def _reason(value):
@@ -258,12 +270,76 @@ def _binding(root, producer, reservation, scope):
     return expected | {"root": str(Path(root).absolute())}
 
 
-def _require_only_slot(domain):
-    """Reject uncertain publication contents without reading an unbounded list."""
-    with os.scandir(domain) as entries:
-        for index, item in enumerate(entries, 1):
-            if index > 1 or item.name != SLOT:
+def _binding_view(value):
+    return {key: value.get(key) for key in _BINDING_KEYS}
+
+
+def _binding_changed(old, new):
+    return any(
+        old.get(key) != new.get(key)
+        and not (key == "r03_binding_digest" and old.get(key) is None)
+        for key in _BINDING_KEYS
+    )
+
+
+def _raw_sha256(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _require_history(history):
+    count = 0
+    with os.scandir(history) as entries:
+        for item in entries:
+            count += 1
+            if count > MAX_HISTORY * 2:
+                raise p.PolicyError("P5_R02_HISTORY_CAPACITY")
+            if not _ROLLOVER_HISTORY_NAME.fullmatch(item.name) \
+                    or not item.is_file(follow_symlinks=False):
                 raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+
+
+def _require_only_slot(domain):
+    """Reject uncertain publication contents while allowing bounded history."""
+    with os.scandir(domain) as entries:
+        for item in entries:
+            if item.name == SLOT:
+                if not item.is_file(follow_symlinks=False):
+                    raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                continue
+            if item.name == PENDING:
+                if not item.is_file(follow_symlinks=False):
+                    raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                continue
+            if item.name == HISTORY:
+                if not item.is_dir(follow_symlinks=False):
+                    raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                with relative_dir(domain, HISTORY, private=True) as history:
+                    _require_history(history)
+                continue
+            if item.name.startswith(".partial-"):
+                raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+            raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+
+
+def _write_latest_locked(domain, value):
+    temporary = ".partial-" + uuid.uuid4().hex
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                         0o600, dir_fd=domain)
+    try:
+        raw = p.canonical(value) + b"\n"
+        if len(raw) > MAX_RECORD:
+            raise p.PolicyError("P5_R02_RECORD_LIMIT")
+        pending = memoryview(raw)
+        while pending:
+            written = os.write(descriptor, pending)
+            if written <= 0:
+                raise OSError("R02 record write made no progress")
+            pending = pending[written:]
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+    os.replace(temporary, SLOT, src_dir_fd=domain, dst_dir_fd=domain)
+    os.fsync(domain)
 
 
 def _write_latest(root, value):
@@ -274,23 +350,7 @@ def _write_latest(root, value):
             require_private(domain)
             with lock(domain):
                 _require_only_slot(domain)
-                temporary = ".partial-" + uuid.uuid4().hex
-                descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=domain)
-                try:
-                    raw = p.canonical(value) + b"\n"
-                    if len(raw) > MAX_RECORD:
-                        raise p.PolicyError("P5_R02_RECORD_LIMIT")
-                    pending = memoryview(raw)
-                    while pending:
-                        written = os.write(descriptor, pending)
-                        if written <= 0:
-                            raise OSError("R02 record write made no progress")
-                        pending = pending[written:]
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
-                os.replace(temporary, SLOT, src_dir_fd=domain, dst_dir_fd=domain)
-                os.fsync(domain)
+                _write_latest_locked(domain, value)
 
 
 def _read_latest(root):
@@ -312,6 +372,238 @@ def _read_latest(root):
         return None
 
 
+def _read_pending(root):
+    try:
+        with absolute_dir(root) as repo:
+            with relative_dir(repo, DOMAIN) as domain:
+                require_private(domain)
+                with lock(domain, shared=True):
+                    _require_only_slot(domain)
+                    if not exists(domain, PENDING):
+                        return None
+                    return record(domain, PENDING,
+                                  "p5-r02-measurement-rollover-pending", limit=MAX_RECORD)
+    except FileNotFoundError:
+        return None
+
+
+def _historical_error(code="P5_R02_HISTORICAL_SETTLEMENT_UNPROVEN"):
+    raise p.PolicyError(code)
+
+
+def _read_retained_receipt(root, historical):
+    import dev_storage_reservation as reservations
+
+    try:
+        with reservations.gate(root, shared=True, allow_pending=True,
+                               coordination=False) as (fd, _workspace):
+            if fd is None:
+                _historical_error()
+            name = reservations.retained_receipt_name(historical["reservation_id"])
+            if not exists(fd, name):
+                _historical_error()
+            receipt = record(fd, name, "p5-r03-retained-incomplete-receipt")
+    except (OSError, KeyError, TypeError, ValueError, p.PolicyError) as exc:
+        if isinstance(exc, p.PolicyError) and str(exc) == "P5_R02_HISTORICAL_SETTLEMENT_UNPROVEN":
+            raise
+        _historical_error()
+    if (receipt["reservation_id"] != historical["reservation_id"]
+            or receipt["producer_id"] != historical["producer_id"]
+            or receipt["producer_run_id"] != historical.get("run_id")
+            or receipt["disposition"] != "retained_incomplete"
+            or receipt["execution_authorization"] is not False
+            or receipt["successful_completion_established"] is not False
+            or receipt["physical_reclamation_claim"] is not False):
+        _historical_error("P5_R02_HISTORICAL_BINDING_CHANGED")
+    return name, receipt
+
+
+def _read_r04_terminal(root, receipt):
+    import dev_storage_r04_coordination as r04
+
+    transaction_id = receipt.get("transaction_id")
+    if not isinstance(transaction_id, str) or not _HEX.fullmatch(transaction_id):
+        _historical_error()
+    state = r04.status(root)
+    if (state.get("status") != "ready"
+            or state.get("transaction_id") == transaction_id
+            and state.get("state") not in {"completed", "retained_incomplete"}):
+        _historical_error()
+    try:
+        value = r04.reconcile(root, transaction_id)
+    except (OSError, KeyError, TypeError, ValueError, p.PolicyError):
+        _historical_error()
+    if (not isinstance(value, dict)
+            or value.get("transaction_id") != transaction_id
+            or value.get("state") != "retained_incomplete"
+            or value.get("local_reservation_id") != receipt["reservation_id"]
+            or value.get("terminal_digest") != receipt["terminal_digest"]
+            or value.get("retained_digest") != p.digest(receipt)
+            or value.get("execution_authorization") is not False):
+        _historical_error("P5_R02_HISTORICAL_BINDING_CHANGED")
+    return value
+
+
+def _verify_historical_settlement(root, historical, raw):
+    try:
+        decoded = p.decode(raw)
+        p.validate_schema("p5-r02-measurement", decoded)
+    except (OSError, KeyError, TypeError, ValueError, p.PolicyError):
+        _historical_error("P5_R02_HISTORICAL_MEASUREMENT_INVALID")
+    if decoded != historical:
+        _historical_error("P5_R02_HISTORICAL_MEASUREMENT_CHANGED")
+    if historical.get("event") not in {"admission", "transition", "stage_recheck"}:
+        _historical_error("P5_R02_HISTORICAL_STATE_UNSUPPORTED")
+    receipt_name, receipt = _read_retained_receipt(root, historical)
+    coordination = _read_r04_terminal(root, receipt)
+    for key in ("reservation_id", "workspace", "producer", "producer_id", "scope",
+                "source_head", "source_tree", "policy_digest"):
+        coordinated_key = "local_reservation_id" if key == "reservation_id" else key
+        if coordination.get(coordinated_key) != historical[key]:
+            _historical_error("P5_R02_HISTORICAL_BINDING_CHANGED")
+    core = {
+        "schema_version": ROLLOVER_VERSION,
+        "historical_reservation_id": historical["reservation_id"],
+        "historical_binding": _binding_view(historical),
+        "historical_measurement_digest": p.digest(historical),
+        "historical_measurement_bytes_sha256": _raw_sha256(raw),
+        "historical_sequence": historical["sequence"],
+        "historical_event": historical["event"],
+        "r03_receipt_name": receipt_name,
+        "r03_receipt_digest": p.digest(receipt),
+        "r03_disposition": receipt["disposition"],
+        "r04_transaction_id": coordination["transaction_id"],
+        "r04_record_name": coordination["transaction_id"] + ".json",
+        "r04_record_digest": p.digest(coordination),
+        "r04_state": coordination["state"],
+        "r04_terminal_digest": coordination["terminal_digest"],
+        "r04_r03_binding_digest": coordination["r03_binding_digest"],
+        "reason_code": ROLLOVER_REASON,
+        "execution_authorization": False,
+    }
+    core["disposition_id"] = p.digest({key: value for key, value in core.items()
+                                        if key != "schema_version"})
+    p.validate_schema("p5-r02-measurement-rollover", core)
+    return core
+
+
+def _same_rollover_core(left, right):
+    keys = ("disposition_id", "historical_reservation_id", "historical_binding",
+            "historical_measurement_digest", "historical_measurement_bytes_sha256",
+            "historical_sequence", "historical_event", "r03_receipt_name",
+            "r03_receipt_digest", "r03_disposition", "r04_transaction_id",
+            "r04_record_name", "r04_record_digest", "r04_state",
+            "r04_terminal_digest", "r04_r03_binding_digest", "reason_code",
+            "execution_authorization")
+    return all(left.get(key) == right.get(key) for key in keys)
+
+
+def _publish_rollover_evidence(domain, core, raw):
+    with relative_dir(domain, HISTORY, create=True, private=True) as history:
+        _require_history(history)
+        measurement_name = core["historical_reservation_id"] + ".json"
+        if exists(history, measurement_name):
+            if read_bounded(history, measurement_name, MAX_RECORD) != raw:
+                _historical_error("P5_R02_HISTORICAL_MEASUREMENT_CHANGED")
+        else:
+            atomic_bytes(history, measurement_name, raw, limit=MAX_RECORD)
+        disposition_name = core["historical_reservation_id"] + ROLLOVER_SUFFIX
+        if exists(history, disposition_name):
+            existing = record(history, disposition_name,
+                              "p5-r02-measurement-rollover", limit=MAX_RECORD)
+            if not _same_rollover_core(existing, core):
+                _historical_error("P5_R02_ROLLOVER_CONFLICT")
+        else:
+            atomic_record(history, disposition_name, core,
+                          schema="p5-r02-measurement-rollover", limit=MAX_RECORD)
+        _require_history(history)
+
+
+def _resume_rollover_locked(root, domain, pending):
+    new_record = pending["new_record"]
+    p.validate_schema("p5-r02-measurement", new_record)
+    historical_name = pending["historical_reservation_id"] + ".json"
+    historical_raw = None
+    try:
+        with relative_dir(domain, HISTORY, private=True) as history:
+            if exists(history, historical_name):
+                historical_raw = read_bounded(history, historical_name, MAX_RECORD)
+    except FileNotFoundError:
+        pass
+    if historical_raw is None:
+        # The pending marker is published before the historical copy.  If the
+        # process stops in any window before that copy is durable, the latest
+        # slot must still contain the exact historical record. Reconstruct from
+        # that slot and let the normal digest/binding checks below prove it
+        # before publishing history.
+        historical_raw = read_bounded(domain, SLOT, MAX_RECORD)
+        if (_raw_sha256(historical_raw) != pending["historical_measurement_bytes_sha256"]
+                or p.digest(p.decode(historical_raw)) != pending["historical_measurement_digest"]):
+            _historical_error("P5_R02_HISTORICAL_MEASUREMENT_MISSING")
+    historical = p.decode(historical_raw)
+    verified = _verify_historical_settlement(root, historical, historical_raw)
+    if not _same_rollover_core(verified, pending):
+        _historical_error("P5_R02_ROLLOVER_CONFLICT")
+    _publish_rollover_evidence(domain, verified, historical_raw)
+    latest_raw = read_bounded(domain, SLOT, MAX_RECORD)
+    latest = p.decode(latest_raw)
+    p.validate_schema("p5-r02-measurement", latest)
+    if latest != new_record:
+        if (p.digest(latest) != pending["historical_measurement_digest"]
+                or _raw_sha256(latest_raw) != pending["historical_measurement_bytes_sha256"]):
+            _historical_error("P5_R02_ROLLOVER_CONFLICT")
+        _write_latest_locked(domain, new_record)
+    if exists(domain, PENDING):
+        os.unlink(PENDING, dir_fd=domain)
+        os.fsync(domain)
+    return new_record
+
+
+def _resume_rollover(root, binding):
+    pending = _read_pending(root)
+    if pending is None:
+        return None
+    if _binding_view(pending["new_record"]) != _binding_view(binding):
+        raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+    with absolute_dir(root) as repo:
+        with relative_dir(repo, DOMAIN) as domain:
+            require_private(domain)
+            with lock(domain):
+                _require_only_slot(domain)
+                current = record(domain, PENDING,
+                                 "p5-r02-measurement-rollover-pending", limit=MAX_RECORD)
+                if current != pending:
+                    raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                return _resume_rollover_locked(root, domain, pending)
+
+
+def _rollover(root, historical, new_record):
+    with absolute_dir(root) as repo:
+        with relative_dir(repo, DOMAIN, create=True) as domain:
+            require_private(domain)
+            with lock(domain):
+                _require_only_slot(domain)
+                latest_raw = read_bounded(domain, SLOT, MAX_RECORD)
+                latest = p.decode(latest_raw)
+                p.validate_schema("p5-r02-measurement", latest)
+                if latest != historical:
+                    raise p.PolicyError("P5_R02_ROLLOVER_CONFLICT")
+                core = _verify_historical_settlement(root, historical, latest_raw)
+                pending = {**core, "schema_version": ROLLOVER_PENDING_VERSION,
+                           "new_record": new_record}
+                p.validate_schema("p5-r02-measurement-rollover-pending", pending)
+                if exists(domain, PENDING):
+                    old_pending = record(domain, PENDING,
+                                         "p5-r02-measurement-rollover-pending", limit=MAX_RECORD)
+                    if old_pending != pending:
+                        raise p.PolicyError("P5_R02_PUBLICATION_UNCERTAIN")
+                else:
+                    atomic_record(domain, PENDING, pending,
+                                  schema="p5-r02-measurement-rollover-pending",
+                                  limit=MAX_RECORD)
+                return _resume_rollover_locked(root, domain, pending)
+
+
 def _new_record(binding, producer, scope, event, measured, cap, stage=None):
     sample = _sample(now_utc(), event, measured)
     return {
@@ -320,7 +612,8 @@ def _new_record(binding, producer, scope, event, measured, cap, stage=None):
         "reservation_id": binding["reservation_id"], "workspace": binding["workspace"],
         "producer": producer, "producer_id": binding["producer_id"], "scope": binding["scope"],
         "source_head": binding["source_head"], "source_tree": binding["source_tree"],
-        "policy_digest": binding["policy_digest"], "r03_binding_digest": None,
+        "policy_digest": binding["policy_digest"],
+        "r03_binding_digest": binding.get("r03_binding_digest"),
         "run_id": _safe_run_id(scope, producer), "updated_at": sample["at"],
         "event": event, "sequence": 1, "baseline": sample if measured["status"] == "complete" else None,
         "current": sample, "high_water": {
@@ -394,6 +687,9 @@ def observe(root, producer, reservation, paths=(), *, scope=None, stage=None, ev
     if event not in {"admission", "transition", "stage_recheck", "terminal", "retained_incomplete"}:
         raise p.PolicyError("P5_R02_EVENT_INVALID")
     binding = _binding(root, producer, reservation, scope)
+    replayed = _resume_rollover(root, binding)
+    if replayed is not None:
+        return replayed
     roots = _candidate_roots(root, producer, scope)
     measured = _measure_roots(roots) if roots else {
         "status": "incomplete", "apparent_bytes": None, "allocated_bytes": None,
@@ -404,6 +700,17 @@ def observe(root, producer, reservation, paths=(), *, scope=None, stage=None, ev
     old = _read_latest(root)
     if old is not None:
         p.validate_schema("p5-r02-measurement", old)
+    if (old is not None and _binding_changed(old, binding)
+            and old.get("reservation_id") != binding.get("reservation_id")
+            and old.get("event") not in {"terminal", "retained_incomplete"}):
+        value = _new_record(binding, producer, scope, event, measured, cap, stage)
+        if stage is not None:
+            from dev_storage_reservation import PEAKS
+            value["stage_demand"] = stage_demand(producer, stage, binding, value,
+                                                  peak_bytes=PEAKS[producer][0],
+                                                  peak_inodes=PEAKS[producer][1])
+            p.validate_schema("p5-r02-measurement", value)
+        return _rollover(root, old, value)
     value = _update_record(old, binding, producer, scope, event, measured, cap, stage)
     if stage is not None:
         from dev_storage_reservation import PEAKS

@@ -144,10 +144,10 @@ def _sealed_retained_approval(repo, value, proposal, tmp_path):
 
 def test_owner_approved_retained_incomplete_settles_without_changing_terminal(
         protected_incomplete_repo, monkeypatch, tmp_path):
-    package.create(protected_incomplete_repo, intent=package.INTENT)
+    produced = package.create(protected_incomplete_repo, intent=package.INTENT)
     slot = protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT
     value = p.decode(slot.read_bytes())
-    run_root = protected_incomplete_repo / package.NAMESPACE / value["recovery"]["run_id"]
+    run_root = protected_incomplete_repo / package.NAMESPACE / produced["run_id"]
     terminal = (run_root / "terminal.json").read_bytes()
     monkeypatch.setattr(children, "process", lambda _pid: None)
     proposal = retained.assess(protected_incomplete_repo, value["reservation_id"])["proposal"]
@@ -171,3 +171,147 @@ def test_owner_approved_retained_incomplete_settles_without_changing_terminal(
     assert measurement["event"] == "retained_incomplete"
     assert measurement["state"] == "retained_incomplete"
     assert measurement["execution_authorization"] is False
+
+
+def _next_source_package_binding(value, scope):
+    return {
+        "reservation_id": "9" * 32,
+        "workspace": value["workspace"],
+        "producer": "source-package",
+        "producer_id": "source-packaging",
+        "scope": p.digest(scope),
+        "source_head": value["source_head"],
+        "source_tree": value["source_tree"],
+        "policy_digest": value["policy_digest"],
+        "r03_binding_digest": None,
+    }
+
+
+def test_r02_rollover_preserves_historical_bytes_and_publishes_next_binding(
+        protected_incomplete_repo, monkeypatch, tmp_path):
+    produced = package.create(protected_incomplete_repo, intent=package.INTENT)
+    slot = protected_incomplete_repo / r02.DOMAIN / r02.SLOT
+    value = p.decode(slot.read_bytes())
+    old = r02.observe(protected_incomplete_repo, "source-package", value,
+                      scope=produced["run_id"], event="stage_recheck")
+    old_raw = slot.read_bytes()
+    monkeypatch.setattr(admission, "_observe_r02", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(children, "process", lambda _pid: None)
+    proposal = retained.assess(protected_incomplete_repo, value["reservation_id"])["proposal"]
+    value = p.decode((protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT).read_bytes())
+    approval = _sealed_retained_approval(protected_incomplete_repo, value, proposal, tmp_path)
+    retained.execute(protected_incomplete_repo, proposal, approval)
+    assert slot.read_bytes() == old_raw
+
+    next_value = _next_source_package_binding(value, "next-source-package")
+    current = r02.observe(protected_incomplete_repo, "source-package", next_value,
+                          scope="next-source-package", event="admission")
+
+    history = protected_incomplete_repo / r02.DOMAIN / r02.HISTORY
+    historical_path = history / (old["reservation_id"] + ".json")
+    disposition_path = history / (old["reservation_id"] + r02.ROLLOVER_SUFFIX)
+    assert historical_path.read_bytes() == old_raw
+    disposition = p.load_json(disposition_path)
+    p.validate_schema("p5-r02-measurement-rollover", disposition)
+    assert disposition["historical_measurement_digest"] == p.digest(old)
+    assert disposition["historical_sequence"] == old["sequence"]
+    assert disposition["r03_disposition"] == "retained_incomplete"
+    assert disposition["r04_state"] == "retained_incomplete"
+    assert disposition["execution_authorization"] is False
+    assert current["reservation_id"] == next_value["reservation_id"]
+    assert current["sequence"] == 1
+    assert current["event"] == "admission"
+    assert current["execution_authorization"] is False
+    assert not (protected_incomplete_repo / r02.DOMAIN / r02.PENDING).exists()
+
+
+def test_r02_rollover_blocks_active_historical_claim(
+        protected_incomplete_repo, monkeypatch):
+    package.create(protected_incomplete_repo, intent=package.INTENT)
+    slot = protected_incomplete_repo / r02.DOMAIN / r02.SLOT
+    value = p.decode(slot.read_bytes())
+    old_raw = slot.read_bytes()
+    next_value = _next_source_package_binding(value, "blocked-next")
+    with pytest.raises(p.PolicyError, match="P5_R02_HISTORICAL_SETTLEMENT_UNPROVEN"):
+        r02.observe(protected_incomplete_repo, "source-package", next_value,
+                    scope="blocked-next", event="admission")
+    assert slot.read_bytes() == old_raw
+    assert not (protected_incomplete_repo / r02.DOMAIN / r02.HISTORY).exists()
+
+
+def test_r02_rollover_replays_after_interrupted_final_publication(
+        protected_incomplete_repo, monkeypatch, tmp_path):
+    produced = package.create(protected_incomplete_repo, intent=package.INTENT)
+    slot = protected_incomplete_repo / r02.DOMAIN / r02.SLOT
+    value = p.decode(slot.read_bytes())
+    old = r02.observe(protected_incomplete_repo, "source-package", value,
+                      scope=produced["run_id"], event="stage_recheck")
+    old_raw = slot.read_bytes()
+    monkeypatch.setattr(admission, "_observe_r02", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(children, "process", lambda _pid: None)
+    proposal = retained.assess(protected_incomplete_repo, value["reservation_id"])["proposal"]
+    value = p.decode((protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT).read_bytes())
+    approval = _sealed_retained_approval(protected_incomplete_repo, value, proposal, tmp_path)
+    retained.execute(protected_incomplete_repo, proposal, approval)
+
+    next_value = _next_source_package_binding(value, "replay-next")
+    original_writer = r02._write_latest_locked
+
+    def interrupt(_domain, _value):
+        raise OSError("fixture interruption after durable rollover evidence")
+
+    monkeypatch.setattr(r02, "_write_latest_locked", interrupt)
+    with pytest.raises(OSError, match="fixture interruption"):
+        r02.observe(protected_incomplete_repo, "source-package", next_value,
+                    scope="replay-next", event="admission")
+    assert slot.read_bytes() == old_raw
+    assert (protected_incomplete_repo / r02.DOMAIN / r02.PENDING).is_file()
+    assert (protected_incomplete_repo / r02.DOMAIN / r02.HISTORY /
+            (old["reservation_id"] + ".json")).read_bytes() == old_raw
+
+    monkeypatch.setattr(r02, "_write_latest_locked", original_writer)
+    current = r02.observe(protected_incomplete_repo, "source-package", next_value,
+                          scope="replay-next", event="admission")
+    assert current["reservation_id"] == next_value["reservation_id"]
+    assert current["sequence"] == 1
+    assert not (protected_incomplete_repo / r02.DOMAIN / r02.PENDING).exists()
+
+
+def test_r02_rollover_replays_after_interrupted_history_copy(
+        protected_incomplete_repo, monkeypatch, tmp_path):
+    produced = package.create(protected_incomplete_repo, intent=package.INTENT)
+    slot = protected_incomplete_repo / r02.DOMAIN / r02.SLOT
+    value = p.decode(slot.read_bytes())
+    old = r02.observe(protected_incomplete_repo, "source-package", value,
+                      scope=produced["run_id"], event="stage_recheck")
+    old_raw = slot.read_bytes()
+    monkeypatch.setattr(admission, "_observe_r02", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(children, "process", lambda _pid: None)
+    proposal = retained.assess(protected_incomplete_repo, value["reservation_id"])["proposal"]
+    value = p.decode((protected_incomplete_repo / reservation.DOMAIN / reservation.SLOT).read_bytes())
+    approval = _sealed_retained_approval(protected_incomplete_repo, value, proposal, tmp_path)
+    retained.execute(protected_incomplete_repo, proposal, approval)
+
+    next_value = _next_source_package_binding(value, "history-replay-next")
+    original_copy = r02.atomic_bytes
+
+    def interrupt(_directory, _name, _raw, **_kwargs):
+        raise OSError("fixture interruption during historical copy")
+
+    monkeypatch.setattr(r02, "atomic_bytes", interrupt)
+    with pytest.raises(OSError, match="historical copy"):
+        r02.observe(protected_incomplete_repo, "source-package", next_value,
+                    scope="history-replay-next", event="admission")
+    history = protected_incomplete_repo / r02.DOMAIN / r02.HISTORY
+    assert slot.read_bytes() == old_raw
+    assert history.is_dir()
+    assert not (history / (old["reservation_id"] + ".json")).exists()
+    assert (protected_incomplete_repo / r02.DOMAIN / r02.PENDING).is_file()
+
+    monkeypatch.setattr(r02, "atomic_bytes", original_copy)
+    current = r02.observe(protected_incomplete_repo, "source-package", next_value,
+                          scope="history-replay-next", event="admission")
+    assert current["reservation_id"] == next_value["reservation_id"]
+    assert current["sequence"] == 1
+    assert (history / (old["reservation_id"] + ".json")).read_bytes() == old_raw
+    assert not (protected_incomplete_repo / r02.DOMAIN / r02.PENDING).exists()
