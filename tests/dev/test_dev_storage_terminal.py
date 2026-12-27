@@ -188,6 +188,14 @@ def test_quiet_context(setting, value, monkeypatch):
     assert not ui.View("rich", interactive=True).interactive
 
 
+@pytest.mark.parametrize("ci_key", ["CI", "GITHUB_ACTIONS"])
+def test_ci_service_invocation_keeps_explicit_text_fallback(monkeypatch, ci_key):
+    monkeypatch.setenv("INVOCATION_ID", "runner-invocation")
+    monkeypatch.setenv(ci_key, "true")
+    selected = ui.select(argparse.Namespace(format="text", interactive=False))
+    assert selected is not None and not selected.interactive
+
+
 def test_redirected_task_defaults(monkeypatch):
     monkeypatch.setattr(ui, "terminal", lambda: False)
     assert ui.task_args(["--storage-task=", "run", "--mode", "observe"], legacy="text") == (

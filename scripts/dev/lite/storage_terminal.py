@@ -78,8 +78,16 @@ def role(value):
 
 def protected():
     authority = sys.modules.get("dev_storage_qualification_authority")
+    # Hosted CI runners can inherit the service manager's INVOCATION_ID even
+    # though this is an explicit, noninteractive display invocation.  CI is
+    # already prevented from entering the interactive terminal by terminal();
+    # retain the protected boundary for real service callers while allowing
+    # explicit text fallback qualification to exercise the display contract.
+    invocation = bool(os.getenv("INVOCATION_ID")) and not (
+        os.getenv("CI") or os.getenv("GITHUB_ACTIONS")
+    )
     return (bool(os.getenv("POCKETLAB_P4_QUALIFICATION_TMPDIR"))
-            or bool(os.getenv("INVOCATION_ID"))
+            or invocation
             or (authority is not None and authority.current() is not None))
 
 
