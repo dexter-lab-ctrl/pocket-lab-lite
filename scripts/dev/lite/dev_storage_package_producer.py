@@ -279,7 +279,7 @@ def create(repo, *, intent, view=None):
                         atomic_record(fd, "terminal.json", terminal, schema="p4-developer-package")
                     notify_many(repo, "developer-packages")
                     if view and not closure_published:
-                        view.event("Package terminal receipt recorded", outcome)
+                        view.receipt("Package terminal receipt recorded", outcome)
                 if outcome == "completed":
                     from dev_storage_package_authority import observe_package
                     observed = observe_package(repo, repo_fd, fd, run)
@@ -290,7 +290,7 @@ def create(repo, *, intent, view=None):
         demand = recheck(repo, "source-package", reservation, paths, scope=run,
                          stage="source-package:publication")
         if view:
-            view.event("Publication stage rechecked", "verified", demand=demand)
+            view.receipt("Publication stage rechecked", "verified", demand=demand)
         complete(repo, "source-package", reservation, terminal, scope=run,
                  stage="source-package:publication", paths=paths)
         if view:

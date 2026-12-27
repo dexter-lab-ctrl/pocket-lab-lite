@@ -792,13 +792,17 @@ def stage_demand(producer, stage, reservation, measurement, *, peak_bytes, peak_
             "measurement_role": "advisory", "bound_source": "closed-source-owned-stage-envelope"}
 
 
-def status(root):
+def status(root, *, display_details=False):
     """Read-only, sanitized status; never creates the R02 domain."""
     try:
         value = _read_latest(root)
         if value is None:
             return {"state": "none", "execution_authorization": False}
-        return {key: value.get(key) for key in ("state", "producer", "producer_id", "reservation_id", "updated_at", "event", "sequence", "coverage", "reason_codes", "stage", "stage_demand", "execution_authorization")}
+        result = {key: value.get(key) for key in ("state", "producer", "producer_id", "reservation_id", "updated_at", "event", "sequence", "coverage", "reason_codes", "stage", "stage_demand", "execution_authorization")}
+        if display_details:
+            result.update(run_id=value.get("run_id"), high_water=value.get("high_water"),
+                          source_commit=value.get("source_head"))
+        return result
     except (OSError, p.PolicyError, ValueError, TypeError, KeyError) as exc:
         return {"state": "refused", "reason_codes": [_reason(str(exc))], "execution_authorization": False}
 
@@ -826,7 +830,7 @@ def main(argv=None):
         view = select(args, review=True)
     try:
         if args.command == "status":
-            value = status(p.ROOT)
+            value = status(p.ROOT, display_details=True) if view else status(p.ROOT)
         elif args.command == "measurement":
             value = {"status": "blocked", "reason_codes": ["P5_R02_CLI_READ_ONLY"], "execution_authorization": False}
         else:

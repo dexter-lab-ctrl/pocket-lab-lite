@@ -155,7 +155,7 @@ def managed_run(root, *, view=None):
                     status = receipt["outcome"]
                     atomic_record(owned, "terminal.json", receipt, schema="p4-browser-run")
                     if view:
-                        view.event("Browser terminal receipt recorded", status, receipt=receipt)
+                        view.receipt("Browser terminal receipt recorded", status, receipt=receipt)
                     quiescent = False
                     if status == "success" and result["child_terminal_digest"] is not None:
                         try:
@@ -195,7 +195,7 @@ def managed_run(root, *, view=None):
                         publish_ready(owned, binding)
             # Admission is always acquired outside the run lease.
             if view:
-                view.event("Browser session drain", "verified" if drained else "unresolved", drained=drained)
+                view.receipt("Browser session drain", "verified" if drained else "unresolved", drained=drained)
             if drained:
                 complete(root, "browser", reservation, receipt, scope=run,
                          stage="browser:finalization", paths=paths)

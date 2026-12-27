@@ -162,7 +162,7 @@ def regenerate(root, tool_id, *, intent, view=None):
                 atomic_record(fd, "terminal.json", terminal, schema="p4-cache-generation")
                 notify_many(root, "cache-generations")
                 if view:
-                    view.event("Cache terminal receipt recorded", state)
+                    view.receipt("Cache terminal receipt recorded", state)
             # The managed-generation context has successfully exited.
             if state == "verified" and binding is not None:
                 CacheOwner(root).publish_ready(fd, binding)
@@ -171,7 +171,7 @@ def regenerate(root, tool_id, *, intent, view=None):
                 stage=("cache-generation:pypi-publication" if method == "pypi-venv"
                        else "cache-generation:github-publication"))
         if view:
-            view.event("Cache publication rechecked", "verified", demand=demand)
+            view.receipt("Cache publication rechecked", "verified", demand=demand)
         complete(root, "cache-generation", reservation, terminal, scope=run,
                  stage=("cache-generation:pypi-publication" if method == "pypi-venv"
                         else "cache-generation:github-publication"), paths=paths)

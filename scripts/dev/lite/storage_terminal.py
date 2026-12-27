@@ -46,7 +46,7 @@ def safe(value):
     item = str(value)
     if len(item) > 512:
         return "[oversize value omitted]"
-    if SECRET.search(item):
+    if SECRET.search(item) or SECRET.search("".join(c for c in item if c.isprintable())):
         return "[redacted]"
     return "".join(c if c.isprintable() and unicodedata.category(c)[0] != "C"
                    else ascii(c)[1:-1] for c in item)
@@ -105,6 +105,8 @@ def task_options(raw, *, selection=None):
         parser.add_argument("--manifest", action="append", default=[])
         parser.add_argument("--namespace", action="append", default=[])
         parser.add_argument("--measure", action="store_true")
+    if selection == "reservation":
+        parser.add_argument("--reservation")
     if selection == "history":
         parser.add_argument("--cursor")
         parser.add_argument("--outcome")
@@ -116,9 +118,9 @@ def task_options(raw, *, selection=None):
         parser.error("Select one output format")
     args = parser.parse_args(words)
     extra = []
-    for key in ("manifest", "namespace", "cursor", "outcome"):
+    for key in ("manifest", "namespace", "cursor", "outcome", "reservation"):
         values = getattr(args, key, None)
-        if values:
+        if values is not None:
             for value in values if isinstance(values, list) else [values]:
                 extra.append(f"--{key}={value}")
     if getattr(args, "measure", False):
@@ -218,6 +220,15 @@ class View:
                 self.line(f"{time.monotonic() - self.started:5.1f}s  {mark}  {title}", role(state))
         except Exception:
             self.events = 32
+
+    def receipt(self, title, state, **facts):
+        # Receipt callbacks can run inside producer finally blocks. A display
+        # interrupt there must not preempt the engine's remaining finalizers.
+        try:
+            self.event(title, state, **facts)
+        except KeyboardInterrupt:
+            self.events = 32
+            self.context["display_interrupted"] = True
 
     def reservation(self, value):
         if value.get("reservation_created") is True:

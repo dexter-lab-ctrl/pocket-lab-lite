@@ -4,6 +4,165 @@
 
 **P2:** report-only implementation with an independent continuation qualification executed on the Dev-PC. Focused Q0-Q6 evidence is recorded below; the final documentation, repository, and exact-head CI gates remain distinct from the historical implementation handover and from P7 production qualification. No merge, release, deployment, NAS operation, or lifecycle execution is authorized by this document.
 
+## Development Storage terminal experience
+
+**Source implementation · independent qualification pending · UNVALIDATED / NOT RUN**
+
+### Quick start
+
+```bash
+task lite:dev:storage
+task lite:dev:storage:maintenance:status
+task lite:dev:storage:maintenance:preview -- --interactive
+task lite:dev:storage:inventory -- --interactive
+task lite:dev:storage:history -- --format text
+task lite:dev:storage:maintenance:status -- --format json
+```
+
+Opening the console performs no storage read. Select an item by number and Enter. On supported POSIX Rich terminals, up/down changes the selection and Enter opens it. Use Q to leave the menu. Run Observe requires choosing 03 and typing `observe`. It can refresh observation evidence. It cannot perform lifecycle effects. Direct `maintenance:observe` remains an explicit run. The console offers no producer execution, deletion, approval, recovery operation, schedule change, enrollment or privileged qualification.
+
+In an interactive result, use **1–8** for that page's rows, **F** to filter by producer, class or disposition, an empty filter to reset, **N/P** for pages, **J** for a limited JSON view of the selection or page, and **B/Q** to return. History requests its next exact cursor only on demand, retaining up to four prior result pages. Inventory uses the already returned observation and exact artifact selector. Preview joins only matching artifact and producer identities on that decision page. Filters never re-enumerate storage. Labels may be abbreviated. Use full identities in details or the original JSON.
+
+Inventory accepts repeatable `--manifest`, `--namespace` and optional `--measure`. Explain retains `POCKETLAB_STORAGE_MANIFEST` and `POCKETLAB_STORAGE_ARTIFACT_ID`. Plan additionally requires `POCKETLAB_STORAGE_ACTION`. History accepts `--cursor` and `--outcome`. The disposition status tasks accept `--reservation`. Existing selector and evidence checks still apply. Task passes display options as a single quoted value and parses them separately from the fixed command. A formatting option cannot replace mode, trigger, intent or approval.
+
+### Formats and automation
+
+| Invocation | Behavior |
+|---|---|
+| Supported Task on a terminal | Compact Azure Horizon headings, aligned values, unambiguous words and markers. Neutral background for light and dark themes. |
+| `--format rich` | Lazy development-only Rich. Standard terminal palette. No installation at invocation. Text fallback when unavailable. |
+| `--format text` | Plain, wrapping output with no ANSI. ASCII on non-UTF-8 output. |
+| `--format json` or `--json` | Original serializer for existing structured results, including errors and exit codes. No presentation, navigation or progress. Keep machine plans and receipts using this format. |
+| Direct Python or redirected default | Original JSON or native producer stream. Task run, inventory, explain and history retain their prior text defaults when redirected. Console fallback lists commands without reading input. |
+| CI, dumb terminals and service contexts | No prompts or animation. NO_COLOR disables Rich while keeping numbered navigation on a compatible TTY. Scheduled Observe retains the existing fixed invocation. |
+| Managed browser | Native Playwright output remains visible. Explicit JSON, newly supported here, directs native output and the run label to stderr and reports run ID and child exit on stdout. |
+| Protected, signing, execution and test lanes | Original machine or pytest output. Use the separate display-only reader on an already sanitized JSON report if applicable. |
+
+Keep `requirements-dev.txt` on the Dev-PC. The storage presenter has no runtime installation, persistent session, polling thread or alternate screen. Piped automation should specify JSON explicitly when parsing structured data. Native diagnostics may appear on stderr. Human review JSON is a field-limited projection and cannot be submitted as evidence.
+
+### Reading the result
+
+The following **illustrative excerpts** describe display states. They are not captured output or evidence of any workspace state.
+
+```text
+Storage console           01 Storage overview   02 Maintenance preview
+                          03 Run Observe        04 Artifact inventory
+Overview                  Observation readiness   ready_for_observation
+                          Current verified total  Unknown
+                          R02 Peak admission      Not loaded
+Observe                   … Verify allocation identities
+                          Result                  deferred
+                          Recorded effects        None
+Preview                   01  browser / report      protected
+                          02  docs / scratch        review_eligible
+Inventory                 Review due              Yes
+Explain                   Supported only          archive
+                          Execution authorized    No
+History                   Operation receipt       recovery_required
+Source package            … Generate and check the SBOM association
+Browser                   … Run mocked desktop and mobile Playwright projects
+Cache                     … Build PyPI environment
+```
+
+- **R01** shows verified current usage only for complete current accounting. A cached snapshot cannot prove current usage. A lower bound is not a full total. Zero is meaningful only when measured. Coverage, reconciliation, proof counts and namespace states describe work remaining. Read guest, backing host, source, destination and NAS separately. Each IEC quantity includes exact bytes. Inode floor is a percentage where reported.
+- **R02** shows advisory samples, current reservation identity, coverage, stage demand and sampled high water when returned. Full-peak fallback retains conservative demand. Inspect an existing rollover disposition separately to identify the historical record. No historical association is inferred from the latest sample.
+- **R03/R04** show a reservation, terminal outcome or shared claim when the corresponding handler supplies it. Retained-incomplete preserves historical evidence. Released allowance is not a measurement of removal or physical reclamation. Unresolved recovery needs independent review.
+- **R05** distinguishes configuration, timer state, last trigger, next trigger, service result and last scheduled observation. A known zero trigger for a loaded timer is labeled separately. Absent timestamps remain unknown. Missing systemd does not start a replacement scheduler.
+- **Policy and authority** remain with P0 observations, P1A producer cleanup, P2 protection, P3 exact plans and approvals, P4 ownership and P5 coordination. Review eligibility does not remove a hold. Deferred Observe may have recorded useful evidence while managed usage remains unknown. No activity marker promises completion. Producer-specific outcomes reflect existing receipts and settlement calls. Missing scratch, archive size or reclamation facts remain unconfirmed.
+
+### Specialized tasks and machine-only exceptions
+
+Use the prefix `task lite:dev:storage`. Suffixes below omit the initial separator. Braces expand into the listed alternatives. The original 121 task definitions live in the root Taskfile. The console and two terminal tasks bring the total to 124.
+
+| Suffix or family | Entry point and output contract |
+|---|---|
+| No suffix | Manager → console. Numbered menu or noninteractive help. |
+| `maintenance:{status,preview,observe,assisted,automatic}` | Manager → maintenance. Cached overview, read-only candidate review or stage events and exact returned proposals/blockers. Automatic remains fail-closed. |
+| `maintenance:{pause,resume}`, `maintenance:schedule:{status,enable,disable}` | Same coordinator. Prior pause flag and committed result, or scheduler configuration and available clock/service observations. Changes require the original explicit tasks. |
+| `inventory`, `explain`, `plan`, `history` | Manager. Selected metadata, exact explanation, plan summary or ordered receipt pages. Preserve the original plan with explicit JSON. Direct manager capacity/provider reads use the same display. |
+| `policy:{validate,evaluate,explain}` | P2 policy CLI. Configuration, budget, reasons, protection and retention review only. |
+| `p4:source:managed`, `p4:browser:managed`, `p4:cache:regenerate` | Package, browser and cache entry points. Producer-specific transitions and terminal outcomes. Native diagnostics retained. |
+| `p5:r02:status`, `p5:r03:status`, `p5:r03:{abandonment,retained-incomplete}:status`, `p5:r04:status` | Measurement, recovery, disposition and coordination status handlers. Read-only human views and canonical machine results. |
+| `p5:r03:reconcile`, `p5:r03:{abandonment,retained-incomplete}:proposal`, `p5:r03:retained-incomplete:execute`, `p5:r04:{enroll,reconcile}` | **Native only.** Exact proposal, approval, receipt and transaction contracts stay on their original CLIs. Read selected fields separately with terminal summary. |
+| `regression`, `policy:regression`, `release:{syft,syft:actual,zip}`, `p2:regression` | Native pytest or composed lanes. The actual Syft contract retains its prerequisites. |
+| `p3:{validate,inventory,admission,archive,general-archive,directory-restore,recovery,provider,capacity,history,regression}` | Native compilation and pytest lanes for lifecycle, evidence and provider contracts. These task names are tests. Use the manager for interactive reads. |
+| `p4:qualification:{preflight,case,real-case,sign-case,assemble,static}` | **Native only.** Preflight, case runner, signing, assembly and static checks. Never pass signing inputs to the renderer. |
+| `p4:regression`, `p4:{c1,c2,c3,c4,c5,c6}:regression`, `p4:c2:authority:regression`, `p4:c2:{source,standard}`, `p4:c3:{historical,custodian}` | Native compilation and pytest results. Preserve precise test selection and failure output. |
+| `p4:c2:enforcement:discover`, `p4:c2:c3:handoff`, `p4:c3:{current-source,authority,reviewer,qualify}` | **Native only.** Enforcement discovery, handoff, custody, independent review and qualification. Use existing sanitized reports only. |
+| `p4:{c4,c5,c6,c4-c6}:qualify`, `p4:standard:preflight`, `p4:{c4-c6,q8-003}:standard:{qualify,replay}` | Original selection and Standard drivers. Summary can distinguish a prepared selection from actual counts, exclusions and replay outcomes. |
+| `p5:{validate,policy,admission,scheduler,accounting,regression,r05}`, `p5:r02:{measurement,admission}`, `p5:r04:regression` | Native pytest, including cumulative R05. Test outcomes come from the test runner. |
+| `p5:r03:{regression,phase-b,residual,producer-qualification}`, `p5:r03:{abandonment,retained-incomplete}:regression` | Native isolated recovery pytest lanes. No operator disposition is implied. |
+| `p5:r01:{deterministic,native,authority,durability}`, `p5:r01:live:regression` | Native pytest. Keep evidence, failure traces and skips visible. |
+| `p5:r01:{performance,stress,validate-result,source-census,authority-matrix}` | Original benchmark, validator and source reports. Summary accepts small existing benchmark reports and shows recorded gates and times. |
+| `p5:r01:package-{c,d,e,f}` and their `:source` tasks, `p5:r01:package-q:handover` | Native source contracts, pytest, or explicit deferral. Handover is never a pass. |
+| `p5:r01:live:{status,source-status,qualify,resume,run-status}` | **Protected/native only.** Keep QTC and live machine outputs isolated. No console invocation. |
+| `terminal:summary`, `terminal:regression` | Unprivileged report reader and ordinary focused pytest task. Neither runs a producer. |
+
+Read an existing sanitized report without changing the producing command or its exit status.
+
+```bash
+task lite:dev:storage:terminal:summary < "$REPORT"
+```
+
+The reader accepts one UTF-8 JSON object up to 512 KiB, rejects duplicate keys, and shows only selected fields and up to eight rows. It does not check signatures or confirm authenticity. Keep the original evidence and producer exit. Use original tools for larger reports, raw pytest streams and restricted records. Do not pipe keys, approval inputs or confidential evidence. See [R05 consolidated qualification](developer-storage-r05-consolidated-qualification.md), [R04 coordination](developer-storage-r04-cross-workspace-coordination.md) and [retained-incomplete handling](developer-storage-p5-retained-incomplete.md).
+
+### Implementation checkpoint
+
+| Increment | Source scope | Qualification |
+|---|---|---|
+| A | `storage_terminal.py`, `storage_views.py`, development dependency and fixtures | Pending |
+| B | `storage_console.py`, manager, maintenance, status and managed producer callbacks | Pending |
+| C | Policy, disposition status, `storage_report.py`, Taskfile, CI, tests and map inputs | Pending |
+
+The draft PR records the exact published commit and tree for each increment. The work is reversible at the source level. Revert the feature commits in reverse order under normal review if needed. Do not roll back ledger data, trust material, timers, reservations or producer evidence for a presentation rollback.
+
+### Independent Codex qualification and finalization
+
+**UNVALIDATED / NOT RUN.** Pin the PR head and tree recorded in the draft ledger. Reconcile any newer commits before collecting evidence. Use a clean, private Dev-PC checkout. Do not reuse historical reservations, update protected bundles or activate schedules.
+
+1. Inspect the effective diff and new module imports. Confirm the development-only Rich range in `requirements-dev.txt` against the existing CI constraints. No separate Python development lock was identified in this requirements-based installation path. Refresh a derived lock only if the current branch now requires one. Leave production dependencies and npm locks alone.
+2. In the approved isolated development environment, use the existing dependency workflow, then run the focused checks first.
+
+```bash
+git rev-parse HEAD 'HEAD^{tree}'
+git diff --check origin/main...HEAD
+.venv/bin/python -m pip install -c requirements-ci-openapi-constraints.txt -r requirements-dev.txt
+task lite:dev:storage:terminal:regression
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/bin/python -m pytest -q -ra tests/dev/test_dev_storage_p5_orchestration.py tests/dev/test_dev_storage_p5_scheduler.py tests/dev/test_dev_storage_p3_inventory.py tests/dev/test_dev_storage_p4_browser.py
+```
+
+3. Compare original and proposed JSON stdout bytes, stderr and exit codes on identical synthetic success, refusal, busy and interruption fixtures. Compare direct invocation and Go Task forwarding. Exercise missing Rich, CI, redirected stdin/stdout, ASCII, NO_COLOR, dumb terminals, dark/light palettes and narrow/normal/wide PTYs. Exercise numeric and arrow selection, escape, Ctrl-C restoration, empty pages, cursor backtracking, malformed input and rendering faults. Prove that dispatch happens once and settlement still runs. Use mocked producer boundaries. Do not run a real producer for display qualification.
+4. Exercise only safe local reads on the Dev-PC. Keep the console on read-only routes. Measure median and p95 wall time, CPU and peak RSS over repeated identical cached status and disposable preview fixtures on base and candidate. Record sample count, cold import and warm runs separately, output size, redraw/event count and any changes in timeout or ledger behavior. Keep the original observation budgets. Investigate any regression before accepting the change.
+
+```bash
+task lite:dev:storage
+task lite:dev:storage:maintenance:status -- --format json
+task lite:dev:storage:maintenance:status -- --format text
+task lite:dev:storage:maintenance:preview -- --interactive
+task lite:dev:storage:inventory -- --interactive
+task lite:dev:storage:history -- --interactive
+task lite:dev:storage:p5:r02:status
+task lite:dev:storage:p5:r03:status
+task lite:dev:storage:p5:r04:status
+task lite:dev:storage:maintenance:schedule:status
+```
+
+5. Run the existing synthetic regression lanes and documentation gates in order. Check each lane's prerequisites and record external or separately authorized cases as deferred. Review generated Task references, knowledge views and Codebase Map changes. Keep new files Git-visible before generation. Do not edit generated pages by hand.
+
+```bash
+task lite:dev:storage:regression
+task lite:dev:storage:p2:regression
+task lite:dev:storage:p3:regression
+task lite:dev:storage:p4:regression
+task lite:dev:storage:p5:regression
+task lite:dev:storage:p5:r05
+task lite:docs:generate
+task lite:docs:check
+task lite:check
+```
+
+6. Preserve the actual passed, failed, skipped, errored and deferred counts, durations, command exits, environment and source IDs. Record unavailable counts as unknown. After any authorized fixes or generated updates, repeat affected gates and require GitHub CI for the exact final commit. Report the run URL and required jobs. Owner review and merge remain separate decisions. No operational changes follow from a passing presentation suite.
+
 ## Why this exists
 
 The P0/P0.5 investigation found two accumulation paths:

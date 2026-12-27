@@ -178,3 +178,186 @@ def test_progress_bound_and_failure(monkeypatch, capsys):
     view.event("one")
     view.settled({"reservation_id": "exact"})
     assert view.context["settlement"] == "completed"
+
+
+@pytest.mark.parametrize("setting,value", [("CI", "true"), ("TERM", "dumb"), ("INVOCATION_ID", "timer")])
+def test_quiet_context(setting, value, monkeypatch):
+    monkeypatch.setenv(setting, value)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    assert not ui.terminal()
+    assert not ui.View("rich", interactive=True).interactive
+
+
+def test_redirected_task_defaults(monkeypatch):
+    monkeypatch.setattr(ui, "terminal", lambda: False)
+    assert ui.task_args(["--storage-task=", "run", "--mode", "observe"], legacy="text") == (
+        ["run", "--mode", "observe", "--format=text"], "legacy")
+    assert ui.task_args(["--storage-task=", "status"]) == (["status"], "legacy")
+    assert ui.task_args(["--storage-task=--format json", "run", "--mode", "observe"], legacy="text") == (
+        ["run", "--mode", "observe", "--format=json"], True)
+    assert ui.task_options("--manifest 'one two' --measure", selection="inventory")[2] == [
+        "--manifest=one two", "--measure"]
+
+
+def test_maintenance_error_and_no_renderer(monkeypatch, capsys):
+    import dev_storage_maintenance as m
+    def blocked(root, args):
+        raise m.p.PolicyError("P3_LOCK_BUSY")
+    monkeypatch.setattr(m, "dispatch", blocked)
+    monkeypatch.setattr(ui, "View", lambda *a, **kw: pytest.fail("machine renderer"))
+    assert m.main(["run", "--format", "json"]) == 0
+    text = capsys.readouterr().out
+    assert text == m.p.canonical({"status": "deferred", "reason_codes": ["P3_LOCK_BUSY"],
+                                 "execution_authorization": False}).decode() + "\n"
+
+
+def test_stage_cancel_inside_finalizer(monkeypatch):
+    view = ui.View()
+    def interrupt(*args):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(view, "line", interrupt)
+    view.receipt("Terminal recorded", "failed")
+    assert view.context["display_interrupted"]
+
+
+def test_managed_source_machine_and_human_dispatch(monkeypatch, capsys):
+    import dev_storage_package_producer as source
+    calls = []
+    result = {"outcome": "protected_incomplete", "run_id": "fixture",
+              "execution_authorization": False}
+    def fixture(root, *, intent, view):
+        calls.append(intent)
+        if view:
+            view.reservation({"reservation_created": True, "reservation_id": "fixture"})
+            view.event("Verify archive")
+        return result
+    monkeypatch.setattr(source, "create", fixture)
+    assert source.main(["--intent", source.INTENT, "--format", "json"]) == 2
+    assert capsys.readouterr().out == source.p.canonical(result).decode() + "\n"
+    assert source.main(["--storage-task=--format text", "--intent", source.INTENT]) == 2
+    output = capsys.readouterr().out
+    assert "Verify archive" in output and "protected_incomplete" in output
+    assert "settlement returned" not in output and len(calls) == 2
+
+
+def test_history_default_and_explicit_machine(monkeypatch, capsys):
+    import dev_storage_manager as manager
+    result = {"records": [], "next_cursor": None, "execution_authorization": False}
+    monkeypatch.setattr(manager.Manager, "history", lambda *args, **kwargs: result)
+    for suffix in ([], ["--format", "json"], ["--json"]):
+        assert manager.main(["history", *suffix]) == 0
+        assert capsys.readouterr().out == json.dumps(result, indent=2, sort_keys=True) + "\n"
+
+
+def test_r02_detail_does_not_expand_status_contract(monkeypatch):
+    import dev_storage_r02_measurement as measurement
+    monkeypatch.setattr(measurement, "_read_latest", lambda _: {
+        "high_water": {"allocated_bytes": 2048}, "run_id": "run", "samples": [{"sensitive": True}]})
+    assert "high_water" not in measurement.status(None)
+    detail = measurement.status(None, display_details=True)
+    assert detail["high_water"]["allocated_bytes"] == 2048 and "samples" not in detail
+
+
+@pytest.mark.parametrize("trigger,expected", [("0", "Never triggered"), ("", "Unknown"),
+                                               ("2026-01-02", "2026-01-02")])
+def test_scheduler_details(trigger, expected, monkeypatch, capsys):
+    import storage_console as menu
+    import dev_storage_schedule as schedule
+    def fake(*args):
+        assert args[0] == "show"
+        if args[1].endswith(".service"):
+            return 0, "LoadState=loaded\nActiveState=inactive\nResult=success"
+        return 0, "LoadState=loaded\nLastTriggerUSec=" + trigger
+    monkeypatch.setattr(schedule, "systemctl", fake)
+    view = ui.View()
+    view.context["workspace"] = "a"*64
+    menu.schedule_details(view, Path("/fixture"))
+    view.show("Schedule", {"scheduler_available": True, "status": "observed"})
+    out = capsys.readouterr().out
+    assert expected in out and "success" not in out
+
+
+def test_history_back_cancel(monkeypatch):
+    view = ui.View()
+    view.interactive = True
+    def cancel(_):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(views, "answer", cancel)
+    view.show("History", {"records": [{"operation_id": "op", "outcome": "failed"}]})
+    assert not view.interactive
+
+
+def test_report_is_bounded_and_unverified(capsys):
+    import io
+    import storage_report as report
+    raw = {"result": {"status": "PREPARED_FOR_STAGE2C_NOT_EXECUTED",
+                      "counts": {"standard_completed": 2, "enhanced_excluded": 6}},
+           "cases": [{"case_id": str(i), "private_key": "neverprint"} for i in range(34)],
+           "historical_reservation_id": "prior", "r03_disposition": "retained_incomplete",
+           "gates": {"no_false_low": "unavailable"}, "secret": "neverprint"}
+    row = report.read(io.BytesIO(json.dumps(raw).encode()))
+    assert len(row["cases"]) == 8 and row["reported_rows"] == 34
+    assert "neverprint" not in json.dumps(row)
+    ui.View().show("Report", row)
+    text = capsys.readouterr().out
+    assert "prior" in text and "Standard completed" in text and "unavailable" in text
+    assert "passed" not in text
+    for data in (b"[]" , b'{"a":1,"a":2}', b" "*(report.MAX_REPORT+1)):
+        with pytest.raises(ValueError):
+            report.read(io.BytesIO(data))
+
+
+@pytest.mark.parametrize("background", ["0;15", "15;0"])
+def test_rich_literal_text_and_default_background(monkeypatch, capsys, background):
+    pytest.importorskip("rich")
+    monkeypatch.setenv("COLORFGBG", background)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(ui, "terminal", lambda: True)
+    view = ui.View("rich")
+    assert view.rich is not None
+    view.line(ui.safe("[red]literal[/red]\033[2J"))
+    text = capsys.readouterr().out
+    assert "[red]literal[/red]" in text and "\033[2J" not in text
+    assert all(" on " not in style for style in ui.PALETTE.values())
+
+
+def test_task_console_smoke_no_storage_dispatch():
+    import os
+    import shutil
+    import subprocess
+    task = shutil.which("task")
+    if not task:
+        pytest.skip("Go Task missing")
+    process = subprocess.run([task, "lite:dev:storage", "PYTHON=" + sys.executable, "--", "--json"],
+        cwd=ROOT, env={**os.environ, "CI": "true"}, stdin=subprocess.DEVNULL,
+        capture_output=True, text=True, timeout=30, check=True)
+    payload = json.loads(process.stdout)
+    assert payload["execution_authorization"] is False and len(payload["commands"]) == 10
+    assert "\033" not in process.stdout
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX PTY simulation")
+def test_console_pty_plain_quit_restores_terminal():
+    import os
+    import pty
+    import subprocess
+    import termios
+    master, slave = pty.openpty()
+    before = termios.tcgetattr(slave)
+    env = {**os.environ, "TERM": "xterm", "NO_COLOR": "1"}
+    for key in ("CI", "GITHUB_ACTIONS", "INVOCATION_ID", "POCKETLAB_P4_QUALIFICATION_TMPDIR"):
+        env.pop(key, None)
+    try:
+        with subprocess.Popen([sys.executable, "-c",
+                "import storage_console as c; raise SystemExit(c.main(['--format','text']))"],
+                cwd=ROOT / "scripts/dev/lite", env=env, stdin=slave, stdout=slave, stderr=slave) as child:
+            try:
+                os.write(master, b"q\n")
+                assert child.wait(timeout=10) == 0
+                assert termios.tcgetattr(slave) == before
+            finally:
+                if child.poll() is None:
+                    child.kill()
+    finally:
+        os.close(master)
+        os.close(slave)

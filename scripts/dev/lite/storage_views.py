@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from itertools import islice
 import json
 import time
+from collections import deque
 
 from storage_terminal import GUIDE, role, safe, size
 
@@ -14,7 +15,7 @@ plan_id receipt_id proposal_id approval_id approval_required_for_mutation
 stage event sequence updated_at sample_count admission_mode measurement_role required_bytes
 required_inodes peak_bytes peak_inodes released_bytes released_inodes retained_digest
 abandonment_digest successful_completion_established disposition_id terminal_digest
-action advisory_action artifact_id artifact_class artifact_type producer_run_id run_identity
+action advisory_action recovery_required artifact_id artifact_class artifact_type producer_run_id run_identity
 producer_owner ownership protection disposition proposed_storage_tier lifecycle_state
 review_due operator_approval_required reference_complete operation_supported
 qualification_granted operational_trust promotion_supported sbom_association
@@ -23,9 +24,16 @@ completed_at expires_at reference location provider configured capability confid
 measurement_status inode_free inode_total free_bytes pressure supported execution_authorization
 retirement_authorization execution_authorized admission_authorized authorized
 approved evidence_digest policy_digest source_commit source_tree plan_digest
-passed failed skipped deferred errors duration_seconds duration_ms lane case_id
+passed failed skipped deferred errors duration_seconds duration_ms lane case_id exit_code
+historical_reservation_id historical_sequence historical_event r03_receipt_digest r03_disposition
+r04_transaction_id r04_state r04_terminal_digest reason_code qualification_run_id workstream
+case_count receipt_count_expected actual_execution standard_completed enhanced_excluded
+enhanced_executed standard_case_count enhanced_excluded_count enhanced_executed_count
+wall_seconds cpu_seconds peak_rss_bytes status_median_seconds warm_median_seconds
+unauthorized_effects fixture_preserved workload scale reported_rows result bytes inodes
+allocated_bytes apparent_bytes incremental_bytes unique_inodes
 """.split()
-LISTS = ("reason_codes", "reasons", "reference_ids", "holds", "missing_evidence",
+LISTS = ("failure_reasons", "reason_codes", "reasons", "reference_ids", "holds", "missing_evidence",
          "supported_actions", "advisory_eligible_actions", "admission_reasons",
          "receipt_ids", "operation_ids", "scope_notes")
 LABELS = {"released_bytes": "Released allowance", "released_inodes": "Released inode allowance",
@@ -132,6 +140,9 @@ def overview(view, result):
     view.field("Paused", config.get("paused"))
     view.field("Automation configured", config.get("automation_enabled"))
     fields(view, row, ["qualification_granted", "operational_trust"])
+    if row.get("counts"):
+        for key, count in islice(row["counts"].items(), 12):
+            view.field("Decisions / " + safe(key), count)
     if row.get("effects") == []:
         view.field("Recorded effects", "None")
     view.field("Physical reclamation", "Not established")
@@ -157,17 +168,27 @@ def schedule(view, result):
 
 def summary(view, row):
     fields(view, row)
-    for name in ("coverage", "stage_demand", "proposal", "evidence", "receipt", "summary",
+    if "historical_reservation_id" in row:
+        view.line("  Historical evidence is retained separately. Rollover cannot establish completion.", "warn")
+    for name in ("result", "measurements", "authority", "high_water", "coverage", "stage_demand", "proposal", "evidence", "receipt", "summary",
                  "counts", "coordination", "retained_allocation", "destination", "details",
                  "profile", "admission", "measurement", "recovery"):
         part = row.get(name)
         if isinstance(part, dict):
-            view.heading(label(name))
+            view.heading("Sampled high water | advisory" if name == "high_water" else label(name))
             fields(view, part)
             lists(view, part)
+            for key in ("counts", "authority"):
+                if isinstance(part.get(key), dict):
+                    fields(view, part[key])
         elif name == "coverage" and part:
             view.field("Coverage", part)
-    allowance = row.get("released_allowance") or (row.get("proposal") or {}).get("released_allowance")
+    if isinstance(row.get("gates"), dict):
+        view.heading("Reported benchmark gates")
+        for name, value in islice(row["gates"].items(), 12):
+            view.field(label(safe(name)), value)
+    proposal = row.get("proposal")
+    allowance = row.get("released_allowance") or (proposal.get("released_allowance") if isinstance(proposal, dict) else None)
     if isinstance(allowance, dict):
         view.field("Released allowance", size(allowance.get("bytes")))
         view.field("Released inode allowance", allowance.get("inodes"))
@@ -212,11 +233,18 @@ def table(view, rows, offset):
     for index, row in enumerate(rows[offset:offset+PAGE], 1):
         owner, kind, state = columns(row)
         name = safe(owner) + " / " + safe(kind)
+        if "case_id" in row:
+            name = safe(row["case_id"])
+        if "operation_id" in row and not owner:
+            name = "Operation receipt"
         short = name if len(name) <= 29 else name[:26] + "..."
         view.line(f"  {index:02}  {short:<29}  {safe(state)} | {allocation(row)}", role(state))
         identity = row.get("artifact_id") or row.get("operation_id") or row.get("case_id")
         if identity:
             view.field("  ID", identity, "secondary")
+        if "retention" in row:
+            view.field("  Review due", (row.get("retention") or {}).get("review_due"))
+            view.field("  Advisory action", row.get("advisory_action"))
         if row.get("plan_id"):
             view.field("  Plan", row["plan_id"], "secondary")
         if row.get("reason_codes"):
@@ -231,6 +259,10 @@ def detail(view, row, result):
     if "artifact_id" in row:
         view.field("Allocation", allocation(row))
         view.field("Retention review due", (row.get("retention") or {}).get("review_due"))
+        if row.get("disposition") in {"review_eligible", "exact_review_required", "pending_approval"}:
+            view.line("  Review only. No effect has been approved here.", "warn")
+        if row.get("disposition") == "deferred_enhanced":
+            view.line("  Enhanced qualification is deferred. Preserve this artifact.", "warn")
         for key in ("reference_ids", "holds", "supported_actions"):
             if key not in row and key not in result:
                 view.field(label(key), "Unavailable")
@@ -249,7 +281,7 @@ def projection(value, depth=0):
             "coverage", "stage_demand", "retention", "profile", "measurement", "artifact",
             "allocated_bytes", "apparent_bytes", "observation_id", "decision_digest", "next_cursor",
             "proposal", "reason", "budget_bytes", "complete", "historical_reservation_id"]
-        return {k: projection(value[k], depth+1) for k in allowed if k in value}
+        return {k: projection(value[k], depth+1) for k in dict.fromkeys(allowed) if k in value}
     if isinstance(value, list):
         return [projection(v, depth+1) for v in value[:12]]
     return safe(value) if isinstance(value, str) else value
@@ -263,6 +295,7 @@ def answer(prompt):
 
 
 def review(view, result, *, explain=None, more=None):
+    prior = deque(maxlen=4)
     offset, match, selected = 0, "", None
     while True:
         rows = records(result) or []
@@ -285,10 +318,17 @@ def review(view, result, *, explain=None, more=None):
             offset += PAGE
             selected = None
         elif key == "n" and more and result.get("next_cursor"):
-            result = more(result["next_cursor"])
+            page = more(result["next_cursor"])
+            prior.append((result, offset))
+            result = page
             offset, selected = 0, None
         elif key == "p":
-            offset, selected = max(0, offset-PAGE), None
+            if offset == 0 and prior:
+                result, offset = prior.pop()
+                match = ""
+            else:
+                offset = max(0, offset-PAGE)
+            selected = None
         elif key in tuple("12345678") and offset+int(key) <= len(rows):
             row = rows[offset+int(key)-1]
             info = explain(row["artifact_id"]) if explain else result
@@ -325,8 +365,14 @@ def render(view, title, result, *, explain=None, more=None):
         budget = (result.get("decision") or result).get("budget")
         if budget:
             capacity(view, budget, {})
+            managed = budget.get("managed") or {}
+            view.field("Managed budget", size(managed.get("budget_bytes")))
+            view.field("Budget pressure", managed.get("pressure"))
+            view.line("  Policy observations are advisory. Review requires separate execution authority.")
         elif "physical_host" in result:
             capacity(view, result, {})
+        if "plan_id" in result:
+            view.line("  Keep the exact JSON plan for review. Display text cannot be used as approval.", "warn")
     if view.context.get("reservation") is not None:
         view.heading("Producer admission")
         admission = view.context["reservation"]
@@ -340,17 +386,26 @@ def render(view, title, result, *, explain=None, more=None):
         fields(view, view.context, ["artifact_bytes", "drained", "settlement"], missing=True)
         view.field("Scratch cleanup", "Not reported")
         view.field("Physical reclamation", "Not established")
-    fields(view, result, ["execution_authorization"], missing=True)
+    if "execution_authorization" not in result or "accounting" in result or "latest" in result or (
+            "scheduler_available" in result or result.get("status") in {"paused", "resumed"}):
+        fields(view, result, ["execution_authorization"], missing=True)
     lists(view, result)
-    if "artifact" in result:
+    if isinstance(result.get("artifact"), dict):
         detail(view, result["artifact"], result)
     codes = row.get("reason_codes") or result.get("reason_codes") or []
     if reason:
         view.field("Accounting reason", reason)
-    state = result.get("status") or result.get("outcome") or result.get("state") or "Review"
+    state = result.get("status") or result.get("outcome") or result.get("state") or result.get("disposition") or "Review"
+    if view.context.get("display_interrupted"):
+        view.line("  Stage display interrupted during finalization. Review the terminal result.", "warn")
     if view.events:
         view.field("Elapsed", f"{time.monotonic()-view.started:.2f} s")
-    view.field("Result", state)
+    if "latest" in result:
+        view.field("Observation readiness", state)
+    elif view.context.get("drained") is False:
+        view.field("Child outcome", state)
+    else:
+        view.field("Result", state)
     if state == "deferred" and row.get("effects") == []:
         view.line("  Observation deferred. No lifecycle effects recorded.", "warn")
     if view.context.get("drained") is False:
@@ -359,5 +414,17 @@ def render(view, title, result, *, explain=None, more=None):
         view.field("Engine guidance", row["next_action"])
     blocker = next((code for code in [reason, *codes[:80]] if code in GUIDE), None)
     view.field("Next", GUIDE.get(blocker, "Review docs/development/developer-storage-lifecycle.md"), "info")
+    if "reported_rows" in row:
+        view.line("  Report preview shows at most eight records. Totals and statuses are supplied by the input.", "warn")
+    if row.get("candidates") and view.context.get("decision_page"):
+        decisions = {d["artifact_id"]: d for d in view.context["decision_page"]}
+        # Exact identity join only. P5 disposition and plan always take priority.
+        linked = []
+        for candidate in row["candidates"]:
+            evidence = decisions.get(candidate["artifact_id"], {})
+            if evidence.get("producer_id") != candidate["producer_id"]:
+                evidence = {}
+            linked.append({**evidence, **candidate})
+        row = {**row, "candidates": linked}
     if records(row) is not None and ("artifact" not in row or view.interactive):
         review(view, row, explain=explain, more=more)

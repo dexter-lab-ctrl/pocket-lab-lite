@@ -651,8 +651,11 @@ def execute(root, proposal_value, approval_path):
                 "receipt": receipt, "execution_authorization": False}
 
 
-def _print(row):
-    print(p.canonical(row).decode())
+def _print(row, view=None):
+    if view:
+        view.show("R03 / Abandonment", row)
+    else:
+        print(p.canonical(row).decode())
     return 0 if row.get("status") in {"abandonment_eligible", "already_abandoned", "abandoned"} else 2
 
 
@@ -663,10 +666,27 @@ def main(argv=None):
     for command in ("status", "proposal"):
         item = sub.add_parser(command)
         item.add_argument("--reservation")
+        if command == "status":
+            formats = item.add_mutually_exclusive_group()
+            formats.add_argument("--format", choices=("json", "rich", "text"))
+            formats.add_argument("--json", action="store_const", dest="format", const="json")
+            item.add_argument("--interactive", action="store_true")
     execute_parser = sub.add_parser("execute")
     execute_parser.add_argument("--proposal", type=Path, required=True)
     execute_parser.add_argument("--approval", type=Path, required=True)
-    args = parser.parse_args(argv)
+    import sys as _sys
+    selected = list(_sys.argv[1:] if argv is None else argv)
+    task = False
+    if selected and selected[0].startswith("--storage-task="):
+        from storage_terminal import task_args
+        selected, task = task_args(selected, selection="reservation")
+    args = parser.parse_args(selected)
+    args.storage_task = task
+    view = None
+    if getattr(args, "format", None) != "json" and (task or getattr(args, "format", None)
+                                                    or getattr(args, "interactive", False)):
+        from storage_terminal import select
+        view = select(args, review=True)
     try:
         if args.command in {"status", "proposal"}:
             row = assess(args.root, args.reservation)
@@ -676,7 +696,7 @@ def main(argv=None):
     except (OSError, ValueError, TypeError, KeyError) as exc:
         code = str(exc) if isinstance(exc, p.PolicyError) else "P5_R03_ABANDONMENT_EVIDENCE_UNCERTAIN"
         row = _base_result(None, "abandonment_blocked", [code])
-    return _print(row)
+    return _print(row, view)
 
 
 if __name__ == "__main__":

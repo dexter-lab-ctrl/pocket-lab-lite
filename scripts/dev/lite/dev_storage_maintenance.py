@@ -974,6 +974,9 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
                    capacity=dimensions, reason_codes=sorted(set(notes))[:80])
     if view:
         view.event("Review returned candidates and protection reasons")
+        # Keep only this bounded in-memory decision page. Do not enrich the
+        # canonical result, ledger, plan or any persisted policy record.
+        view.context["decision_page"] = decision.get("decisions", ())
     lifecycle_fence = None
     if mode != "observe":
         try:

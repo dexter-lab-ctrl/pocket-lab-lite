@@ -177,6 +177,8 @@ jobs:
         run: |
           bash scripts/dev/lite/setup-documentation-tools.sh --install-missing
           bash scripts/dev/lite/setup-parity-tools.sh --install-missing
+      - name: Exercise isolated development storage terminal contracts
+        run: task lite:dev:storage:terminal:regression
       - name: Run bounded developer storage lifecycle regressions
         run: task lite:dev:storage:regression
       - name: Run focused P2 developer storage policy and release-contract regressions
