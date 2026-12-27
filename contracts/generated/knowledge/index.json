@@ -56797,6 +56797,12 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_dev_storage_p5_r03_retained_incomplete.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_dev_storage_p5_r04.py": [
         {
           "source": "reason:interrupted",
@@ -79211,6 +79217,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_p5_r04.py",
           "type": "verified_by"
         },
@@ -99777,6 +99787,15 @@
       "id": "rel:664177f72b74fcc9",
       "source": "reason:passkey_registration",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py"
+      ],
+      "id": "rel:66437cde36cc5573",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
       "type": "verified_by"
     },
     {
@@ -124212,7 +124231,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "eb9184109835d9af6be1ecf54316def1801ca6644a3c4481a12640777a4054c1",
+  "source_fingerprint": "9038c028b1dfb138482446e2e33469f7a7867b8e44f2bb89a134b7649af705b2",
   "statistics": {
     "entity_count": 1726,
     "entity_type_counts": {
@@ -124238,7 +124257,7 @@
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4557,
+    "relation_count": 4558,
     "source_count": 487
   }
 }

@@ -57,3 +57,30 @@ precondition is unavailable, it blocks before reservation and artifact
 creation. Existing runs with skipped SBOM evidence are never retried in place
 or overwritten; they require this retained-incomplete disposition or remain
 protected.
+
+## Historical R02 measurement rollover
+
+R02 measurement evidence is advisory and must not strand a later legitimate
+producer because its single latest slot still names an older run. When the
+latest source-package record names a different reservation, the supported
+rollover path first requires an independently verified R03
+`retained_incomplete` receipt and the matching terminal R04 history record.
+The historical R02 record is then copied byte-for-byte into
+`.pocketlab-dev/storage-p5/r02-measurements/history/<reservation>.json`, and a
+separate `<reservation>.rollover.json` disposition records the measurement
+digest, raw-byte digest, sequence, R03 receipt, R04 record and binding facts.
+
+The rollover is evidence-preserving and crash/replay-safe. A private
+`.next-rollover` intent is published before the historical copy; replay can
+recover from the still-current latest record, verifies all digests and binding
+fields, publishes the bounded history/disposition, and only then advances
+`latest.json` to the new reservation. Existing history is bounded to 128
+historical reservations. Active, uncertain, malformed or conflicting claims
+fail closed and leave the latest record and reservation evidence untouched.
+
+This mechanism does not release capacity, authorize execution, settle R03/R04,
+or turn incomplete accounting into complete accounting. It only records a
+verified historical disposition so the next producer can proceed through the
+existing admission and coordination interfaces. Any current R02 measurement
+remains explicitly sampled and incomplete until its own accounting and
+freshness prerequisites are satisfied.

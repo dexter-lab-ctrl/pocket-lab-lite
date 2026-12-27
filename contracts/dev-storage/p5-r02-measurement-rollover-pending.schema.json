@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P5 R02 crash-consistent historical measurement rollover intent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "disposition_id", "historical_reservation_id",
+    "historical_binding", "historical_measurement_digest",
+    "historical_measurement_bytes_sha256", "historical_sequence",
+    "historical_event", "r03_receipt_name", "r03_receipt_digest",
+    "r03_disposition", "r04_transaction_id", "r04_record_name",
+    "r04_record_digest", "r04_state", "r04_terminal_digest",
+    "r04_r03_binding_digest", "reason_code", "new_record",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {"const": "pocketlab-lite.dev-storage-r02-measurement-rollover-pending/v1"},
+    "disposition_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "historical_reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "historical_binding": {"$ref": "#/$defs/binding"},
+    "historical_measurement_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "historical_measurement_bytes_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "historical_sequence": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "historical_event": {"enum": ["admission", "transition", "stage_recheck"]},
+    "r03_receipt_name": {"type": "string", "pattern": "^retained-incomplete-receipt-[a-f0-9]{32}\\.json$"},
+    "r03_receipt_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "r03_disposition": {"const": "retained_incomplete"},
+    "r04_transaction_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+    "r04_record_name": {"type": "string", "pattern": "^[a-f0-9]{32}\\.json$"},
+    "r04_record_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "r04_state": {"const": "retained_incomplete"},
+    "r04_terminal_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "r04_r03_binding_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reason_code": {"const": "P5_R02_HISTORICAL_SETTLEMENT_VERIFIED"},
+    "new_record": {"type": "object"},
+    "execution_authorization": {"const": false}
+  },
+  "$defs": {
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reservation_id", "workspace", "producer", "producer_id", "scope",
+        "source_head", "source_tree", "policy_digest", "r03_binding_digest"
+      ],
+      "properties": {
+        "reservation_id": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "workspace": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "producer": {"const": "source-package"},
+        "producer_id": {"const": "source-packaging"},
+        "scope": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "source_head": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "source_tree": {"type": "string", "pattern": "^[a-f0-9]{40,64}$"},
+        "policy_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "r03_binding_digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

@@ -46277,6 +46277,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py"
+      ],
+      "id": "rel:66437cde36cc5573",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "architecture/metadata/pocket-lab-architecture.json"
       ],
       "id": "rel:6644e82d1263fac9",
