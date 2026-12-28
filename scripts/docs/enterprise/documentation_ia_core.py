@@ -144,6 +144,7 @@ HUBS: dict[str, dict[str, Any]] = {
         "intents": ["learn", "reference"],
         "description": "Architecture, runtime topology, knowledge, data flows, and decisions.",
         "links": [
+            ("Development storage map", "generated/development/storage/system.md", "Local development tooling and its authority boundaries."),
             ("System architecture", "generated/production/architecture/index.md", "Architecture overview derived from canonical architecture metadata."),
             ("Complete system map", "generated/production/architecture/complete-system.md", "End-to-end system map and ownership boundaries."),
             ("Components", "generated/production/architecture/component-catalog.md", "Generated component catalog; specialist component pages remain discoverable here."),
@@ -166,6 +167,7 @@ HUBS: dict[str, dict[str, Any]] = {
         "intents": ["build", "test"],
         "description": "Repository setup, contracts, frontend/backend ownership, testing, parity, and contribution.",
         "links": [
+            ("Development Storage Framework", "development/storage/index.md", "Start with capacity, producer safety and interrupted work."),
             ("Developer onboarding", "generated/development/index.md", "Development entry point and current engineering surface."),
             ("Repository structure", "generated/development/repository-setup.md", "WSL2 repository setup and layout."),
             ("Local development", "generated/development/local-services.md", "Local services and development runtime."),
@@ -196,6 +198,7 @@ HUBS: dict[str, dict[str, Any]] = {
             ("Security controls", "generated/enterprise/reference/security-controls.md", "Threat → control → implementation → evidence traceability."),
             ("Assets & guardrails", "generated/enterprise/threat-model/assets-guardrails.md", "Protected assets, invariants, and guardrails."),
             ("Data lifecycle & privacy", "generated/enterprise/reference/data-lifecycle.md", "Sanitized lifecycle/privacy map."),
+            ("Storage qualification", "generated/development/storage/evidence.md", "Scoped development evidence and unresolved limits."),
             ("Evidence coverage", "generated/development/intelligence/evidence-coverage.md", "Evidence coverage and confidence without invented certainty."),
             ("Dependency health", "generated/enterprise/reference/dependency-health.md", "Dependency health from canonical/promoted evidence."),
             ("Supply chain", "generated/enterprise/reference/supply-chain.md", "Normalized supply-chain evidence and execution boundary."),
@@ -234,6 +237,7 @@ HUBS: dict[str, dict[str, Any]] = {
             ("Configuration", "generated/enterprise/reference/configuration.md", "Configuration intelligence without secret values."),
             ("Components", "generated/production/architecture/component-catalog.md", "Architecture component catalog."),
             ("Tasks", "generated/enterprise/engineering/task-reference.md", "Task handbook generated from repository Taskfiles."),
+            ("Development storage commands", "generated/development/storage/everyday.md", "Task options, authority and diagnostics."),
             ("Reason codes", "generated/development/reason-codes.md", "Reason-code reference and failure semantics."),
             ("Ownership", "generated/enterprise/reference/ownership.md", "Source/runtime/recovery/control/presentation/evidence ownership."),
             ("ADRs", "generated/enterprise/reference/adr-intelligence.md", "Architecture-decision intelligence."),
@@ -800,6 +804,8 @@ def _title_from_text(path: str, text: str) -> str:
 
 
 def _owner(path: str) -> str:
+    if path.startswith("development/storage/"):
+        return "build-test"
     exact = {
         "index.md": "start-here",
         "development/developer-storage-lifecycle.md": "build-test",
