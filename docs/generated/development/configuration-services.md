@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 438022cda1225922d9945cca2489e151b902b41cf5ac3d5cd81ec8a8d6cfd9e6
+source_fingerprint: 7d661bb9faae672c1cd9cf04bb802284da2ba29608d12c01571940228904a2ff
 schema_revision: 1
 validation_status: generated
 ---
@@ -63,6 +63,8 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `LITE_JDBC_SHA256`
 - `LITE_JDBC_URL`
 - `LITE_JDBC_VERSION`
+- `LITE_LIMIT_ATTACHED`
+- `LITE_LIMIT_LENGTH`
 - `LITE_LOCKED`
 - `LITE_NOTADB`
 - `LITE_PARITY_API_URL`
@@ -271,8 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LITE_RELEASE_REPO`
 - `POCKETLAB_LITE_S8_FAULT_POINT`
 - `POCKETLAB_LITE_SECURE_ORIGIN`
-- `POCKETLAB_LITE_SECURITY_STORE_MODE`
-- `POCKETLAB_LITE_SOURCE_COMMIT`
 
 ## Process roles
 

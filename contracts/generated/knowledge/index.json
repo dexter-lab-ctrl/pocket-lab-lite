@@ -34309,6 +34309,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/storage_watch_native_contract.py",
+      "name": "tests/dev/storage_watch_native_contract.py",
+      "source_refs": [
+        "tests/dev/storage_watch_native_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_scratch_policy.py",
       "name": "tests/dev/test_dev_scratch_policy.py",
       "source_refs": [
@@ -35153,6 +35163,16 @@
       "name": "tests/dev/test_dev_storage_terminal.py",
       "source_refs": [
         "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_watch.py",
+      "name": "tests/dev/test_dev_storage_watch.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_watch.py"
       ],
       "type": "test"
     },
@@ -40037,6 +40057,7 @@
         "test:tests/dev/dev_storage_r01_benchmark.py",
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
+        "test:tests/dev/storage_watch_native_contract.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -40122,6 +40143,7 @@
         "test:tests/dev/test_dev_storage_r01_package_qr.py",
         "test:tests/dev/test_dev_storage_r03_producers.py",
         "test:tests/dev/test_dev_storage_terminal.py",
+        "test:tests/dev/test_dev_storage_watch.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
         "test:tests/dev/test_p2_release_contracts.py",
@@ -41839,6 +41861,7 @@
         "test:tests/dev/dev_storage_r01_benchmark.py",
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
+        "test:tests/dev/storage_watch_native_contract.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -41924,6 +41947,7 @@
         "test:tests/dev/test_dev_storage_r01_package_qr.py",
         "test:tests/dev/test_dev_storage_r03_producers.py",
         "test:tests/dev/test_dev_storage_terminal.py",
+        "test:tests/dev/test_dev_storage_watch.py",
         "test:tests/dev/test_docs_scratch_lifecycle.py",
         "test:tests/dev/test_frontend_resource_policy.py",
         "test:tests/dev/test_p2_release_contracts.py",
@@ -56910,6 +56934,12 @@
         }
       ],
       "test:tests/dev/test_dev_storage_terminal.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_watch.py": [
         {
           "source": "reason:interrupted",
           "type": "verified_by"
@@ -79298,6 +79328,10 @@
         },
         {
           "target": "test:tests/dev/test_dev_storage_terminal.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_watch.py",
           "type": "verified_by"
         },
         {
@@ -101991,6 +102025,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_watch.py"
+      ],
+      "id": "rel:71e1a67b2f0d6637",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_watch.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/backend/test_policy_source_reconciliation.py"
       ],
       "id": "rel:71f8884aa70bf657",
@@ -124327,9 +124370,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "cbccfb1fc7005c7a7b95cccd817e134821dea348c74171375599609c19e2a636",
+  "source_fingerprint": "53a62f659d66ded364fd0528bd9f032c425664ec072ff8d885af07a33d82a385",
   "statistics": {
-    "entity_count": 1728,
+    "entity_count": 1730,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -124346,14 +124389,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 453,
+      "test": 455,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4562,
-    "source_count": 489
+    "relation_count": 4563,
+    "source_count": 491
   }
 }

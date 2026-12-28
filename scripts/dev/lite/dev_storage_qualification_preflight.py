@@ -24,11 +24,11 @@ ORIGINS = {"https://github.com/dexter-lab-ctrl/pocket-lab-lite",
            "git@github.com:dexter-lab-ctrl/pocket-lab-lite",
            "ssh://git@github.com/dexter-lab-ctrl/pocket-lab-lite"}
 CATALOG = "p4-qualification-scenarios.json"
-# Keep the bounded P4 contract-scope fence above the current 139-schema
+# Keep the bounded P4 contract-scope fence above the current 143-schema
 # inventory without turning it into an open-ended discovery budget.  The
-# retained-incomplete contracts add five schemas to the previously qualified
-# 136-schema ceiling, so the same three-schema review margin is preserved.
-MAX_CONTRACT_SCHEMAS = 142
+# productivity and Watch contracts add four schemas after the retained-
+# incomplete expansion, so the same three-schema review margin is preserved.
+MAX_CONTRACT_SCHEMAS = 146
 
 
 def git(root, *args):

@@ -16548,6 +16548,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/storage_watch_native_contract.py",
+      "name": "tests/dev/storage_watch_native_contract.py",
+      "source_refs": [
+        "tests/dev/storage_watch_native_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_scratch_policy.py",
       "name": "tests/dev/test_dev_scratch_policy.py",
       "source_refs": [
@@ -17476,6 +17487,17 @@
       "name": "tests/dev/test_dev_storage_terminal.py",
       "source_refs": [
         "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_watch.py",
+      "name": "tests/dev/test_dev_storage_watch.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_watch.py"
       ],
       "type": "test"
     },
@@ -49611,6 +49633,20 @@
       "source": "component:node-agent",
       "target": "subject:pocketlab.commands.node.all",
       "type": "related_to"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_watch.py"
+      ],
+      "id": "rel:71e1a67b2f0d6637",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_watch.py",
+      "type": "verified_by"
     },
     {
       "derivation": {

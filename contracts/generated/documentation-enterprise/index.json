@@ -23823,7 +23823,7 @@
           "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
           "scripts/dev/lite/dev_storage_real_case.py",
           "scripts/dev/lite/storage_terminal.py",
-          "tests/dev/test_dev_storage_p4_browser.py"
+          "scripts/dev/lite/storage_watch_native.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -32483,6 +32483,52 @@
           "scripts/dev/lite/run-ui-performance-android-recovery.sh",
           "scripts/dev/lite/run-ui-performance-android-rules.sh",
           "scripts/dev/lite/run-ui-performance-android-safety.sh"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_WATCH_HELPER",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/storage_watch_native.py"
+        ],
+        "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+      },
+      {
+        "affected_components": [
+          "repository tooling"
+        ],
+        "affects_release": false,
+        "affects_runtime": true,
+        "default": "source-defined/unvalidated",
+        "name": "POCKETLAB_WATCH_SHA256",
+        "owner": "repository tooling",
+        "purpose": "Pocket Lab runtime/development configuration discovered from source",
+        "related_troubleshooting": [
+          "Development Troubleshooting",
+          "Production Troubleshooting"
+        ],
+        "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+        "restart_required": "source-dependent",
+        "runtime_scope": "runtime or development depending on source",
+        "secret": false,
+        "source": [
+          "scripts/dev/lite/storage_watch_native.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -52883,7 +52929,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "781306e2cc398f22821c5f48d9532a5ca374c1f90f5ed1010b5b9d1d6c3a2b69",
+        "documentation": "9e5b05dc7df7c87094821622d2c7eae324fb3b211ec1702c2fcc662231a6d667",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
@@ -96805,6 +96851,86 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py alerts --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:alerts",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:alerts",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Review recorded alerts or bounded history",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py acknowledge --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:alerts:acknowledge",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:alerts:acknowledge",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Acknowledge one exact alert locally without recovery",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Documentation loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}"
         ],
         "dependencies": [],
@@ -97481,6 +97607,166 @@
         },
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py disable --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:notifications:disable",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:notifications:disable",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Stop desktop delivery and cancel waiting attempts",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py enable --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:notifications:enable",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:notifications:enable",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Select one optional adapter and local delivery policy",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py status --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:notifications:status",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:notifications:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect optional local desktop capability",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py test --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:notifications:test",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_watch_cli.py"
+        ],
+        "name": "lite:dev:storage:notifications:test",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explicitly submit one benign local test to the enabled adapter",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
         "workflow_group": "Development loop"
       },
       {
@@ -102389,6 +102675,86 @@
         },
         "source": "Taskfile.yml",
         "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_watch.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:watch:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_watch.py"
+        ],
+        "name": "lite:dev:storage:watch:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Isolated Storage Watch contracts, SQLite, terminal and simulated adapter regressions",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_watch.py::test_contract_and_ownership"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:watch:validate",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_watch.py::test_contract_and_ownership"
+        ],
+        "name": "lite:dev:storage:watch:validate",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Verify synthetic Storage Watch schemas and namespace ownership",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "gate-defined",
         "workflow_group": "Development loop"
       },
       {
@@ -135977,5 +136343,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "e453a4c50081c2e3f605daa1c33365a169f55f92fa1d3969a290e511d8783397"
+  "source_fingerprint": "23779988c757d2b97206e1c471e67657c5e9061b8d554421ba1097db0b782ed5"
 }

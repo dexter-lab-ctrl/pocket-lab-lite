@@ -88,7 +88,10 @@ MAX_SYMBOLS_PER_FILE = 200
 # entities, relationships or source navigation.
 # Keep the downloaded projection below the strict 10 MB browser contract while
 # retaining the path and highest-value labels at the front of each search key.
-MAX_BROWSER_SEARCH_CHARS = 45
+# The five-character reduction preserves the path-prefix contract while keeping
+# the regenerated projection below the strict 10 MB browser budget after the
+# Storage Watch source and generated documentation are included.
+MAX_BROWSER_SEARCH_CHARS = 40
 MAX_BROWSER_SYMBOLS_PER_FILE = 15
 
 

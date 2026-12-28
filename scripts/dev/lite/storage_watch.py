@@ -72,7 +72,7 @@ def growth(rows, current, budget):
 def conditions(summary, row, policy, context, previous):
     from dev_storage_maintenance import hysteresis
     budget = policy["budgets"]
-    capacity = summary["capacity"] or {}
+    capacity = summary.get("capacity") or {}
     host = capacity.get("physical_host") or {}
     volume = context.get("volume")
     if (row["platform"] == "wsl2" and capacity.get("physical_host_status") == "current"

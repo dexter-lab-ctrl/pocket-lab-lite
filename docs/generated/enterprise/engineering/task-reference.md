@@ -15,8 +15,8 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 297 |
-| Documentation loop | 59 |
+| Development loop | 304 |
+| Documentation loop | 60 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
 | Security-analysis loop | 35 |
@@ -1467,6 +1467,74 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:storage`
 
+## `lite:dev:storage:alerts`
+
+**Purpose:** Review recorded alerts or bounded history
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py alerts --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:alerts`
+
+## `lite:dev:storage:alerts:acknowledge`
+
+**Purpose:** Acknowledge one exact alert locally without recovery
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py acknowledge --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:alerts:acknowledge`
+
 ## `lite:dev:storage:completion`
 
 **Purpose:** Print static storage task completion for Bash or Zsh without installation
@@ -2044,6 +2112,142 @@ sudo -n /bin/sh -c '
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:maintenance:status`
+
+## `lite:dev:storage:notifications:disable`
+
+**Purpose:** Stop desktop delivery and cancel waiting attempts
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py disable --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:notifications:disable`
+
+## `lite:dev:storage:notifications:enable`
+
+**Purpose:** Select one optional adapter and local delivery policy
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py enable --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:notifications:enable`
+
+## `lite:dev:storage:notifications:status`
+
+**Purpose:** Inspect optional local desktop capability
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py status --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:notifications:status`
+
+## `lite:dev:storage:notifications:test`
+
+**Purpose:** Explicitly submit one benign local test to the enabled adapter
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py test --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_watch_cli.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:dev:storage:notifications:test`
 
 ## `lite:dev:storage:p2:regression`
 
@@ -5877,6 +6081,74 @@ sudo -n /bin/sh -c '
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:terminal:summary`
+
+## `lite:dev:storage:watch:regression`
+
+**Purpose:** Isolated Storage Watch contracts, SQLite, terminal and simulated adapter regressions
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_watch.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_watch.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:watch:regression`
+
+## `lite:dev:storage:watch:validate`
+
+**Purpose:** Verify synthetic Storage Watch schemas and namespace ownership
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_watch.py::test_contract_and_ownership`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_watch.py::test_contract_and_ownership
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:dev:storage:watch:validate`
 
 ## `lite:contracts:check`
 
