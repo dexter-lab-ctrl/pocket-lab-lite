@@ -1288,7 +1288,7 @@ def after_observe(root, result, watch, policy, workspace, digest, config, view):
     try:
         from storage_watch import publish
         code = publish(root, result, watch, policy, workspace, digest, config)
-        if code in {"recorded", "duplicate"}:
+        if code in {"recorded", "duplicate", "cli_only"}:
             return
     except (Exception, KeyboardInterrupt) as exc:
         code = str(exc) if str(exc) in {"WATCH_CAPACITY", "WATCH_BUSY", "WATCH_UNSAFE",

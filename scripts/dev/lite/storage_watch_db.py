@@ -330,4 +330,4 @@ def record(root, row, evaluate):
         db.execute("UPDATE control SET binding=?,observed=?,run=?,complete=?,lost=?",
                    (scope, observed, run, int(row["managed_bytes"] is not None), int(lost)))
         retain(db, now)
-    return "recorded"
+        return "recorded" if config["adapter"] != "off" else "cli_only"
