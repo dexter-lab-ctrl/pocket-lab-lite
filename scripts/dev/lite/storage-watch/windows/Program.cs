@@ -59,19 +59,20 @@ internal static class Program
         var message = action == "send" ? Read() : (Id: "", Body: "");
         manager.NotificationInvoked += (_, _) => { };
         manager.Register();
-        try {
-            if (action == "register") {
-                using var key = Registry.CurrentUser.CreateSubKey(Registration);
-                key.SetValue("Helper", Environment.ProcessPath!);
-                return "registered";
-            }
-            var note = new AppNotificationBuilder().AddText(Title).AddText(message.Body).BuildNotification();
-            note.Tag = message.Id[..16];
-            note.Group = "StorageWatch";
-            note.Expiration = DateTimeOffset.Now.AddHours(1);
-            manager.Show(note);
-            return note.Id == 0 ? "uncertain" : "accepted_by_adapter";
-        } finally { manager.Unregister(); }
+        if (action == "register") {
+            using var key = Registry.CurrentUser.CreateSubKey(Registration);
+            key.SetValue("Helper", Environment.ProcessPath!);
+            return "registered";
+        }
+        // Keep the unpackaged app registration alive until the explicit
+        // unregister action. Tearing it down immediately after Show can leave
+        // the brokered notification accepted but never presented by Windows.
+        var note = new AppNotificationBuilder().AddText(Title).AddText(message.Body).BuildNotification();
+        note.Tag = message.Id[..16];
+        note.Group = "StorageWatch";
+        note.Expiration = DateTimeOffset.Now.AddHours(1);
+        manager.Show(note);
+        return note.Id == 0 ? "uncertain" : "accepted_by_adapter";
     }
 
     [STAThread]

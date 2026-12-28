@@ -1,24 +1,54 @@
 name: Storage Watch optional native contracts
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Native parser platform to qualify
+        required: true
+        default: windows
+        type: choice
+        options:
+          - windows
+          - macos
 permissions:
   contents: read
 
 jobs:
   windows-parser:
+    if: ${{ inputs.platform == 'windows' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Verify .NET 10 SDK
+        shell: pwsh
+        run: |
+          $versions = @(dotnet --list-sdks |
+            Where-Object { $_ -match '^\s*10\.\d+\.\d+' } |
+            ForEach-Object { ($_ -split '\s+')[0] })
+          if ($versions.Count -eq 0) {
+            throw '.NET 10 SDK is required for the reviewed Windows helper lane.'
+          }
+          $version = $versions | Sort-Object { [version]$_ } | Select-Object -Last 1
+          $globalJson = @{ sdk = @{ version = $version; rollForward = 'latestPatch' } } |
+            ConvertTo-Json -Compress
+          Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'global.json') `
+            -Value $globalJson -Encoding utf8NoBOM
+          $selected = dotnet --version
+          Write-Host ".NET SDK selected: $selected"
+          if ($selected -ne $version) {
+            throw "Expected .NET SDK $version but selected $selected."
+          }
       - name: Build isolated Windows helper and parse synthetic stdin only
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'watch'
-          dotnet publish scripts/dev/lite/storage-watch/windows/PocketLab.StorageWatch.csproj -c Release -r win-x64 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true --self-contained true -o $out
+          dotnet publish scripts/dev/lite/storage-watch/windows/PocketLab.StorageWatch.csproj -c Release -r win-x64 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:EnableMsixTooling=true --self-contained true -o $out
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/dev/storage_watch_native_contract.py (Join-Path $out 'PocketLab.StorageWatch.exe')
   macos-parser:
+    if: ${{ inputs.platform == 'macos' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
