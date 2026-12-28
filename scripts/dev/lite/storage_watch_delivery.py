@@ -102,7 +102,7 @@ def control(root, command, args):
     host = native.environment()
     state = native.capability(config)
     return dict(status="disabled" if config["adapter"] == "off" else "enabled",
-                environment=host, preferred="windows" if host == "wsl2" else host,
+                environment=host, interop=native.interoperability(), preferred="windows" if host == "wsl2" else host,
                 adapter=config["adapter"], capability=state, minimum="critical" if config["minimum"] == 2 else "warning",
                 cooldown_seconds=config["cooldown"], max_attempts=config["attempts"], recovery=config["recovery"],
                 pending=counts.get("pending", 0)+counts.get("deferred", 0), in_flight=counts.get("attempted", 0),

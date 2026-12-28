@@ -8,7 +8,8 @@ import stat
 import time
 
 import dev_storage_policy as p
-from dev_storage_fs import absolute_dir, relative_dir, require_private, identity, open_member, stat_key
+from dev_storage_fs import (absolute_dir, relative_dir, require_private, identity, stat_key,
+                            same_mount, DIR_FLAGS, FILE_FLAGS)
 from dev_storage_planning import now_utc
 from dev_storage_receipts import lock
 from storage_watch import binding, transition, WARNING, CRITICAL
@@ -55,6 +56,23 @@ CREATE INDEX attempts ON notification_deliveries(token);
 """
 
 
+@contextmanager
+def child_fd(parent, name, flags):
+    # These mutable private files must never become producer proof members.
+    before = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    if not (stat.S_ISDIR(before.st_mode) if flags == DIR_FLAGS else stat.S_ISREG(before.st_mode)):
+        raise ValueError("WATCH_UNSAFE")
+    child = os.open(name, flags, dir_fd=parent)
+    try:
+        same_mount(child, parent)
+        require_private(child)
+        if not os.path.samestat(before, os.fstat(child)):
+            raise ValueError("WATCH_UNSAFE")
+        yield child
+    finally:
+        os.close(child)
+
+
 def files(fd):
     require_private(fd)
     info = None
@@ -62,7 +80,7 @@ def files(fd):
         for entry in entries:
             if entry.name not in {NAME, NAME + "-journal"}:
                 raise ValueError("WATCH_UNSAFE")
-            with open_member(fd, entry.name, directory=False, private=True) as member:
+            with child_fd(fd, entry.name, FILE_FLAGS) as member:
                 st = os.fstat(member)
                 if (not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid != os.geteuid()
                         or stat.S_IMODE(st.st_mode) != 0o600 or st.st_dev != os.fstat(fd).st_dev
@@ -139,7 +157,10 @@ def connection(fd, workspace, *, write=False, create=False):
                            (workspace, p.canonical(DEFAULT).decode()))
             verify(db)
             current = db.execute("SELECT * FROM control").fetchone()
-            if not current or (workspace and current["workspace"] != workspace):
+            from storage_watch import HEX
+            if (not current or not HEX.fullmatch(current["workspace"]) or (workspace and current["workspace"] != workspace)
+                    or (current["run"] is not None and (not HEX.fullmatch(current["binding"])
+                        or p.utc(current["observed"]) != current["observed"]))):
                 raise ValueError("WATCH_UNSAFE")
             settings(db)
             yield db
@@ -163,7 +184,7 @@ _last_verified = None
 
 def validate_child(parent):
     global _last_verified
-    with relative_dir(parent, CHILD, private=True) as fd:
+    with child_fd(parent, CHILD, DIR_FLAGS) as fd:
         before = stat_key(os.fstat(fd))
         info = files(fd)
         if not info:
@@ -183,6 +204,7 @@ def validate_child(parent):
 def store(root, *, write=False, create=False, expected=None):
     from dev_storage_adapters import LocalObservation
     from dev_storage_authority import reject_tracked, workspace_identity
+    from dev_storage_observation import budget
     root = Path(root).absolute()
     LocalObservation(root)
     with absolute_dir(root) as repo, ExitStack() as stack:
@@ -190,7 +212,8 @@ def store(root, *, write=False, create=False, expected=None):
         if expected and workspace != expected:
             raise ValueError("WATCH_UNSAFE")
         if write:
-            reject_tracked(root / DIRECTORY)
+            with budget(time.monotonic() + 0.7):
+                reject_tracked(root / DIRECTORY)
         try:
             fd = stack.enter_context(relative_dir(repo, DIRECTORY, create=create))
         except FileNotFoundError:
@@ -204,6 +227,8 @@ def store(root, *, write=False, create=False, expected=None):
                 with relative_dir(repo, DIRECTORY) as current, absolute_dir(root) as parent:
                     if identity(current) != identity(fd) or identity(parent) != identity(repo):
                         raise ValueError("WATCH_UNSAFE")
+        except p.PolicyError as exc:
+            raise ValueError("WATCH_BUSY" if str(exc) == "P3_LOCK_BUSY" else "WATCH_UNSAFE") from exc
         except sqlite3.Error as exc:
             code = getattr(exc, "sqlite_errorcode", 0) & 255
             raise ValueError({sqlite3.SQLITE_FULL: "WATCH_CAPACITY", sqlite3.SQLITE_BUSY: "WATCH_BUSY",

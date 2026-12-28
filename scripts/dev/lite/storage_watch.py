@@ -56,6 +56,7 @@ def growth(rows, current, budget):
     report = window(rows, 3, end)
     samples = report["observations"]
     if (report["missing_days"] or not report["deltas"]["managed_bytes"]
+            or any(p.instant(a["observed_at"]) >= p.instant(b["observed_at"]) for a, b in zip(samples, samples[1:]))
             or any(r["managed_bytes"] is None or r["coverage"] != "complete" or r["unresolved"]
                    or binding(r) != binding(current) for r in samples)
             or samples[-1]["managed_bytes"] != current["managed_bytes"]):
@@ -138,7 +139,7 @@ def reserve_failure(active, row, context, budget):
     from dev_storage_reservation import standard_admission, reserve_floor
     peak = active["peak_bytes"]
     if (row["platform"] == "wsl2" and row["physical_bytes"] is not None
-            and context.get("volume") and row["physical_bytes"] - peak < budget["host_emergency_bytes"]):
+            and HEX.fullmatch(context.get("volume") or "") and row["physical_bytes"] - peak < budget["host_emergency_bytes"]):
         return "P5_PHYSICAL_CAPACITY_INSUFFICIENT"
     for key, sample in context.get("devices", ()):
         if (key not in active["filesystems"] or not sample or sample["confidence"] != "verified"
@@ -177,19 +178,23 @@ def supplement(root, row, context, policy):
 def publish(root, summary, context, policy, workspace, digest, config):
     from dev_storage_maintenance import git
     from storage_watch_db import record
+    from dev_storage_observation import budget
+    with budget(time.monotonic() + 0.7):
+        source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
     row = history.compact(summary)
     if (summary["mode"] != "observe" or summary["freshness"] != "current"
             or not history.valid(row, workspace) or row["policy_digest"] != digest
             or row["config_digest"] != p.digest(config)
             or not p.fresh(row["observed_at"], p.instant(now_utc()), policy["evidence_max_age_seconds"])
-            or row["source"] != {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}):
+            or row["source"] != source):
         return "WATCH_EVIDENCE_INCOMPATIBLE"
     context["additional"] = []
     try:
         context["additional"].extend(supplement(root, row, context, policy))
     except Exception:
         context["partial"] = True
-    result = record(root, row, lambda previous: conditions(summary, row, policy, context, previous))
+    with budget(time.monotonic() + 1.5):
+        result = record(root, row, lambda previous: conditions(summary, row, policy, context, previous))
     if result == "recorded":
         from storage_watch_delivery import dispatch
         dispatch(root, row)

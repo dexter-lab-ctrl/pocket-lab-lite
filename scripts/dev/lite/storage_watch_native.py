@@ -109,7 +109,11 @@ def linux_session():
            "org.freedesktop.DBus.NameHasOwner", "org.freedesktop.Notifications"]
     if invoke(cmd, timeout=1) != (0, b"(true,)"):
         return "notification_service_unavailable"
-    return "ready"
+    server = [trusted_tool("gdbus"), "call", "--session", "--dest", "org.freedesktop.Notifications",
+              "--object-path", "/org/freedesktop/Notifications", "--method",
+              "org.freedesktop.Notifications.GetServerInformation"]
+    code, details = invoke(server, timeout=1)
+    return "ready" if code == 0 and details.startswith(b"(") else "notification_service_unavailable"
 
 
 def helper(config, host):
@@ -151,6 +155,18 @@ def native_result(config, action, data=b""):
     return "uncertain" if action == "send" else "unavailable"
 
 
+def interoperability():
+    if environment() != "wsl2":
+        return "not_applicable"
+    path = os.getenv("WSL_INTEROP", "")
+    try:
+        if re.fullmatch(r"/run/WSL/[0-9]+_interop", path) and stat.S_ISSOCK(os.lstat(path).st_mode):
+            return "socket_present"
+    except OSError:
+        pass
+    return "unavailable"
+
+
 def capability(config):
     host = environment()
     selected = config["adapter"]
@@ -158,6 +174,8 @@ def capability(config):
         return "disabled"
     if restricted():
         return "session_restricted"
+    if host == "wsl2" and selected == "windows" and interoperability() != "socket_present":
+        return "interop_unavailable"
     if selected not in ({"windows", "linux"} if host == "wsl2" else {host}):
         return "unsupported_channel"
     try:

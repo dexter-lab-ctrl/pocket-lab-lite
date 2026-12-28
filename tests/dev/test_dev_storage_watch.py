@@ -330,6 +330,7 @@ def test_routing_without_popup(monkeypatch, host, selected, expected):
     monkeypatch.setattr(native, "environment", lambda: host)
     monkeypatch.setattr(native, "restricted", lambda: False)
     monkeypatch.setattr(native, "linux_session", lambda: "ready")
+    monkeypatch.setattr(native, "interoperability", lambda: "socket_present")
     monkeypatch.setattr(native, "native_result", lambda config, action: "denied" if host == "macos" else "ready")
     assert native.capability(dict(CONFIG, adapter=selected)) == expected
 
@@ -369,3 +370,94 @@ def test_bounded_cost(tmp_path, record_property):
     assert len(result["entries"]) == 8 and result["more"]
     assert (tmp_path / db.DIRECTORY / db.NAME).stat().st_size <= db.LIMIT
 
+
+
+def test_absence_checks_never_attach_watch_to_a_producer_proof(tmp_path):
+    import dev_storage_observation as evidence
+    write(tmp_path, 1, WARNING)
+    with absolute_dir(tmp_path) as root, evidence.capture(tmp_path, time.monotonic()+3) as trace:
+        assert pagination.scope_stamp(root, "browser-report-trees")
+    assert not any(key.startswith(db.DIRECTORY) for key in trace.paths)
+
+
+def test_directory_replacement_aborts_transaction(tmp_path):
+    write(tmp_path, 1, WARNING)
+    folder = tmp_path / db.DIRECTORY
+    with pytest.raises(ValueError):
+        with db.store(tmp_path, write=True) as conn:
+            conn.execute("UPDATE alerts SET ack='unexpected'")
+            folder.rename(tmp_path / "preserved")
+            folder.mkdir(mode=0o700)
+    assert not list(folder.iterdir())
+
+
+def test_adapters_filter_paths_interop_and_nonresponse(monkeypatch, tmp_path):
+    monkeypatch.setattr(native, "restricted", lambda: False)
+    monkeypatch.setattr(native, "environment", lambda: "wsl2")
+    monkeypatch.delenv("WSL_INTEROP", raising=False)
+    windows = dict(CONFIG, adapter="windows", helper="/wrong/Other.exe", digest="a"*64)
+    assert native.capability(windows) == "interop_unavailable"
+    with pytest.raises(ValueError):
+        native.helper(windows, "wsl2")
+    monkeypatch.setattr(native, "environment", lambda: "linux")
+    monkeypatch.delenv("DBUS_SESSION_BUS_ADDRESS", raising=False)
+    assert native.capability(CONFIG) == "session_bus_unavailable"
+    monkeypatch.setattr(native, "linux_session", lambda: "ready")
+    monkeypatch.setattr(native, "trusted_tool", lambda name: "/usr/bin/"+name)
+    calls = []
+    def slow(argv, **kw):
+        calls.append(argv)
+        raise TimeoutError()
+    monkeypatch.setattr(native, "invoke", slow)
+    assert native.deliver(CONFIG, "f"*64, "warning") == "uncertain"
+    assert calls == [["/usr/bin/notify-send", "--app-name", native.TITLE, "--",
+                      native.TITLE, native.MESSAGES["warning"]]]
+
+
+def test_read_only_terminal_cancel_and_selection(tmp_path, monkeypatch, capsys):
+    import storage_console as console
+    import storage_catalog as catalog
+    write(tmp_path, 1, WARNING)
+    monkeypatch.setattr(cli.ui, "terminal", lambda: True)
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    answers = iter(["1", "q"])
+    monkeypatch.setattr(console, "choose", lambda *a: next(answers))
+    assert console.route(14, "text", cli.ui.View()) == 0
+    assert events(tmp_path) == ["open"]
+    assert "Alert ID" in capsys.readouterr().out
+    for shell in ("bash", "zsh"):
+        assert "lite:dev:storage:alerts" in catalog.completion(ROOT, shell)["script"]
+    for words in (["alerts", "--ack"], ["test", "--adapter", "linux"], ["acknowledge", "--alert-id", "a"]):
+        with pytest.raises(SystemExit):
+            cli.parse(words)
+
+
+def test_publish_current_row_without_history(tmp_path, monkeypatch):
+    policy, _, digest = m.policy_context()
+    row = sample(tmp_path, policy_digest=digest)
+    summary = {key: row[key] for key in ("source", "observed_at", "trigger", "status", "run_id",
+                                         "workspace", "policy_digest")}
+    summary.update(mode="observe", freshness="current", config_digest=p.digest({}), counts={},
+                   accounting=dict(ledger_backend="sqlite", coverage="partial", complete=False),
+                   managed_allocated_bytes=None, managed_observed_bytes=2,
+                   capacity=dict(platform="wsl2", physical_host_status="current",
+                                 physical_host=dict(free_bytes=1, pressure="critical")))
+    monkeypatch.setattr(m, "git", lambda root, *args: ("a" if args[-1] == "HEAD" else "b")*40)
+    monkeypatch.setattr(watch, "supplement", lambda *a: ())
+    monkeypatch.setattr(delivery, "dispatch", lambda *a: pytest.fail("desktop default must be off"))
+    meta = dict(volume="f"*64, partial=True)
+    assert watch.publish(tmp_path, summary, meta, policy, row["workspace"], digest, {}) == "WATCH_SUPPLEMENT_UNAVAILABLE"
+    assert cli.listing(tmp_path)["critical"] == 1
+    assert watch.publish(tmp_path, dict(summary, freshness="stale"), meta, policy, row["workspace"],
+                         digest, {}) == "WATCH_EVIDENCE_INCOMPATIBLE"
+    assert events(tmp_path) == ["open"]
+
+
+def test_channel_change_does_not_replay(tmp_path):
+    db.configure(tmp_path, CONFIG)
+    write(tmp_path, 1, WARNING)
+    db.configure(tmp_path, dict(CONFIG, adapter="windows", digest="f"*64, helper="/p/PocketLab.StorageWatch.exe"))
+    row = write(tmp_path, 2, WARNING)
+    with db.store(tmp_path, write=True) as conn:
+        assert not delivery.claim(conn, row, int(time.time()))
+        assert conn.execute("SELECT status FROM notification_deliveries").fetchone()[0] == "cancelled"
