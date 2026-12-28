@@ -12,7 +12,7 @@ from storage_views import answer
 MENU = (
     "Storage overview (cached)", "Maintenance preview", "Run Observe (writes observation evidence only)",
     "Artifact inventory", "Producer measurements", "Recovery status", "Workspace coordination",
-    "Scheduler status", "Operation history", "Help and task reference",
+    "Scheduler status", "Operation history", "Help and task reference", "Seven-day insights",
 )
 
 
@@ -93,6 +93,9 @@ def route(key, fmt, view):
     # No shell and no free-form command line. Only Observe can refresh evidence.
     from dev_storage_manager import main as manager
     display = ["--format", fmt]
+    if key == 11:
+        from storage_productivity import main
+        return main(["insights", *display])
     if key == 3:
         view.line("Refresh observation evidence now. No lifecycle effects.")
         if answer("Type observe to run once, or Enter to go back > ") != "observe":
@@ -138,7 +141,7 @@ def main(argv=None):
             if key in {"q", "b"}:
                 return last
             if not key.isascii() or not key.isdigit() or not 1 <= int(key) <= len(MENU):
-                view.line("  Choose 01 through 10.", "warn")
+                view.line(f"  Choose 01 through {len(MENU)}.", "warn")
                 continue
             try:
                 last = route(int(key), fmt, view)

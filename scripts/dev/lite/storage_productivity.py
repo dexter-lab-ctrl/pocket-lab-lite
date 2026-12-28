@@ -341,6 +341,8 @@ def main(argv=None):
         parser.error("")
     if command == "preflight":
         parser.add_argument("--producer", required=True, choices=sorted(producers()))
+    elif command == "insights":
+        parser.add_argument("--days", type=int, choices=range(1, 8), default=7)
     elif command != "doctor":
         parser.error("")
     formats = parser.add_mutually_exclusive_group()
@@ -353,12 +355,17 @@ def main(argv=None):
     try:
         if command == "preflight":
             report = preflight(policy.ROOT, args.producer)
+        elif command == "insights":
+            import storage_insights
+            report = storage_insights.report(policy.ROOT, args.days)
         else:
             report = doctor(policy.ROOT)
         report.update(command=command, as_of=now_utc(), schema_version="storage-productivity/v1",
                       execution_authorization=False)
         if fmt == "json":
             print(json.dumps(report, sort_keys=True, allow_nan=False))
+        elif command == "insights":
+            storage_insights.render(ui.View(fmt), report)
         else:
             render(ui.View(fmt), report)
         return 2 if report["status"] in {"blocked", "unknown", "recovery_required"} else 0
