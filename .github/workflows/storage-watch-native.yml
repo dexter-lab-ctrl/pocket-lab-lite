@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'watch'
-          dotnet publish scripts/dev/lite/storage-watch/windows/PocketLab.StorageWatch.csproj -c Release -r win-x64 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true --self-contained true -o $out
+          dotnet publish scripts/dev/lite/storage-watch/windows/PocketLab.StorageWatch.csproj -c Release -r win-x64 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -p:EnableMsixTooling=true --self-contained true -o $out
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/dev/storage_watch_native_contract.py (Join-Path $out 'PocketLab.StorageWatch.exe')
   macos-parser:
