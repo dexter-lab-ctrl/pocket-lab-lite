@@ -1,16 +1,34 @@
 name: Storage Watch optional native contracts
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Native parser platform to qualify
+        required: true
+        default: windows
+        type: choice
+        options:
+          - windows
+          - macos
 permissions:
   contents: read
 
 jobs:
   windows-parser:
+    if: ${{ inputs.platform == 'windows' }}
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Verify .NET 10 SDK
+        shell: pwsh
+        run: |
+          $sdks = dotnet --list-sdks
+          $sdks | Write-Host
+          if (-not ($sdks | Select-String -Pattern '^\s*10\.')) {
+            throw '.NET 10 SDK is required for the reviewed Windows helper lane.'
+          }
       - name: Build isolated Windows helper and parse synthetic stdin only
         shell: pwsh
         run: |
@@ -19,6 +37,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/dev/storage_watch_native_contract.py (Join-Path $out 'PocketLab.StorageWatch.exe')
   macos-parser:
+    if: ${{ inputs.platform == 'macos' }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
