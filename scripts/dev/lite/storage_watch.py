@@ -159,10 +159,11 @@ def reserve_failure(active, row, context, budget):
 
 def supplement(root, row, context, policy):
     from dev_storage_observation import budget
-    from dev_storage_reservation import fence_p3
+    from dev_storage_receipts import open_store, lock
     with budget(time.monotonic() + 0.7):
         try:
-            fence_p3(root)
+            with open_store(root) as store, lock(store.domain, shared=True):
+                store.require_clear()
         except p.PolicyError as exc:
             if str(exc) == "P3_UNRESOLVED_OPERATION":
                 yield Fact("lifecycle", CRITICAL, str(exc))

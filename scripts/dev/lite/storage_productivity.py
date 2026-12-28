@@ -412,6 +412,9 @@ def main(argv=None):
             storage_catalog.render(ui.View(fmt), report)
         else:
             render(ui.View(fmt), report)
+        if command in {"doctor", "insights"} and fmt != "json":
+            from storage_watch_cli import headline
+            headline(ui.View(fmt), policy.ROOT)
         return 2 if report["status"] in {"blocked", "unknown", "recovery_required"} else 0
     except ERRORS as exc:
         error = dict(status="unknown", reason_code=reason(exc), command=command,

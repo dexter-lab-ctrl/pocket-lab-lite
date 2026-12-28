@@ -1338,6 +1338,9 @@ def main(argv=None):
                 from storage_console import schedule_details
                 schedule_details(view, p.ROOT)
             view.show("Maintenance / " + args.command, result)
+            if args.command == "status":
+                from storage_watch_cli import headline
+                headline(view, p.ROOT)
         elif getattr(args, "format", "json") == "text":
             print(f"P5 {result.get('mode', '')}: {result.get('status', 'unknown')}")
             print("Managed pressure:", result.get("managed_pressure", "unknown"))

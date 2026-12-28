@@ -1,0 +1,22 @@
+{
+  "schema_version": "pocketlab-lite.derived-storage-producers/v1",
+  "execution_authorization": false,
+  "producers": [
+    {
+      "producer_id": "storage-insights",
+      "namespace": ".pocketlab-dev/storage-insights",
+      "members": ["observations.json", ".next-observations.json"],
+      "owner": "scripts/dev/lite/storage_observations.py",
+      "classification": "private-derived"
+    },
+    {
+      "producer_id": "storage-watch",
+      "namespace": ".pocketlab-dev/storage-watch",
+      "members": ["alerts.sqlite3", "alerts.sqlite3-journal"],
+      "owner": "scripts/dev/lite/storage_watch_db.py",
+      "classification": "private-derived",
+      "limits": {"database": 4194304, "journal": 4325376, "active": 64, "events": 512, "deliveries": 256},
+      "lifecycle_authority": "none"
+    }
+  ]
+}

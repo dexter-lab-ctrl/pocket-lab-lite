@@ -13,7 +13,7 @@ MENU = (
     "Storage overview (cached)", "Maintenance preview", "Run Observe (writes observation evidence only)",
     "Artifact inventory", "Producer measurements", "Recovery status", "Workspace coordination",
     "Scheduler status", "Operation history", "Help and task reference (search)", "Seven-day insights",
-    "Storage Doctor", "Producer preflight (advisory)",
+    "Storage Doctor", "Producer preflight (advisory)", "Storage Watch alerts", "Notification status",
 )
 
 
@@ -42,8 +42,8 @@ def schedule_details(view, root, *, command=None):
         pass
 
 
-def choose(view):
-    for index, name in enumerate(MENU, 1):
+def choose(view, choices=MENU):
+    for index, name in enumerate(choices, 1):
         view.line(f"  {index:02}  {name}")
     if not view.interactive:
         return "q"
@@ -76,16 +76,16 @@ def choose(view):
                 if seq not in (b"[A", b"[B"):
                     continue
                 digits = ""
-                index = (index + (1 if seq == b"[B" else -1)) % len(MENU)
+                index = (index + (1 if seq == b"[B" else -1)) % len(choices)
             elif key.isdigit():
                 digits = (digits + key.decode())[-2:]
-                if 1 <= int(digits) <= len(MENU):
+                if 1 <= int(digits) <= len(choices):
                     index = int(digits)-1
             elif key in (b"\x7f", b"\x08"):
                 digits = ""
             else:
                 continue
-            view.line(f"  > {digits or index+1}  {MENU[index]}", "info")
+            view.line(f"  > {digits or index+1}  {choices[index]}", "info")
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, original)
 
@@ -94,6 +94,9 @@ def route(key, fmt, view):
     # No shell and no free-form command line. Only Observe can refresh evidence.
     from dev_storage_manager import main as manager
     display = ["--format", fmt]
+    if key in (14, 15):
+        from storage_watch_cli import main
+        return main(["alerts", *display, "--interactive"] if key == 14 else ["status", *display])
     if key in (10, 11, 12, 13):
         from storage_productivity import main, producers
         if key == 10:

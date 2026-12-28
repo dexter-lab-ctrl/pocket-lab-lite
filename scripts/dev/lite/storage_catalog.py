@@ -15,6 +15,7 @@ CATEGORIES = ("Everyday storage monitoring", "Diagnostics and preflight",
               "Policy and lifecycle administration", "Recovery and coordination",
               "Qualification and regression")
 INPUTS = {
+    "alerts:acknowledge": "--alert-id ID", "notifications:enable": "--adapter linux",
     "preflight": "--producer source-packaging",
     "completion": "--shell bash",
     "terminal:summary": "sanitized JSON on stdin",
@@ -24,6 +25,7 @@ INPUTS = {
     "p5:r01:validate-result": "benchmark JSON path",
 }
 OPTIONS = {
+    "alerts": "--history --severity critical",
     "help": "--search recovery", "insights": "--days 7", "history": "--outcome interrupted",
     "inventory": "--namespace browser", "p5:r03:reconcile": "--finalize-incomplete",
 }
@@ -75,6 +77,10 @@ def tasks(root):
 
 
 def classify(suffix):
+    if suffix in {"alerts", "notifications:status"}:
+        return 0, "read-only"
+    if suffix == "alerts:acknowledge" or suffix.startswith("notifications:"):
+        return 4, "explicitly mutating"
     if suffix in {"doctor", "preflight", "help", "completion", "terminal:summary"}:
         return 1, "read-only"
     if suffix in {"", "maintenance:status", "inventory", "history", "p5:r02:status"}:
@@ -127,6 +133,8 @@ def catalog(root, search, routes):
         category, effect = classify(suffix)
         description = safe(spec["desc"])
         ids = [pid for pid, target in routes.items() if target == suffix or suffix == "preflight"]
+        if suffix.startswith(("alerts", "notifications:", "watch:")):
+            ids = ["storage-watch"]
         if suffix in {"inventory", "explain", "policy:explain", "policy:evaluate"}:
             ids = registered
         if suffix not in selected and needle not in " ".join(
@@ -145,7 +153,7 @@ def catalog(root, search, routes):
         if ".CLI_ARGS" in commands and not display and not extra and not inputs:
             extra = "native CLI arguments"
         example = "task " + name
-        if suffix in {"preflight", "completion"}:
+        if suffix in {"preflight", "completion", "alerts:acknowledge", "notifications:enable"}:
             example += " -- " + INPUTS[suffix]
         elif suffix in {"help", "insights"}:
             example += " -- " + extra
