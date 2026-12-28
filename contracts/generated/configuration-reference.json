@@ -14205,7 +14205,8 @@
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
         "scripts/dev/lite/dev_storage_real_case.py",
-        "scripts/dev/lite/storage_terminal.py"
+        "scripts/dev/lite/storage_terminal.py",
+        "scripts/dev/lite/storage_watch_native.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -16063,7 +16064,9 @@
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
         "scripts/dev/lite/storage_productivity.py",
-        "scripts/dev/lite/storage_terminal.py"
+        "scripts/dev/lite/storage_terminal.py",
+        "scripts/dev/lite/storage_watch_cli.py",
+        "scripts/dev/lite/storage_watch_native.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20757,6 +20760,42 @@
         "scripts/dev/lite/run-ui-performance-android-rules.sh",
         "scripts/dev/lite/run-ui-performance-android-safety.sh",
         "scripts/dev/lite/run-ui-performance-candidate.sh"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_WATCH_HELPER",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/storage_watch_native.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_WATCH_SHA256",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/storage_watch_native.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",

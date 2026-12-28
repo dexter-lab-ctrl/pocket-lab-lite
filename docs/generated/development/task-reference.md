@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 438022cda1225922d9945cca2489e151b902b41cf5ac3d5cd81ec8a8d6cfd9e6
+source_fingerprint: 7d661bb9faae672c1cd9cf04bb802284da2ba29608d12c01571940228904a2ff
 schema_revision: 1
 validation_status: generated
 ---
@@ -86,6 +86,8 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
 - `lite:dev:storage`
+- `lite:dev:storage:alerts`
+- `lite:dev:storage:alerts:acknowledge`
 - `lite:dev:storage:completion`
 - `lite:dev:storage:doctor`
 - `lite:dev:storage:explain`
@@ -103,6 +105,10 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:maintenance:schedule:enable`
 - `lite:dev:storage:maintenance:schedule:status`
 - `lite:dev:storage:maintenance:status`
+- `lite:dev:storage:notifications:disable`
+- `lite:dev:storage:notifications:enable`
+- `lite:dev:storage:notifications:status`
+- `lite:dev:storage:notifications:test`
 - `lite:dev:storage:p2:regression`
 - `lite:dev:storage:p3:admission`
 - `lite:dev:storage:p3:archive`
@@ -215,6 +221,8 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:release:zip`
 - `lite:dev:storage:terminal:regression`
 - `lite:dev:storage:terminal:summary`
+- `lite:dev:storage:watch:regression`
+- `lite:dev:storage:watch:validate`
 - `lite:dev:up`
 - `lite:dev:worker`
 - `lite:docs:architecture:check`

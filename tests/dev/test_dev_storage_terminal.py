@@ -348,6 +348,7 @@ def test_task_console_smoke_no_storage_dispatch():
         "Producer measurements", "Recovery status", "Workspace coordination",
         "Scheduler status", "Operation history", "Help and task reference (search)",
         "Seven-day insights", "Storage Doctor", "Producer preflight (advisory)",
+        "Storage Watch alerts", "Notification status",
     ] == list(menu.MENU)
     assert "\033" not in process.stdout
 

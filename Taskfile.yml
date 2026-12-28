@@ -77,6 +77,42 @@ tasks:
     cmds:
       - bash scripts/dev/lite/dev-scratch.sh check manual
 
+  lite:dev:storage:alerts:
+    desc: Review recorded alerts or bounded history
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py alerts --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:alerts:acknowledge:
+    desc: Acknowledge one exact alert locally without recovery
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py acknowledge --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:notifications:status:
+    desc: Inspect optional local desktop capability
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py status --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:notifications:enable:
+    desc: Select one optional adapter and local delivery policy
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py enable --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:notifications:disable:
+    desc: Stop desktop delivery and cancel waiting attempts
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py disable --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:notifications:test:
+    desc: Explicitly submit one benign local test to the enabled adapter
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_watch_cli.py test --storage-task={{shellQuote .CLI_ARGS}}'
+
   lite:dev:storage:doctor:
     desc: Diagnose storage evidence and capacity without running Observe
     silent: true
@@ -106,6 +142,16 @@ tasks:
     silent: true
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:watch:regression:
+    desc: Isolated Storage Watch contracts, SQLite, terminal and simulated adapter regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_watch.py'
+
+  lite:dev:storage:watch:validate:
+    desc: Verify synthetic Storage Watch schemas and namespace ownership
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_watch.py::test_contract_and_ownership'
 
   lite:dev:storage:productivity:regression:
     desc: Isolated Doctor, preflight, observations, task discovery and editor contracts

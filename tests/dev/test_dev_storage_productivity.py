@@ -228,7 +228,7 @@ def test_editor_tasks_are_explicit_and_portable():
     assert config["options"]["cwd"] == "${workspaceFolder}"
     assert set(config["inputs"][0]["options"]) == set(app.producers())
     expected = {"maintenance:status", "doctor", "preflight", "maintenance:preview", "maintenance:observe",
-                "insights", "p5:r02:status", "history"}
+                "insights", "p5:r02:status", "history", "alerts"}
     assert len(config["tasks"]) == len(expected)
     for spec in config["tasks"]:
         assert spec["type"] == "process" and spec["command"] == "task"
@@ -237,6 +237,8 @@ def test_editor_tasks_are_explicit_and_portable():
         expected.remove(suffix)
         if suffix == "preflight":
             assert spec["args"][1:] == ["--", "--producer", "${input:storageProducer}"]
+        elif suffix == "alerts":
+            assert spec["args"][1:] == ["--", "--format", "text"]
         else:
             assert len(spec["args"]) == 1
 

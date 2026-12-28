@@ -88,7 +88,10 @@ MAX_SYMBOLS_PER_FILE = 200
 # entities, relationships or source navigation.
 # Keep the downloaded projection below the strict 10 MB browser contract while
 # retaining the path and highest-value labels at the front of each search key.
-MAX_BROWSER_SEARCH_CHARS = 45
+# The five-character reduction preserves the path-prefix contract while keeping
+# the regenerated projection below the strict 10 MB browser budget after the
+# Storage Watch source and generated documentation are included.
+MAX_BROWSER_SEARCH_CHARS = 40
 MAX_BROWSER_SYMBOLS_PER_FILE = 15
 
 
@@ -279,7 +282,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # Developer storage scripts execute with their own directory on sys.path.
     # Only resolve a sibling for this fixed script family, not an arbitrary
     # same-basename match elsewhere in the repository.
-    storage_module = module.startswith("dev_storage_") or module in {
+    storage_module = module.startswith(("dev_storage_", "storage_watch")) or module in {
         "storage_console", "storage_views", "storage_terminal", "storage_report",
         "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }
@@ -288,7 +291,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
         if sibling in tracked:
             return sibling
     # P4 tests explicitly add the developer script directory to sys.path.
-    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source in {"tests/dev/test_docs_scratch_lifecycle.py", "tests/dev/test_dev_storage_terminal.py", "tests/dev/test_dev_storage_productivity.py"}) and storage_module:
+    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source in {"tests/dev/test_docs_scratch_lifecycle.py", "tests/dev/test_dev_storage_terminal.py", "tests/dev/test_dev_storage_productivity.py", "tests/dev/test_dev_storage_watch.py"}) and storage_module:
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:
             return target

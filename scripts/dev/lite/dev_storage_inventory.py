@@ -28,6 +28,12 @@ NAMESPACES = {
     "developer-packages": (adapters.RELEASES + "/p4-developer-packages", r"[a-f0-9]{32}", "/owner.json"),
     "releases": (adapters.RELEASES, r"[A-Za-z0-9_.-]+", "/pocketlab-source-provenance.json"),
 }
+# Separate from enumerable P3 artifacts and the bound P2 policy digest.
+# These owners can never supply a retirement candidate.
+DERIVED = {
+    "storage-insights": ("observations.json", ".next-observations.json"),
+    "storage-watch": ("alerts.sqlite3", "alerts.sqlite3-journal"),
+}
 MAX_ENUM = 256
 
 

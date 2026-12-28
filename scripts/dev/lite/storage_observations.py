@@ -113,3 +113,4 @@ def publish(root, repo, summary, elapsed_ms, cpu_ms):
         _derived_temp(fd, temp)
         os.replace(temp, SLOT, src_dir_fd=fd, dst_dir_fd=fd)
         os.fsync(fd)
+    return rows

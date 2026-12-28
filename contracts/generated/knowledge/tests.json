@@ -2163,6 +2163,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/storage_watch_native_contract.py",
+      "name": "tests/dev/storage_watch_native_contract.py",
+      "source_refs": [
+        "tests/dev/storage_watch_native_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_scratch_policy.py",
       "name": "tests/dev/test_dev_scratch_policy.py",
       "source_refs": [
@@ -3007,6 +3017,16 @@
       "name": "tests/dev/test_dev_storage_terminal.py",
       "source_refs": [
         "tests/dev/test_dev_storage_terminal.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_watch.py",
+      "name": "tests/dev/test_dev_storage_watch.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_watch.py"
       ],
       "type": "test"
     },
@@ -4537,6 +4557,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "cbccfb1fc7005c7a7b95cccd817e134821dea348c74171375599609c19e2a636"
+    "source_fingerprint": "53a62f659d66ded364fd0528bd9f032c425664ec072ff8d885af07a33d82a385"
   }
 }

@@ -57,6 +57,14 @@ def _absence_parent_stamp(fd):
         for index, entry in enumerate(entries):
             if index >= inv.MAX_ENUM:
                 return None
+            if entry.name == "storage-watch":
+                try:
+                    from storage_watch_db import validate_child
+                    if not validate_child(fd):
+                        return None
+                except Exception:
+                    return None
+                continue
             if entry.name == OBSERVE_CACHE_CHILD:
                 info = entry.stat(follow_symlinks=False)
                 if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()

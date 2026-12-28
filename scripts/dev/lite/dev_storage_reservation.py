@@ -261,6 +261,13 @@ def observations(root, paths, at):
     return platform, list(grouped.values()), list(physical.values())
 
 
+def reserve_floor(b, peak, platform):
+    floor = b["large_reserve_bytes"] if peak > b["routine_reserve_bytes"] else b["routine_reserve_bytes"]
+    if platform == "wsl2":
+        floor = max(floor, b["guest_reserve_bytes"])
+    return floor
+
+
 def assess(root, producer, paths, *, active=None, recheck=False, stage=None, measurement=None, details=None):
     if producer not in PEAKS:
         raise p.PolicyError("P5_PRODUCER_PEAK_UNPROVEN")
@@ -282,9 +289,7 @@ def assess(root, producer, paths, *, active=None, recheck=False, stage=None, mea
     admission_mode = "full-peak"
     at = now_utc()
     platform, rows, hosts = observations(root, paths, at)
-    floor = b["large_reserve_bytes"] if peak > b["routine_reserve_bytes"] else b["routine_reserve_bytes"]
-    if platform == "wsl2":
-        floor = max(floor, b["guest_reserve_bytes"])
+    floor = reserve_floor(b, peak, platform)
     reasons = []
     if stage is not None or measurement is not None:
         from dev_storage_r02_measurement import stage_demand
