@@ -51,10 +51,10 @@ def render(root, workspace):
     return stem, {stem + ".service": service.encode(), stem + ".timer": timer.encode()}
 
 
-def systemctl(*args):
+def systemctl(*args, timeout=15):
     try:
         result = subprocess.run(["/usr/bin/systemctl", "--user", *args],
-                                capture_output=True, text=True, timeout=15, check=False)
+                                capture_output=True, text=True, timeout=timeout, check=False)
         return result.returncode, result.stdout[:4096].strip()
     except (OSError, subprocess.TimeoutExpired):
         return 255, ""

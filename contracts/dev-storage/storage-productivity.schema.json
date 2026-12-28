@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local storage productivity report envelope, never an admission grant",
+  "type": "object",
+  "required": ["schema_version", "command", "status", "as_of", "execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "storage-productivity/v1"},
+    "command": {"enum": ["doctor", "preflight", "insights", "help", "completion"]},
+    "status": {"enum": ["healthy", "warning", "deferred", "unknown", "blocked", "recovery_required", "proceed", "proceed_with_warning", "partial", "complete", "no_matches"]},
+    "as_of": {"type": "string", "format": "date-time"},
+    "execution_authorization": {"const": false},
+    "reservation_created": {"const": false},
+    "admission_mode": {"const": "full-peak"},
+    "reason_code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,159}$"},
+    "days": {"type": "integer", "minimum": 1, "maximum": 7},
+    "observations": {"type": "array", "maxItems": 85},
+    "tasks": {"type": "array", "maxItems": 256},
+    "shell": {"enum": ["bash", "zsh"]},
+    "script": {"type": "string", "maxLength": 40000},
+    "findings": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "type": "object",
+        "required": ["scope", "group", "code", "explanation", "state", "at", "next_command"],
+        "properties": {
+          "scope": {"type": "string"},
+          "state": {"enum": ["healthy", "warning", "unknown", "blocked", "recovery_required", "disabled", "deferred"]},
+          "at": {"type": "string", "format": "date-time"},
+          "next_command": {"type": ["string", "null"]},
+          "explanation": {"type": "string"},
+          "group": {"type": "string"},
+          "code": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "if": {"required": ["reason_code"]},
+  "then": {"properties": {"status": {"const": "unknown"}}},
+  "else": {
+    "allOf": [
+      {"if": {"properties": {"command": {"const": "doctor"}}}, "then": {"required": ["findings", "next_command"]}},
+      {"if": {"properties": {"command": {"const": "preflight"}}}, "then": {"required": ["producer", "profiles", "admission_mode", "reservation_created", "boundaries", "findings", "peak_bytes", "peak_inodes"]}},
+      {"if": {"properties": {"command": {"const": "insights"}}}, "then": {"required": ["days", "missing_days", "observations", "issues", "deltas", "through"]}},
+      {"if": {"properties": {"command": {"const": "help"}}}, "then": {"required": ["tasks", "reasons"]}},
+      {"if": {"properties": {"command": {"const": "completion"}}}, "then": {"required": ["shell", "script"]}}
+    ]
+  }
+}

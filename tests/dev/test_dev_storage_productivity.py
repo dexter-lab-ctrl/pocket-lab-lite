@@ -153,3 +153,222 @@ def test_insights_no_writes_and_partial_receipts(tmp_path, monkeypatch, readonly
     assert report["status"] == "unknown" and report["operations"]["interrupted"] == 1
     assert {"P3_MORE_PAGES", "P3_UNDATED_EVIDENCE"} <= set(report["issues"])
     assert not list(tmp_path.iterdir())
+
+
+import storage_catalog as catalog
+import storage_console as console
+
+
+def test_task_catalog_is_complete_and_scoped():
+    import yaml
+    source = yaml.safe_load((ROOT / "Taskfile.yml").read_text())["tasks"]
+    expected = {name for name in source if name == catalog.BASE or name.startswith(catalog.BASE + ":")}
+    rows = catalog.catalog(ROOT, "", {})["tasks"]
+    assert {row["name"] for row in rows} == expected
+    assert set(catalog.CATEGORIES) == {row["category"] for row in rows}
+    for row in rows:
+        assert row["description"] == ui.safe(source[row["name"]]["desc"])
+        assert row["formats"] and row["scope"]
+    tasks = {r["name"]: r for r in rows}
+    assert tasks[catalog.BASE + ":p3:archive"]["effect"] == "protected/native"
+    assert tasks[catalog.BASE + ":maintenance:observe"]["effect"] == "evidence-refreshing"
+    assert tasks[catalog.BASE + ":p5:r04:enroll"]["effect"] == "explicitly mutating"
+    assert "POCKETLAB_STORAGE_MANIFEST" in tasks[catalog.BASE + ":explain"]["required_inputs"]
+
+
+@pytest.mark.parametrize("term,expected", [
+    ("P5_R03_WRAPPER_ACTIVE", "p5:r03:status"), ("recovery", "p5:r04:status"),
+    ("source-packaging", "p4:source:managed"), ("ACTIVE_LEASE", "policy:explain"),
+    ("P5_PHYSICAL_CAPACITY_INSUFFICIENT", "doctor"), ("insights", "insights"),
+])
+def test_search(term, expected):
+    routes = {pid: app.ROUTES[alias] for pid, alias in app.producers().items()}
+    result = catalog.catalog(ROOT, term, routes)
+    assert catalog.BASE + ":" + expected in {item["name"] for item in result["tasks"]}
+    if term.isupper():
+        assert term in result["reasons"]
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+def test_shell_metadata_only(shell, monkeypatch, readonly, capsys):
+    import subprocess
+    monkeypatch.setattr(ui, "protected", lambda: False)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("unexpected shell"))
+    assert app.main(["completion", "--shell", shell]) == 0
+    script = capsys.readouterr().out
+    assert "lite:dev:storage:preflight" in script
+    assert not any(text in script for text in ("eval ", "$(", "sudo", "python", "task lite:", "\x1b", "POCKETLAB_"))
+    assert app.main(["completion", "--shell", shell, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["script"] == script
+
+
+def test_completion_rejects_untrusted_names(tmp_path):
+    (tmp_path / "Taskfile.yml").write_text("tasks:\n  'lite:dev:storage:$(date)': {}\n")
+    with pytest.raises(ValueError):
+        catalog.completion(tmp_path, "bash")
+
+
+@pytest.mark.parametrize("key,answer,command", [(10, "recovery", "help"), (11, "", "insights"),
+                                               (12, "", "doctor"), (13, "1", "preflight")])
+def test_safe_console_routes(monkeypatch, key, answer, command):
+    calls = []
+    monkeypatch.setattr(app, "main", lambda args: calls.append(args) or 0)
+    monkeypatch.setattr(console, "answer", lambda prompt: answer)
+    assert console.route(key, "text", ui.View()) == 0
+    assert len(calls) == 1 and calls[0][0] == command
+    if key == 13:
+        assert calls[0][2] in app.producers()
+        monkeypatch.setattr(console, "answer", lambda prompt: "1; exit")
+        console.route(key, "text", ui.View())
+        assert len(calls) == 1
+
+
+def test_editor_tasks_are_explicit_and_portable():
+    config = json.loads((ROOT / ".vscode/tasks.json").read_text())
+    assert config["options"]["cwd"] == "${workspaceFolder}"
+    assert set(config["inputs"][0]["options"]) == set(app.producers())
+    expected = {"maintenance:status", "doctor", "preflight", "maintenance:preview", "maintenance:observe",
+                "insights", "p5:r02:status", "history"}
+    assert len(config["tasks"]) == len(expected)
+    for spec in config["tasks"]:
+        assert spec["type"] == "process" and spec["command"] == "task"
+        assert not {"runOptions", "dependsOn", "isBackground"} & spec.keys()
+        suffix = spec["args"][0].removeprefix(catalog.BASE + ":")
+        expected.remove(suffix)
+        if suffix == "preflight":
+            assert spec["args"][1:] == ["--", "--producer", "${input:storageProducer}"]
+        else:
+            assert len(spec["args"]) == 1
+
+
+@pytest.mark.parametrize("fmt", ["text", "rich", "json", None])
+def test_redaction_and_noninteractive(monkeypatch, fmt, capsys):
+    items = []
+    app.finding(items, "Evidence", "Test", "unknown", "TEST", "password=sentinel\x1b[31m")
+    app.finding(items, "Evidence", "Test", "unknown", "TEST", "\x1b]52;payload\a")
+    monkeypatch.setattr(app, "doctor", lambda root: app.disposition(items))
+    monkeypatch.setattr(ui, "terminal", lambda: False)
+    monkeypatch.setattr(ui, "protected", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda *a: pytest.fail("prompt"))
+    monkeypatch.setenv("COLUMNS", "24")
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert app.main(["doctor"] + (["--format", fmt] if fmt else [])) == 2
+    output = capsys.readouterr().out
+    assert "sentinel" not in output and "\x1b" not in output and "[redacted]" in output
+    if fmt in {"json", None}:
+        assert json.loads(output)["execution_authorization"] is False
+
+
+def test_rich_unavailable_and_ascii(monkeypatch, capsys):
+    monkeypatch.setattr(ui, "terminal", lambda: True)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setitem(sys.modules, "rich.console", None)
+    view = ui.View("rich")
+    view.unicode = False
+    items = []
+    app.finding(items, "Capacity", "Storage", "healthy", "READY", "Verified")
+    app.render(view, dict(app.disposition(items), command="doctor", as_of=app.now_utc()))
+    output = capsys.readouterr().out
+    assert view.rich is None and output.isascii() and "HEALTHY" in output
+
+
+def test_shared_slot_contention_and_local_fallback(tmp_path, monkeypatch):
+    import dev_storage_r04_coordination as r04
+    for status, slot, expected in (("ready", "prepared", "blocked"), ("blocked", "unknown", "unknown"),
+                                   ("unenrolled", "none", "deferred"), ("ready", "completed", "healthy")):
+        monkeypatch.setattr(r04, "status", lambda root: dict(status=status, state=slot, reason_codes=["CODE"]))
+        items = []
+        app.coordination(tmp_path, items)
+        assert app.disposition(items)["status"] == expected
+
+
+def test_protected_context_has_no_optional_dispatch(monkeypatch):
+    monkeypatch.setattr(ui, "protected", lambda: True)
+    monkeypatch.setattr(app, "doctor", lambda root: pytest.fail("protected dispatch"))
+    with pytest.raises(SystemExit):
+        app.main(["doctor", "--json"])
+
+
+def test_legacy_assessment_shape(monkeypatch, tmp_path):
+    monkeypatch.setattr(slots, "observations", lambda *a: ("linux", [
+        dict(free_bytes=2**44, free_inodes=10**7, total_inodes=10**7, filesystem_identity="a"*64)], []))
+    monkeypatch.setattr(slots, "now_utc", lambda: sample()["observed_at"])
+    details = []
+    original = slots.assess(tmp_path, "browser", [tmp_path])
+    assert original == slots.assess(tmp_path, "browser", [tmp_path], details=details)
+    assert "details" not in original and details[0]["reserve_inodes"] > 0
+    assert original["execution_authorization"] is False
+
+
+@pytest.mark.parametrize("words", [["completion", "--shell", "zsh"], ["help", "--search", "browser"],
+                                   ["insights", "--days", "7"], ["doctor"],
+                                   ["preflight", "--producer", "browser-tests"]])
+def test_productivity_json_envelope(monkeypatch, tmp_path, capsys, words, readonly):
+    monkeypatch.setattr(ui, "protected", lambda: False)
+    monkeypatch.delenv("POCKETLAB_QUALIFICATION_CONTEXT", raising=False)
+    if words[0] not in {"completion", "help"}:
+        monkeypatch.setattr(app.policy, "ROOT", tmp_path)
+    monkeypatch.setattr(app, "doctor", lambda root: app.disposition([]))
+    monkeypatch.setattr(app, "paths_for", lambda *a: (_ for _ in ()).throw(ValueError()))
+    monkeypatch.setattr(app, "coordination", lambda *a: None)
+    monkeypatch.setattr(app, "recovery", lambda *a: None)
+    monkeypatch.setattr(app, "lifecycle", lambda *a: None)
+    monkeypatch.setattr(insights, "samples", lambda *a: [])
+    monkeypatch.setattr(insights, "settlements", lambda *a: None)
+    monkeypatch.setattr(insights, "slot", lambda *a: None)
+    app.main([words[0], "--storage-task=" + " ".join([*words[1:], "--format", "json"])])
+    payload = json.loads(capsys.readouterr().out)
+    app.policy.validate_schema("storage-productivity", payload)
+    assert "reason_code" not in payload and payload["command"] == words[0]
+    assert not list(tmp_path.iterdir())
+
+
+def test_scheduler_disabled_and_missing_systemd(monkeypatch, tmp_path):
+    import dev_storage_schedule as scheduler
+    monkeypatch.setattr(insights.maintenance, "domain", lambda *a, **k: nullcontext((None, None, "a"*64)))
+    monkeypatch.setattr(insights.maintenance, "read_config", lambda *a: {"schedule_enabled": False})
+    def query(*args, **kwargs):
+        assert args[0] in {"show", "is-enabled", "is-active"}
+        return 255, ""
+    monkeypatch.setattr(scheduler, "systemctl", query)
+    items = []
+    app.scheduler_rows(tmp_path, items)
+    assert items[0]["state"] == "unknown" and items[0]["next_command"].endswith("schedule:status")
+
+
+def test_publication_is_atomic_and_does_not_adopt_partial(tmp_path, monkeypatch):
+    from dev_storage_fs import absolute_dir, relative_dir
+    monkeypatch.setattr(cache, "compact", lambda *a: sample())
+    (tmp_path / ".pocketlab-dev").mkdir(mode=0o700)
+    with absolute_dir(tmp_path) as repo:
+        cache.publish(tmp_path, repo, sample(), 7, 2)
+        cache.publish(tmp_path, repo, sample(), 7, 2)
+        with relative_dir(repo, cache.DIRECTORY) as directory:
+            assert cache.read(directory, sample()["workspace"]) == [sample()]
+            partial = tmp_path / cache.DIRECTORY / (".next-" + cache.SLOT)
+            partial.write_bytes(b"unverified")
+            with pytest.raises(FileExistsError):
+                cache.publish(tmp_path, repo, sample(), 7, 2)
+            assert partial.read_bytes() == b"unverified"
+            assert cache.read(directory, sample()["workspace"]) == [sample()]
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+def test_parse_completion_in_clean_shell_when_installed(shell):
+    import shutil
+    import subprocess
+    executable = shutil.which(shell)
+    if not executable:
+        pytest.skip("Optional shell missing. Record this in the native qualification handover.")
+    script = catalog.completion(ROOT, shell)["script"]
+    subprocess.run([executable, "-n"], input=script, text=True, timeout=5, check=True, env={})
+    if shell == "bash":
+        smoke = """
+COMP_LINE='task lite:dev:storage:doc'
+COMP_POINT=${#COMP_LINE}
+COMP_WORDBREAKS=':'
+_pocketlab_storage
+[[ "${COMPREPLY[0]}" == doctor ]]
+"""
+        subprocess.run([executable, "--noprofile", "--norc"], input=script + smoke,
+                       text=True, timeout=5, check=True, env={})

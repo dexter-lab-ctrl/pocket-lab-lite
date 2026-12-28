@@ -927,8 +927,10 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
             result = run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
                 mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
                 ledger=ledger, deadline=deadline, storage_reason=storage_reason, view=view)
-        if persist and mode == "observe" and trigger in {"manual", "scheduled"} and ledger.published:
+        if persist and mode == "observe" and trigger in {"manual", "scheduled"}:
             try:
+                if not ledger.published:
+                    return result
                 with observation.budget(deadline):
                     observation.tick()
                     from storage_observations import publish

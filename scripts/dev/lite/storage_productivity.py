@@ -94,7 +94,7 @@ def accounting_rows(root, items):
     freshness = summary.get("freshness", "unknown")
     pressure = summary.get("managed_pressure", "unknown")
     state = ("unknown" if not accounting else "healthy" if accounting.get("complete") is True
-             and freshness == "current" and pressure == "normal" else "warning")
+             and freshness == "current" and pressure in {"low", "between"} else "warning")
     code = result.get("accounting_storage_reason") or accounting.get("reason") or "ACCOUNTING_" + coverage.upper()
     finding(items, "Capacity and policy", "Managed accounting", state, code,
             f"Coverage {coverage} | {freshness} | pressure {pressure}. Cached totals cannot grant admission.",
@@ -110,10 +110,19 @@ def accounting_rows(root, items):
 
 
 def scheduler_rows(root, items):
-    from dev_storage_maintenance import dispatch
+    import dev_storage_maintenance as maintenance
+    from dev_storage_schedule import schedule, systemctl
+    from dev_storage_observation import remaining
     from storage_console import schedule_details
-    context = SimpleNamespace(context={})
-    timer = dispatch(root, SimpleNamespace(command="schedule-status", view=context))
+    _, _, digest = maintenance.policy_context()
+    with maintenance.domain(root, shared=True) as (_, fd, workspace):
+        enabled = maintenance.read_config(fd, workspace, digest)["schedule_enabled"]
+    context = SimpleNamespace(context={"workspace": workspace})
+
+    def query(*args):
+        return systemctl(*args, timeout=remaining(2))
+
+    timer = schedule(root, workspace, "status", enabled=enabled, persist_enabled=None, command=query)
     state = ("unknown" if not timer["scheduler_available"] else
              "healthy" if timer["configured"] and timer["timer_active"] and timer["timer_enabled"] else
              "disabled" if not any(timer[k] for k in ("configured", "timer_active", "timer_enabled")) else "warning")
@@ -121,7 +130,7 @@ def scheduler_rows(root, items):
             next(iter(timer["reason_codes"]), "TIMER_" + state.upper()),
             " | ".join(f"{k} {ui.safe(timer[k])}" for k in ("configured", "timer_enabled", "timer_active")), SCHEDULE)
     if timer["scheduler_available"]:
-        schedule_details(context, root)
+        schedule_details(context, root, command=query)
         timing = context.context.get("timing", {})
         started = timing.get("ExecMainStartTimestamp")
         result = timing.get("Result") if started else None
@@ -175,14 +184,14 @@ def peak(root, items):
             "p5:r02:status", at=row.get("updated_at"))
 
 
-def syft(root, items):
+def syft(root, items, *, required=False):
     from security_assurance_toolchain import _candidate
     available = _candidate("syft") is not None
-    finding(items, "Producer readiness", "Source package tool", "healthy" if available else "warning",
+    finding(items, "Producer readiness", "Source package tool", "healthy" if available else "blocked" if required else "warning",
             "SYFT_CANDIDATE" if available else "P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE",
             "Syft candidate present. Integrity and version checked by producer." if available
-            else ui.GUIDE["P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE"], "preflight -- --producer source-packaging")
-    return available
+            else ui.GUIDE["P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE"],
+            "help -- --search source-packaging" if required else "preflight -- --producer source-packaging")
 
 
 def doctor(root):
@@ -221,7 +230,8 @@ def paths_for(root, alias):
         # tempfile.gettempdir() writes probe files. Accept only an existing
         # first-choice TMPDIR and never guess which fallback Python would use.
         temp = os.getenv("TMPDIR")
-        if not temp or not os.access(root / temp, os.W_OK | os.X_OK) or not (root / temp).is_dir():
+        if (not temp or not os.access(root / temp, os.W_OK | os.X_OK)
+                or not (root / temp).is_dir()):
             raise policy.PolicyError("CACHE_TEMP_UNPROVEN")
         return [root / NAMESPACE, *tool_paths(pip=True), root / temp]
     raise policy.PolicyError("P5_PRODUCER_ID_UNSUPPORTED")
@@ -248,9 +258,13 @@ def preflight(root, producer):
             task = "history"
             lifecycle(root, items)
             task = PREVIEW
-            if alias == "source-package" and not syft(root, items):
-                raise policy.PolicyError("P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE")
+            if os.environ.get("POCKETLAB_P5_PRODUCER_ADMISSION") not in (None, "required"):
+                raise policy.PolicyError("P5_PRODUCER_ADMISSION_MODE_INVALID")
+            if alias == "source-package":
+                syft(root, items, required=True)
             paths = paths_for(root, alias)
+            if any(not path.is_absolute() for path in paths) and Path.cwd() != root:
+                raise policy.PolicyError("P5_PRODUCER_PATH_SCOPE_INVALID")
             slots.path_scope(paths)
             result["path_scopes"] = {
                 "source-package": ["source", "package output", "private temporary"],
@@ -283,6 +297,7 @@ def preflight(root, producer):
                         "recovery_required": "blocked"}.get(result["status"], result["status"])
     return result
 
+
 def render(view, report):
     command = report["command"]
     view.heading("Pocket Lab Lite | Storage " + command)
@@ -295,14 +310,20 @@ def render(view, report):
         view.field("Required peak", ui.size(report["peak_bytes"]))
         view.field("Required inodes", report["peak_inodes"])
         view.field("Local reservation", report.get("reservation_state"))
-        view.field("Outstanding allowance", ui.size(report.get("outstanding_bytes")))
+        view.field("Local outstanding allowance", ui.size(report.get("outstanding_bytes")))
+        if report["producer"] == "developer-tool-cache":
+            view.line("Cache execution also requires POCKETLAB_P4_TOOL_ID and POCKETLAB_P4_CACHE_INTENT.")
+        if report["producer"] == "qualification-controller":
+            view.line("Default new run and nested evidence only. Custom destinations need native review.")
         view.line("Full peak | R02 transition samples cannot reduce initial demand.")
         for index, row in enumerate(report["boundaries"], 1):
             view.heading(f'{index} | {row["boundary"]}')
             for key, value in row.items():
                 if key != "boundary":
                     view.field(key.replace("_", " "), ui.size(value) if key.endswith("bytes") else value)
-    for group in dict.fromkeys(item["group"] for item in report["findings"]):
+    groups = dict.fromkeys(item["group"] for item in report["findings"])
+    order = {"Capacity and policy": 0, "Producer readiness": 1, "Admission": 2, "Maintenance": 3}
+    for group in sorted(groups, key=lambda label: order.get(label, 4)):
         view.heading(group)
         for item in report["findings"]:
             if item["group"] == group:
@@ -339,25 +360,43 @@ def main(argv=None):
             parser.error("")
     if len(words) > 10 or any(len(w) > 160 or not w.isprintable() for w in words):
         parser.error("")
+    if ui.protected() or os.getenv("POCKETLAB_QUALIFICATION_CONTEXT"):
+        parser.error("")
     if command == "preflight":
         parser.add_argument("--producer", required=True, choices=sorted(producers()))
     elif command == "insights":
         parser.add_argument("--days", type=int, choices=range(1, 8), default=7)
+    elif command == "help":
+        parser.add_argument("--search", default="")
+    elif command == "completion":
+        parser.add_argument("--shell", required=True, choices=("bash", "zsh"))
     elif command != "doctor":
         parser.error("")
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument("--format", choices=ui.FORMATS)
     formats.add_argument("--json", dest="format", action="store_const", const="json")
-    args = parser.parse_args(words)
-    fmt = args.format or ("rich" if ui.terminal() else "json")
-    if ui.protected() or os.getenv("POCKETLAB_QUALIFICATION_CONTEXT"):
+    keys = [word.split("=", 1)[0] for word in words if word.startswith("--")]
+    if len(set(keys)) != len(keys):
         parser.error("")
+    args = parser.parse_args(words)
+    if command == "help" and len(args.search) > 80:
+        parser.error("")
+    fmt = args.format or ("rich" if ui.terminal() else "json")
+    if command == "completion" and args.format is None:
+        fmt = "text"
     try:
         if command == "preflight":
             report = preflight(policy.ROOT, args.producer)
         elif command == "insights":
             import storage_insights
             report = storage_insights.report(policy.ROOT, args.days)
+        elif command in {"help", "completion"}:
+            import storage_catalog
+            if command == "help":
+                report = storage_catalog.catalog(policy.ROOT, args.search,
+                                                 {name: ROUTES[alias] for name, alias in producers().items()})
+            else:
+                report = storage_catalog.completion(policy.ROOT, args.shell)
         else:
             report = doctor(policy.ROOT)
         report.update(command=command, as_of=now_utc(), schema_version="storage-productivity/v1",
@@ -366,12 +405,20 @@ def main(argv=None):
             print(json.dumps(report, sort_keys=True, allow_nan=False))
         elif command == "insights":
             storage_insights.render(ui.View(fmt), report)
+        elif command == "completion":
+            # The shell definition must stay sourceable even when --format rich is requested.
+            sys.stdout.write(report["script"])
+        elif command == "help":
+            storage_catalog.render(ui.View(fmt), report)
         else:
             render(ui.View(fmt), report)
         return 2 if report["status"] in {"blocked", "unknown", "recovery_required"} else 0
     except ERRORS as exc:
-        error = dict(status="unknown", reason_code=reason(exc), execution_authorization=False)
-        if fmt == "json":
+        error = dict(status="unknown", reason_code=reason(exc), command=command,
+                     schema_version="storage-productivity/v1", as_of=now_utc(), execution_authorization=False)
+        if command == "completion" and fmt != "json":
+            print("Storage completion unavailable.", file=sys.stderr)
+        elif fmt == "json":
             print(json.dumps(error, sort_keys=True))
         else:
             ui.View(fmt).field("Evidence unavailable", error["reason_code"], "warn")

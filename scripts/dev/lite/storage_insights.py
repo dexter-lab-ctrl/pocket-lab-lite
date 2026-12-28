@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import timedelta
 import os
+from itertools import islice
 import time
 
 import dev_storage_maintenance as maintenance
@@ -136,7 +137,9 @@ def measurements(root, within, issues):
                 issues.append("R02_ROLLOVER_PENDING")
             if exists(domain, r02.HISTORY):
                 with relative_dir(domain, r02.HISTORY, private=True) as history:
-                    names = sorted(name for name in os.listdir(history) if name.endswith(r02.ROLLOVER_SUFFIX))
+                    with os.scandir(history) as entries:
+                        names = sorted(entry.name for entry in islice(entries, 2 * r02.MAX_HISTORY)
+                                       if entry.name.endswith(r02.ROLLOVER_SUFFIX))
                     if len(names) > 8:
                         issues.append("R02_HISTORY_PAGE_LIMIT")
                     for name in names[:8]:
@@ -231,7 +234,8 @@ def report(root, days):
     else:
         advice = ("Use producer preflight before planning a large operation.", "help -- --search preflight")
     result.update(issues=sorted(set(issues)), status="unknown" if not result["count"] else
-                  "partial" if issues or result["missing_days"] or not result["deltas"]["managed_bytes"] else "complete",
+                  "partial" if issues or result["missing_days"] or not result["deltas"]["managed_bytes"]
+                  or latest.get("coverage") != "complete" else "complete",
                   recommendation=advice[0], next_command="task lite:dev:storage:" + advice[1],
                   through=p.utc(end.isoformat()), execution_authorization=False)
     return result
@@ -287,6 +291,8 @@ def render(view, data):
     view.field("R04 settlements", counts((data["settlements"] or {}).get("outcomes")))
     current = data["slot"] or {}
     view.field("Current local slot", current.get("state"))
+    if current.get("state") == "retained_incomplete":
+        view.line("Protected incomplete output remains. Released allowance is not physical reclamation.", "warn")
     if "recorded_at" in current:
         view.field("Settlement timestamp", current["recorded_at"])
         view.field("Released allowance", size(current["released_allowance_bytes"]))

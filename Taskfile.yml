@@ -95,6 +95,23 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py insights --storage-task={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:storage:help:
+    desc: Search local storage tasks by category, producer or reason code
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py help --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:completion:
+    desc: Print static storage task completion for Bash or Zsh without installation
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:storage:productivity:regression:
+    desc: Isolated Doctor, preflight, observations, task discovery and editor contracts
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_productivity.py'
+
   lite:dev:storage:terminal:regression:
     desc: Isolated storage presentation, console and machine compatibility tests
     cmds:

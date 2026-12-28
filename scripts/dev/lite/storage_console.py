@@ -12,11 +12,12 @@ from storage_views import answer
 MENU = (
     "Storage overview (cached)", "Maintenance preview", "Run Observe (writes observation evidence only)",
     "Artifact inventory", "Producer measurements", "Recovery status", "Workspace coordination",
-    "Scheduler status", "Operation history", "Help and task reference", "Seven-day insights",
+    "Scheduler status", "Operation history", "Help and task reference (search)", "Seven-day insights",
+    "Storage Doctor", "Producer preflight (advisory)",
 )
 
 
-def schedule_details(view, root):
+def schedule_details(view, root, *, command=None):
     """Optional human-only systemd observations, after the maintenance lock."""
     try:
         from dev_storage_schedule import render, systemctl
@@ -24,7 +25,7 @@ def schedule_details(view, root):
         details = {}
         for suffix, keys in ((".timer", ("LastTriggerUSec", "NextElapseUSecRealtime")),
                              (".service", ("ActiveState", "ExecMainStartTimestamp", "Result"))):
-            code, raw = systemctl("show", stem + suffix, "--property=" + ",".join(keys + ("LoadState",)))
+            code, raw = (command or systemctl)("show", stem + suffix, "--property=" + ",".join(keys + ("LoadState",)))
             if code:
                 continue
             pairs = dict(line.split("=", 1) for line in raw.splitlines() if "=" in line)
@@ -93,9 +94,25 @@ def route(key, fmt, view):
     # No shell and no free-form command line. Only Observe can refresh evidence.
     from dev_storage_manager import main as manager
     display = ["--format", fmt]
-    if key == 11:
-        from storage_productivity import main
-        return main(["insights", *display])
+    if key in (10, 11, 12, 13):
+        from storage_productivity import main, producers
+        if key == 10:
+            query = answer("Task, producer, category or code (Enter for all, Q back) > ")
+            if query.lower() == "q":
+                return 0
+            if len(query) > 80 or not query.isprintable():
+                view.line("Use up to 80 printable characters.", "warn")
+                return 2
+            return main(["help", *display, "--search=" + query])
+        if key == 13:
+            names = sorted(producers())
+            for number, name in enumerate(names, 1):
+                view.line(f"  {number}  {name}")
+            selected = answer("Producer number or Enter to return > ")
+            if selected not in {str(n) for n in range(1, len(names) + 1)}:
+                return 0
+            return main(["preflight", "--producer", names[int(selected) - 1], *display])
+        return main(["insights" if key == 11 else "doctor", *display])
     if key == 3:
         view.line("Refresh observation evidence now. No lifecycle effects.")
         if answer("Type observe to run once, or Enter to go back > ") != "observe":
@@ -113,13 +130,7 @@ def route(key, fmt, view):
               4: ["inventory"], 8: ["maintenance", "schedule-status"], 9: ["history"]}
     if key in routes:
         return manager([*routes[key], *display, "--interactive"])
-    view.heading("Task reference")
-    for name in ("maintenance:status", "maintenance:preview", "maintenance:observe", "inventory",
-                 "explain", "history", "p5:r02:status", "p5:r03:status", "p5:r04:status"):
-        view.line("  task lite:dev:storage:" + name)
-    view.line("  Append -- --format json for machine output. B or Q leaves review.")
-    view.line("  docs/development/developer-storage-lifecycle.md")
-    return 0
+    return 2
 
 
 def main(argv=None):

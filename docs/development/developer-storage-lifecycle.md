@@ -4,6 +4,104 @@
 
 **P2:** report-only implementation with an independent continuation qualification executed on the Dev-PC. Focused Q0-Q6 evidence is recorded below; the final documentation, repository, and exact-head CI gates remain distinct from the historical implementation handover and from P7 production qualification. No merge, release, deployment, NAS operation, or lifecycle execution is authorized by this document.
 
+## Developer productivity and operational insights
+
+**Source implemented · Codex qualification pending · UNVALIDATED**
+
+Start with the question you need to answer. These commands use the same local Dev/Test workspace as the storage console. They never run a producer.
+
+| Question | Command |
+|---|---|
+| What needs attention first? | `task lite:dev:storage:doctor` |
+| Does the source package peak fit? | `task lite:dev:storage:preflight -- --producer source-packaging` |
+| What changed in the last week? | `task lite:dev:storage:insights -- --days 7` |
+| What does a reason code mean? | `task lite:dev:storage:help -- --search P5_R03_WRAPPER_ACTIVE` |
+| Which tasks deal with recovery? | `task lite:dev:storage:help -- --search recovery` |
+| Which producer inputs are supported? | `task lite:dev:storage:help -- --search preflight` |
+
+Console **10** searches task metadata. **11** reviews seven days, **12** runs Doctor and **13** offers a numbered producer picker. Empty selection cancels preflight. No free-form command is dispatched. The existing **03** confirmation remains the only console path that requests Observe.
+
+### Read a diagnosis before planning work
+
+Doctor groups live capacity and policy observations, producer readiness, maintenance and evidence gaps. Each finding includes scope, UTC timestamp, state, code and explanation. The investigation command prioritizes recovery, then a blocked operation, an unknown result, a warning and a deferral. A missing dependency cannot prove readiness. A healthy observation applies to its own scope only.
+
+- Source and WSL guest may describe the same filesystem. Never sum them. Windows backing is discovered from the workspace mapping. Native Linux omits that extra backing requirement. A configured archive destination is observed independently. NAS remains disabled in this projection.
+- Managed coverage and pressure come from the existing bounded maintenance status. A cached R01 observation can be stale even when recent. No read-side reproving or automatic Observe occurs.
+- R02 transition samples cannot reduce initial demand. R03 may require owner review even if storage looks ample. R04 distinguishes an occupied shared slot, an unavailable coordinator and a locally serialized workspace without enrollment.
+- User scheduling configuration, timer enablement, activity and a service result with a recorded start time are separate observations. A missing user manager yields unknown. A successful service exit alone cannot establish that an observation was published.
+
+### Advisory producer capacity
+
+Use one exact `--producer` selector. The checks use the standard entry point’s paths, P4 class/profile bindings and the P5 reservation assessor. P4 artifact shape limits and P5 peak allowances have different purposes.
+
+| Producer | Assessed boundaries | Conditions outside the assessment |
+|---|---|---|
+| `source-packaging` | Source, package output and existing private same-mount temporary root | No directory creation or mode repair. A Syft candidate must exist. The real producer verifies the tool and clean source. |
+| `browser-tests` | Source, managed browser output, npm and configured temporary path | Browser availability and actual workload |
+| `qualification-controller` | Standard new run parent, nested evidence, npm and pip | Custom paths, existing run resume, qualification grants and execution |
+| `developer-tool-cache` | Managed generation, pip and existing writable first-choice TMPDIR | No temporary probe file. Fallback selection, tool ID and intent remain producer responsibilities. |
+
+The assessor groups common filesystems, applies byte and inode reserves and tests all applicable physical mappings against the full peak. It gives no credit for planned cleanup. The local reservation gate and shared coordinator serialize work. A local active reservation or occupied shared slot blocks the advisory. An unenrolled checkout can receive a warning about local-only coordination. An unavailable required observation yields unknown. Inspection cannot acquire a reservation, release an allowance, enroll, sign, resolve recovery or authorize a job.
+
+`proceed` and `proceed_with_warning` describe a point-in-time estimate. `blocked` and `unknown` require review. At execution the real producer must revalidate and obtain its own reservation. For cache generation, set the existing tool and intent inputs only at that boundary.
+
+### Review evidence over time
+
+The default window covers today through the report cutoff and the six preceding UTC dates. Select one to seven days. A row in the table shows the last publication on that date in GiB. A question mark means unknown or inapplicable. JSON preserves exact bytes, run IDs, timestamps, workspace, source commit and tree, policy and configuration digests. The report shows the number of distinct published observations available, not an expected schedule count.
+
+1. A validated SQLite publication takes precedence over the convenience copy with the same run ID. Legacy JSON cannot establish a trend. A single run gives insufficient history.
+2. Deltas compare the earliest and latest available samples of each metric. Comparisons require matching source, workspace, platform, configuration and policy throughout the selected observations and distinct timestamps. A managed total additionally requires complete SQLite accounting with matching observed and allocated values. Missing observations are never interpolated. Guest and host deltas describe free space. Managed deltas describe allocation.
+3. R02 supplies the latest measurement and up to eight linked historical rollover pairs by ID. Sampled high-water values can miss intervening peaks. The current R03 slot is shown separately, even outside the time window. Retained-incomplete or abandoned work is never counted as producer success. Receipt-based released allowance does not establish physical savings. Logical file size and allocated blocks are separate measures.
+4. The P3 section uses the first 40 effective receipts in operation-ID order, filtered by recorded timestamp. Use `history` for further pages. Undated unresolved entries have no invented date. R04 counts dated terminal producer claims for this workspace, excluding P3 claims and compacted history. Local and shared records can describe the same work. Never add their counts.
+5. Scheduled outcomes count published observations only. Skipped, paused, coalesced and failed-before-publication invocations may leave no sample. Recorded elapsed and process CPU milliseconds cover the observation from the start of P5 collection through the SQLite session, before convenience publication. They exclude CLI startup and do not count child CPU. Unknown overhead remains unknown.
+
+**Optional history contract.** Only a successful persistent manual or scheduled Observe reaches the best-effort writer after the SQLite commit. The private sibling `.pocketlab-dev/storage-insights/observations.json` uses `storage-observations/v1` with compact allowlisted fields and a consistency digest. It confers no trust or execution rights. The cache retains at most 84 distinct runs and 128 KiB, pruning samples older than seven elapsed days on the next publication. The report always enforces its calendar window. One exclusive temporary slot of at most 128 KiB bounds interrupted writes. A malformed cache, unsafe path or leftover staging file can prevent further convenience writes. Preserve uncertain files for review. Authoritative observations, reservations and receipts are independent. Doctor, Preview, Insights and task search never create history.
+
+### Command discovery and shell completion
+
+`task lite:dev:storage:help` reads the root Taskfile as data. The seven groups cover everyday monitoring, diagnostics and preflight, maintenance and insights, producers, policy and lifecycle administration, recovery and coordination, and qualification. Search accepts up to 80 printable characters. P2 signals and references, the R03 reason registry and the terminal guide supply contextual explanations. Input names are shown without values. Protected/native tasks keep their original prerequisites and formats. A command listing is never approval.
+
+Choose the appropriate shell. Save the definition in a new private location, inspect it, then source it explicitly. For Bash, one session can use the following commands.
+
+```bash
+completion_dir="$(mktemp -d)" || exit 1
+task lite:dev:storage:completion -- --shell bash > "$completion_dir/storage.bash"
+cat "$completion_dir/storage.bash"
+# After review
+source "$completion_dir/storage.bash"
+```
+
+For Zsh with completion initialized, use the following commands.
+
+```zsh
+completion_dir="$(mktemp -d)" || exit 1
+task lite:dev:storage:completion -- --shell zsh > "$completion_dir/storage.zsh"
+cat "$completion_dir/storage.zsh"
+# After review
+source "$completion_dir/storage.zsh"
+```
+
+Try completing `task lite:dev:storage:doc` with Tab. The definition replaces the current shell’s task completion for this session. Start a fresh shell to return to its prior configuration. Recreate the definition after Taskfile changes. Neither generation nor completion edits a startup file. Tab uses literal task names without invoking Task, reading storage, running producers or evaluating command text.
+
+### VS Code workspace tasks
+
+Open the repository in the Linux or WSL development environment with the existing project tooling available. In the Command Palette choose **Tasks: Run Task** and filter for **Pocket Lab Lite · Storage**. Choose Overview, Doctor, Preflight, Preview, Insights, Producer Measurements or Operation History for reads. Preflight presents four fixed options. **Observe (refresh evidence)** explicitly requests a publication. All eight use a process task from the workspace root in the integrated terminal. No extension, folder-open action, file watcher, approval or background process is added.
+
+### Output and independent qualification
+
+Use `-- --format text`, `-- --format rich` or `-- --format json` after the task name alongside command-specific arguments. Redirected defaults for the new reports are JSON. Completion emits sourceable plain shell text by default and for both human formats, with JSON available explicitly. Machine output follows `contracts/dev-storage/storage-productivity.schema.json`. No report grants execution. A returned report exits 2 for blocked, recovery-required or unknown. Warning, deferred and partial reports still require reading the status even with exit 0. Invalid options emit a generic error on stderr and exit 2. Existing storage commands retain their own contracts.
+
+**Codex handover · none of these steps were run during authoring.**
+
+1. Record the remote draft head and tree, local identity, free space and tool availability. Run `task lite:dev:storage:productivity:regression`, then `task lite:dev:storage:terminal:regression`. Record skips and unavailable shells.
+2. Run the existing `lite:dev:storage:regression`, `p2:regression`, `p3:regression`, `p4:regression`, `p5:regression` and `p5:r05` tasks under the same storage prefix. Preserve existing gates and exclusions.
+3. On the Dev-PC, compare read-only JSON, narrow/plain and Rich views against the existing native evidence. Exercise all four selectors without launching a producer, check the console’s cancellation paths, try both shells in isolated sessions and verify the seven editor reads. Inspect the Observe definition without activating a live writer.
+4. Use disposable fixtures for Observe, failure injection, invalid bindings, cache caps and corruption. Measure elapsed time, CPU and peak staging bytes. Confirm no evidence change on reads, including before and after protected-context refusals. Keep live activation and historical cleanup outside this work.
+5. Run `task lite:docs:generate`, `task lite:docs:check` and `task lite:check`. Review generated task references, Codebase Map, contract changes and source-census implications. Keep historical records intact.
+6. Publish scoped corrections on the feature branch. Repeat affected gates and verify required CI on the final exact head. Report evidence, exclusions and remaining risks for Owner review. No merge or release is implied.
+
+To roll back, stop sourcing optional completion definitions and revert the feature commits in reverse order after review. Leave SQLite, R02–R04 evidence and any uncertain convenience files intact. No migration or scheduler change is needed.
+
 ## Development Storage terminal experience
 
 **Source implementation · independent qualification pending · UNVALIDATED / NOT RUN**
@@ -72,7 +170,7 @@ Cache                     … Build PyPI environment
 
 ### Specialized tasks and machine-only exceptions
 
-Use the prefix `task lite:dev:storage`. Suffixes below omit the initial separator. Braces expand into the listed alternatives. The original 121 task definitions live in the root Taskfile. The console and two terminal tasks bring the total to 124.
+Use the prefix `task lite:dev:storage`. Suffixes below omit the initial separator. Braces expand into the listed alternatives. PR #677 brought the original 121 storage tasks to 124. The productivity increment adds five commands and a regression lane. Use the live task catalog for the current inventory.
 
 | Suffix or family | Entry point and output contract |
 |---|---|
