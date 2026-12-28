@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import jsonschema
 import json
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ from storage.commands import PAGES, anchor, inventory
 from storage.source import MODEL, ROOT, Sources, clean, exact, validate_model
 from storage.views import (
     ART, DOC, GUIDE, OVERVIEW, architecture, configuration, data, diagram_assets,
-    evidence, producers, reason_index, reason_page, references,
+    evidence, producers, reason_index, reason_page, references, samples, preflight_states,
 )
 
 GENERATOR = "scripts/docs/storage/generate.py"
@@ -40,6 +41,11 @@ def verify_links(src, outputs, tasks):
     authored = {path: src.read(path) for path in src.tracked
                 if path.startswith("docs/development/storage/") and path.endswith(".md")}
     nav = src.read("mkdocs.yml")
+    projected = {path for path in outputs if path.endswith(".md")}
+    declared = {"docs/" + item for item in re.findall(
+        r": ((?:generated/)?development/storage/[\w-]+\.md)\s*$", nav, re.M)}
+    if declared != projected | set(authored):
+        raise ValueError("Storage navigation does not match page ownership")
     for name, task in tasks.items():
         page = outputs[DOC + task["page"] + ".md"]
         if page.count("{#" + anchor(name) + "}") != 1:
@@ -51,6 +57,8 @@ def verify_links(src, outputs, tasks):
         if nav.count(": " + path[5:] + "\n") != 1:
             raise ValueError("Expected exactly one canonical nav entry " + path)
         for url in re.findall(r"\]\(([^) ]+)\)", body):
+            if "/blob/main/contracts/dev-storage/" in url:
+                src.path(url.split("/blob/main/")[1].split("#")[0])
             if url.startswith("https://"):
                 continue
             base, _, fragment = url.partition("#")
@@ -59,8 +67,12 @@ def verify_links(src, outputs, tasks):
                 raise ValueError(f"Broken reference {path}: {url}")
             if fragment and target.startswith(DOC) and "{#" + fragment + "}" not in outputs[target]:
                 raise ValueError("Broken storage anchor " + url)
-        if path in authored:
-            check_examples(body, tasks)
+            if fragment and target in authored:
+                headings = re.findall(r"^#+ (.+)$", authored[target], re.M)
+                slugs = {re.sub(r"[- ]+", "-", re.sub(r"[^\w -]", "", h.lower())) for h in headings}
+                if fragment not in slugs and "{#" + fragment + "}" not in authored[target]:
+                    raise ValueError("Broken handbook anchor " + url)
+        check_examples(body, tasks)
     legacy = "docs/development/developer-storage-lifecycle.md"
     if legacy not in src.tracked or legacy[5:] not in nav:
         raise ValueError("Historical route lost")
@@ -76,7 +88,8 @@ def check_examples(body, tasks):
             words = shlex.split(line)
             if (any(c in line for c in ";&|`$<>()") or len(words) < 2 or words[0] != "task"
                     or words[1] not in tasks or tasks[words[1]]["effect"] not in {"read", "console"}
-                    or tasks[words[1]]["internal"] or (len(words) > 2 and words[2] != "--")):
+                    or tasks[words[1]]["internal"] or tasks[words[1]]["inputs"]
+                    or len(words) == 3 or (len(words) > 2 and words[2] != "--")):
                 raise ValueError("Unsafe beginner example")
             opts = tasks[words[1]]["options"]
             args = iter(words[3:])
@@ -91,6 +104,8 @@ def check_examples(body, tasks):
                     val = next(args, None)
                     if not val or val.startswith("--"):
                         raise ValueError("Missing example argument")
+                    if flag == "search" and (len(val) > 80 or not val.isprintable()):
+                        raise ValueError("Invalid search example")
                     choices = [str(x) for x in spec["choices"]]
                     if spec["kind"] == "int":
                         number = int(val)
@@ -105,6 +120,39 @@ def check_examples(body, tasks):
                 raise ValueError("Inconsistent example options")
 
 
+def reconcile_catalog(src, tasks):
+    """Compare the public help declarations and IDE shortcuts without importing their owners."""
+    from storage.source import BASE, DEV
+    catalog = DEV + "storage_catalog.py"
+    for field in ("INPUTS", "OPTIONS"):
+        for suffix, example in src.literal(catalog, field).items():
+            name = BASE + ":" + suffix
+            row = tasks.get(name)
+            flags = set(re.findall(r"--([a-z0-9-]+)", example))
+            if not row or row["internal"] or not flags <= row["options"].keys():
+                raise ValueError("Stale terminal catalog " + name)
+    editor = src.json(".vscode/tasks.json")
+    choices, = [i["options"] for i in editor["inputs"] if i["id"] == "storageProducer"]
+    if sorted(choices) != tasks[BASE + ":preflight"]["options"]["producer"]["choices"]:
+        raise ValueError("IDE preflight drift")
+    for shortcut in editor["tasks"]:
+        args = shortcut.get("args", [])
+        if not args or not exact(args[0]):
+            continue
+        name = args[0]
+        if (shortcut.get("command") != "task" or shortcut.get("type") != "process"
+                or name not in tasks or tasks[name]["internal"] or "editor" in tasks[name]):
+            raise ValueError("Invalid IDE task " + name)
+        row = tasks[name]
+        if row["effect"] == "read":
+            for choice in choices:
+                example = " ".join(args).replace("$" + "{input:storageProducer}", choice)
+                check_examples("```bash\ntask " + example + "\n```", tasks)
+        elif name != BASE + ":maintenance:observe" or len(args) != 1 or row["effect"] != "refresh":
+            raise ValueError("Unreviewed IDE effect " + name)
+        row["editor"] = clean(shortcut["label"])
+
+
 def build(src, *, strict, render=diagram_assets):
     model = validate_model(src, src.yaml(MODEL))
     changed = src.reviewed(model["review"])
@@ -112,7 +160,9 @@ def build(src, *, strict, render=diagram_assets):
         raise ValueError("Manual review required for " + ", ".join(changed))
     for path in (GENERATOR, "scripts/docs/storage/views.py", "scripts/docs/storage/commands.py",
                  "scripts/docs/storage/source.py", "scripts/docs/graphviz/graphviz_renderer.py",
-                 "scripts/docs/graphviz/architecture_model.py", ".vscode/tasks.json"):
+                 "scripts/docs/graphviz/architecture_model.py", "scripts/docs/graphviz/architecture_pages.py",
+                 "scripts/docs/graphviz/svg_icon_embedder.py", "scripts/docs/graphviz/icon_registry.py",
+                 ".vscode/tasks.json"):
         src.read(path)
     tasks = inventory(src, strict)
     for item in tasks.values():
@@ -121,6 +171,7 @@ def build(src, *, strict, render=diagram_assets):
         if item["owner"] not in model["components"]:
             raise ValueError("Unknown component")
         src.read("docs/development/storage/" + item["guide"] + ".md")
+    reconcile_catalog(src, tasks)
     parts, outputs = architecture(src, model, render)
     parts["data"].extend(data(src))
     parts["producers"].extend(producers(src))
@@ -128,15 +179,22 @@ def build(src, *, strict, render=diagram_assets):
     parts["evidence"].extend(evidence(model))
     reasons = reason_index(src)
     parts["reasons"].extend(reason_page(reasons, tasks))
-    for page, text in references(tasks, reasons):
+    for page, text in references(tasks, reasons, samples(src), preflight_states(src)):
         parts[page].append(text)
     if set(parts) != TITLES.keys():
         raise ValueError("Unexpected storage page set")
+    schema = src.json("contracts/metadata/development-storage-output.schema.json")
+    for path in sorted(src.tracked):
+        if path.startswith("docs/development/storage/") and path.endswith(".md"):
+            src.read(path)
+    src.read("mkdocs.yml")
+    source_id = fingerprint(src.digests)
     for key, title in TITLES.items():
         intro = OVERVIEW[key][1] if key in OVERVIEW else "Source-derived reference for the local development checkout."
         warning = '!!! warning "Input review pending"\n    Do not rely on these projections.\n\n' if changed else ""
         page = (f"---\ntitle: {json.dumps(title)}\ndescription: {json.dumps(intro)}\ngenerated: true\n"
                 f"audience: development\npage_type: reference\nconfidence: source-derived\ngenerator: {GENERATOR}\n"
+                f"schema_revision: 1\nsource_fingerprint: {source_id}\nvalidation_status: generated\n"
                 f"---\n\n# {title}\n\n[Development Storage Framework]({GUIDE}index.md) · "
                 f"[Assurance](evidence.md) · [Command index](everyday.md)\n\n{warning}{intro}\n\n"
                 + "\n\n".join(parts[key]))
@@ -150,6 +208,9 @@ def build(src, *, strict, render=diagram_assets):
                     inputs=src.digests, pending_review=changed, tasks=task_map,
                     storage_count=sum(map(exact, tasks)), reasons=len(reasons),
                     outputs={path: sha(value) for path, value in outputs.items()})
+    if source_id != manifest["source_fingerprint"]:
+        raise ValueError("Late handbook input")
+    jsonschema.Draft202012Validator(schema).validate(manifest)
     outputs[MANIFEST] = stable(manifest)
     for text in outputs.values():
         clean(text)

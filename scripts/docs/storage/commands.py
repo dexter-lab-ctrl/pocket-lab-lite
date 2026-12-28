@@ -140,9 +140,11 @@ def options(src, module, flags, required=()):
         opts = decl.get(flag)
         if opts is None and flag in DISPLAY:
             opts = ui[flag]
-        if opts is None and module == "qualification_machine_controller" and flag in {
-                "authorization", "promotion-public-key", "recovery-authorization", "recovery-public-key"}:
-            opts = {"type": ast.Name(id="Path")}
+        if opts is None and module == "qualification_machine_controller":
+            for loop in ast.walk(src.tree(DEV + module + ".py")):
+                if (isinstance(loop, ast.For) and isinstance(loop.iter, ast.Tuple)
+                        and getattr(loop.target, "id", "") == "arg" and flag in ast.literal_eval(loop.iter)):
+                    opts = {"type": ast.Name(id="Path")}
         if opts is None:
             raise ValueError(f"Undeclared option {module} --{flag}")
         action = getattr(opts.get("action"), "value", "")
@@ -247,7 +249,10 @@ def route(src, row):
                 required = ("output",)
             if handler == "qualification_credentials":
                 required = ("role", "current-public-key", "review-digest", "review-attestation")
-                flags = required + ("replacement-public-key", "expires-at")
+                if action == "rotate":
+                    required += ("replacement-public-key",)
+                flags = required
+                outcome = "Credential change requires independent review. Expiry applies to renew only. Preserve trust history."
             if handler == "qualification_machine_controller":
                 flags = ("run-root",) + {"machine-prepare": (), "machine-revoke": ("confirm-recovery-disposed",),
                         "machine-activate": ("authorization", "promotion-public-key", "recovery-authorization", "recovery-public-key")}[action]
@@ -282,14 +287,25 @@ def route(src, row):
     if effect != "unknown" and wrapped and handler not in {"storage_watch_cli", "storage_productivity"}:
         if "task_args" not in src.read(DEV + handler + ".py"):
             raise ValueError("Missing display boundary " + name)
-    opts = options(src, handler, flags, required)
+    opts = {} if effect == "unknown" else options(src, handler, flags, required)
+    if handler == "storage_watch_cli" and action in {"enable", "test", "status"}:
+        outcome += " Windows and macOS require independent POCKETLAB_WATCH_HELPER and POCKETLAB_WATCH_SHA256. WSL2 also requires WSL_INTEROP."
+    if handler == "storage_watch_cli" and action == "enable":
+        outcome += " Cooldown 60–86400 seconds. Attempts 1–3. Enable replaces the previous waiting queue."
+    if suffix == "inventory":
+        outcome += " Supply at most 32 repo-relative manifests. Measurement uses bounded metadata."
+    if suffix == "plan":
+        outcome += " POCKETLAB_STORAGE_ACTION choices · " + ", ".join(sorted(
+            src.literal(DEV + "dev_storage_planning.py", "ACTIONS"))) + ". A plan grants no approval."
+    if handler == "storage_productivity" and action == "help":
+        outcome += " Search accepts at most 80 printable characters."
     if not example:
         example = " ".join("--" + opt + ("" if spec["kind"] == "flag" else " <" + opt.upper() + ">")
                            for opt, spec in opts.items() if spec["required"])
     inputs = sorted(set(re.findall(r"\b(?:POCKETLAB_[A-Z0-9_]+|OWNER_(?:PUBLIC|PRIVATE)_KEY)\b", body)))
     sources = sorted(set(re.findall(r"(?:scripts/dev/|tests/)[\w./-]+\.(?:py|sh|mjs)\b", body)) & src.tracked)
     for path in sources:
-        src.path(path)
+        src.read(path)
     page = category(name, effect, owner)
     return dict(page=page, owner=owner, guide=guide, effect=effect, options=opts, handler=handler,
                 outcome=outcome, example=example, inputs=inputs, sources=sources,
@@ -300,9 +316,17 @@ def inventory(src, strict=True):
     rows = selected(taskfiles(src))
     reviewed = src.yaml(MODEL)["review"]
     for name, row in rows.items():
-        if not re.fullmatch(r"[\w:.-]+", name) or not row["spec"].get("desc"):
+        if (not re.fullmatch(r"[\w:.-]+", name) or not isinstance(row["spec"].get("desc"), str)
+                or not row["spec"]["desc"].strip()):
             raise ValueError("Missing task identity or description " + name)
-        row.update(route(src, row))
+        try:
+            row.update(route(src, row))
+        except KeyError as exc:
+            if strict:
+                raise ValueError("Review new command route " + name) from exc
+            row.update(route(src, dict(row, commands=[])))
+        if row["source"] not in reviewed and exact(name):
+            row["effect"] = "unknown"
         if strict and (row["effect"] == "unknown" or (exact(name) and row["source"] not in reviewed)):
             raise ValueError("Unreviewed task " + name)
         if strict and row["effect"] == "read" and row["deps"]:

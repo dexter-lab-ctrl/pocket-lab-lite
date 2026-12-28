@@ -183,7 +183,7 @@ HUBS: dict[str, dict[str, Any]] = {
             ("Task Reference", "generated/enterprise/engineering/task-reference.md", "Executable engineering handbook generated from Taskfiles."),
             ("Contributing", "generated/development/contribution-review.md", "Contribution and review workflow."),
         ],
-        "search_terms": ["developer setup", "api frontend", "event nats", "test pocket lab", "task reference"],
+        "search_terms": ["development storage", "developer setup", "api frontend", "event nats", "test pocket lab", "task reference"],
     },
     "security-assurance": {
         "title": "Security & Assurance",
@@ -330,6 +330,7 @@ TRACE_ACTION_FEATURE = {
 }
 
 SEARCH_ALIASES = {
+    "development storage": ["disk pressure", "storage doctor", "storage watch", "preflight", "interrupted producer"],
     "device offline": ["agent stopped", "node disconnected", "device not reachable", "restart agent"],
     "add device": ["join device", "device invite", "enroll device", "bootstrap device"],
     "remote access not ready": ["tailscale unavailable", "tailnet problem", "remote access broken"],
@@ -346,6 +347,7 @@ SEARCH_ALIASES = {
 }
 
 SEARCH_DESTINATIONS = {
+    "development storage": ["development/storage/index.md", "development/storage/troubleshooting.md"],
     "device offline": ["generated/enterprise/hubs/operate.md", "generated/production/troubleshooting.md", "generated/enterprise/journeys/devices.md"],
     "add device": ["generated/enterprise/journeys/devices.md", "generated/production/devices.md"],
     "remote access not ready": ["generated/enterprise/journeys/remote-access.md", "generated/production/remote-access.md", "generated/enterprise/operate/troubleshooting.md"],
@@ -1006,6 +1008,8 @@ def _intents(path: str, page_type: str, owner: str) -> list[str]:
 def _generator_for(path: str, generated: bool) -> str:
     if not generated:
         return path
+    if path.startswith("generated/development/storage/"):
+        return "scripts/docs/storage/generate.py"
     if path.startswith(("generated/enterprise/hubs/", "generated/enterprise/journeys/", "generated/enterprise/documentation-platform/")):
         return "scripts/docs/enterprise/documentation_ia.py"
     if path.startswith("generated/enterprise/"):

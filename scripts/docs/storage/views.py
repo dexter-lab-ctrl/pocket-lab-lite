@@ -76,8 +76,9 @@ def architecture(src, model, render=diagram_assets):
         if "edges" in view:
             files.update(render(key, view, components))
             path = "../../../assets/development-storage/" + key
-            for theme in ("light", "dark"):
-                out.append(f'[![{view["title"]}. {view["summary"]}]({path}/{theme}.svg#only-{theme})]({path}/{theme}.svg)')
+            from architecture_pages import _diagram
+            out.append(_diagram(key, view["summary"], storage=True))
+            out.append(f"[Light SVG]({path}/light.svg) · [Dark SVG]({path}/dark.svg)")
             out.append("Open either SVG for component links. Solid arrows show interactions, dotted arrows show evidence. Boxes group ownership.")
             sources = sorted({components[c][-1] for a, _, b in view["edges"] for c in (a, b)})
         else:
@@ -94,6 +95,13 @@ def architecture(src, model, render=diagram_assets):
         rows = view.get("steps", view.get("edges"))
         out.append(details("Read the path as text", table(["From", "Condition or interaction", "To"], rows)))
         out.append("Sources · " + " · ".join(link(p) for p in sources))
+    for page, contract, field in (
+            ("lifecycle", "p3-operation", "state"), ("maintenance", "p5-r03-recovery-status", "status"),
+            ("maintenance", "p5-r04-coordination", "state"), ("data", "storage-watch", "status"),
+            ("system", "storage-productivity", "status")):
+        path = CONTRACT + contract + ".schema.json"
+        states = src.json(path)["properties"][field]["enum"]
+        parts[page].append(f"**{contract} · {field}** · {link(path)}\n\n" + ", ".join(f"`{s}`" for s in states))
     parts["system"].append("## Component catalog")
     for key, (name, _, zone, role, path) in sorted(components.items()):
         parts["system"].append(f"### {name} {{#component-{key}}}\n\n{role}. Boundary **{zone}**. {link(path)}")
@@ -132,7 +140,8 @@ def data(src):
         tables, relations = ddl(raw)
         yield f"## {title} {{#schema-{module}}}"
         yield ("Only declared foreign keys are drawn. Read the parent on the left. "
-               "An event can have at most one delivery row. A shared field name alone establishes no foreign key.")
+               + ("An event can have at most one delivery row. " if module == "storage_watch_db" else "")
+               + "A shared field name alone establishes no foreign key.")
         lines = ["erDiagram", "    accTitle: " + title, "    accDescr: Schema declarations and explicit references only"]
         for name, cols in tables.items():
             lines.extend([f"    {name} {{", *[f"        {typ} {col}" for col, typ in cols], "    }"])
@@ -189,6 +198,14 @@ Bytes measure allocation and capacity. Logical file length can overstate sparse 
            ". Watch defaults to off. Review [adapter options](operations.md) and inspect "
            "[current-user settings](../../../development/storage/notifications.md). " +
            "Use the [profile limits](" + GIT + "/blob/main/" + DEV + "dev_storage_profiles.py) for per-class limits.")
+    yield "## Full-peak planning allowances"
+    reservations = DEV + "dev_storage_reservation.py"
+    peaks = assignment(src, reservations, "PEAKS")
+    yield ("Expressions from " + link(reservations) + ". GIB is 1024³ bytes. These allowances include staging. "
+           "They are neither observed maxima nor user overrides.")
+    yield table(["Producer route", "Peak bytes", "Peak inodes"],
+                [(ast.literal_eval(k), ast.unparse(v.elts[0]), ast.unparse(v.elts[1]))
+                 for k, v in zip(peaks.keys, peaks.values)])
     yield "## Contract directory"
     rows = []
     for path in sorted(src.tracked):
@@ -201,7 +218,40 @@ Bytes measure allocation and capacity. Logical file length can overstate sparse 
     yield table(["Schema owner", "Declared version", "Top-level required fields"], rows)
 
 
+def assignment(src, path, key):
+    for node in src.tree(path).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == key:
+            return node.value
+    raise ValueError("Missing declaration " + key)
+
+
+def profiles(src):
+    path = DEV + "dev_storage_profiles.py"
+    activation = DEV + "dev_storage_activation.py"
+    declared = assignment(src, path, "PROFILES")
+    yield "## Resource profiles and activation"
+    yield ("Limits are code expressions in " + link(path) + ". MIB and GIB use powers of 1024. "
+           "A class still needs current, separately scoped " + link(activation, "activation evidence") + ".")
+    for k, v in zip(declared.keys, declared.values):
+        yield details(src.literal(path, k.id), table(["Limit", "Expression"],
+                      [(ast.literal_eval(field), ast.unparse(value)) for field, value in zip(v.keys, v.values)]))
+    base = sorted(ast.literal_eval(assignment(src, activation, "SCOPES").args[0]))
+    extra = next(n for n in src.tree(activation).body if getattr(n, "name", "") == "scopes_for")
+    cache_only = {ast.literal_eval(v) for n in ast.walk(extra) if isinstance(n, ast.Set) for v in n.elts}
+    if not cache_only:
+        raise ValueError("Revisit activation scopes")
+    yield ("Base P4 scopes · " + ", ".join(base) + ". Additional cache-only scopes · "
+           + ", ".join(sorted(cache_only)) + ". Recovery remains bound to the original capability.")
+    yield table(["Component producer", "Summary class"],
+                [(key, row[0]) for key, row in src.literal(path, "COMPONENTS").items()])
+    yield ("Docs and browser summaries use `" + src.literal(activation, "SUMMARY_CLASS") +
+           "`, with `" + src.literal(activation, "REPORT_CLASS") + "` for qualifying report trees. "
+           "Source packages use `" + src.literal(path, "PACKAGE_CLASS") + "`. Tool caches use `" +
+           src.literal(path, "CACHE_CLASS") + "`.")
+
+
 def producers(src):
+    yield from profiles(src)
     registry, _ = settings(src, "producer-registry")
     derived = src.json(CONTRACT + "derived-producer-registry.json")
     if derived["execution_authorization"] is not False:
@@ -299,7 +349,34 @@ def option_rows(options):
         yield [f"`--{key}`", opt["kind"], rule, "unset" if default is None else f"`{json.dumps(default)}`", values]
 
 
-def references(rows, reasons):
+SAMPLES = "tests/fixtures/docs/development-storage.json"
+
+
+def samples(src):
+    examples = src.json(SAMPLES)
+    for command, contract in (("preflight", "storage-productivity"), ("alerts", "storage-watch")):
+        sample = examples[command]
+        if sample["command"] != command or sample["execution_authorization"] is not False:
+            raise ValueError("Unsafe command fixture")
+        schema = src.json(CONTRACT + contract + ".schema.json")
+        jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker()).validate(sample)
+    return examples
+
+
+def preflight_states(src):
+    path = DEV + "storage_productivity.py"
+    fn = next(n for n in src.tree(path).body if getattr(n, "name", "") == "preflight")
+    maps = [ast.literal_eval(n.func.value) for n in ast.walk(fn)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get"
+            and isinstance(n.func.value, ast.Dict)]
+    mapping, = [m for m in maps if "healthy" in m and "recovery_required" in m]
+    states = {mapping.get(k, k) for k in src.literal(path, "PRIORITY") if k != "disabled"}
+    if not states <= set(src.json(CONTRACT + "storage-productivity.schema.json")["properties"]["status"]["enum"]):
+        raise ValueError("Unknown advisory preflight status")
+    return sorted(states)
+
+
+def references(rows, reasons, examples, states):
     index = " · ".join(f"[{title}]({slug}.md)" for slug, title in PAGES.items())
     counter = sum(exact(name) for name in rows)
     for page, title in PAGES.items():
@@ -319,10 +396,13 @@ def references(rows, reasons):
             yield page, f"**{title}** · {prerequisite} {stop}"
             if t["handler"] == "storage_productivity" and name.endswith(":preflight"):
                 yield page, ("Advisory full-peak estimate. The producer rechecks capacity and creates any reservation. "
-                             "Possible preflight dispositions include `proceed`, `proceed_with_warning`, `blocked` and `unknown`. "
-                             "Illustrative JSON excerpt · `{\"status\": \"unknown\", \"reservation_created\": false}`")
-            if t["handler"] == "storage_watch_cli":
-                yield page, 'Illustrative envelope excerpt · `{"schema_version":"storage-watch/v1","execution_authorization":false}`'
+                             "Possible dispositions · " + ", ".join(f"`{s}`" for s in states) + ". "
+                             "A missing measurement cannot reduce initial demand.")
+            for action, sample in examples.items():
+                if name == BASE + ":" + action:
+                    yield page, ("Illustration from " + link(SAMPLES, "synthetic fixtures") +
+                                 ". No live observation.\n\n```json\n" +
+                                 json.dumps(sample, indent=2, sort_keys=True) + "\n```")
             if t["internal"]:
                 yield page, "Internal dependency only. Invoke the owning public workflow."
             else:
@@ -339,8 +419,13 @@ def references(rows, reasons):
             yield page, forwarding + " " + t["outcome"]
             if t["options"]:
                 yield page, table(["Option", "Type", "Use", "Parser default", "Choices"], option_rows(t["options"]))
+            if "interactive" in t["options"]:
+                yield page, ("Interactive display requires a suitable TTY and a review-enabled path. "
+                             "JSON and protected contexts suppress rich review. The flag adds no action.")
             if t["inputs"]:
                 yield page, "Wrapper inputs (names only) · " + ", ".join(f"`{x}`" for x in t["inputs"])
+            if t.get("editor"):
+                yield page, "VS Code · " + link(".vscode/tasks.json", t["editor"])
             if t["aliases"]:
                 yield page, "Aliases · " + ", ".join(f"`{x}`" for x in t["aliases"])
             deps = [task_link(rows[d]) for d in t["deps"]]

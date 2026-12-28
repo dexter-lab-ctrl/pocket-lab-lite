@@ -65,6 +65,7 @@ def _diagram(
     *,
     component: bool = False,
     nested_page: bool = False,
+    storage: bool = False,
 ) -> str:
     if component:
         root = COMPONENT_DIAGRAM_ROOT
@@ -79,6 +80,11 @@ def _diagram(
     loading = "eager" if name == "complete-system" else "lazy"
     light = f"{root}/{folder}/{name}.light.svg"
     dark = f"{root}/{folder}/{name}.dark.svg"
+    if storage:
+        # Raw HTML resolves from the built page directory, one deeper than Markdown.
+        light = f"../../../../assets/development-storage/{name}/light.svg"
+        dark = f"../../../../assets/development-storage/{name}/dark.svg"
+        width_class = " pl-architecture-diagram--wide pl-storage-map"
     safe_alt = html.escape(alt, quote=True)
     return (
         f'<figure class="pl-architecture-diagram pl-architecture-diagram--{kind}{width_class}{poster_class}">\n'
@@ -543,7 +549,7 @@ def component_catalog_page(
         source_fingerprint,
     ) + f"""# Component catalog
 
-This catalog is generated from the canonical architecture model. Component names remain authoritative; icons are supplementary and locally owned.
+This catalog is generated from the canonical architecture model. For local producer responsibilities see the [Development Storage component map](../../development/storage/system.md).
 
 <div class="pl-architecture-table" markdown>
 

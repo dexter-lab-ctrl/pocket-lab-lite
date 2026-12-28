@@ -476,6 +476,22 @@ tasks:
       - 'test -n "{{.IDENTITY}}" && test -n "{{.ISSUER}}" || (echo "IDENTITY and ISSUER are required" >&2; exit 2)'
       - '{{.PYTHON}} scripts/docs/enterprise/release_provenance.py verify-release-set {{if .SIGNATURE_DIR}}--directory {{.SIGNATURE_DIR}}{{end}} --identity {{.IDENTITY}} --issuer {{.ISSUER}} {{if .PROMOTE}}--promote{{end}}'
 
+  lite:docs:storage:generate:
+    desc: Generate the offline Development Storage handbook, diagrams and source manifest
+    cmds:
+      - 'git ls-files -z | {{.PYTHON}} -B scripts/docs/storage/generate.py generate'
+
+  lite:docs:storage:check:
+    desc: Verify storage sources, effect review, navigation, owned assets and drift
+    cmds:
+      - 'git ls-files -z | {{.PYTHON}} -B scripts/docs/storage/generate.py check'
+      - task: lite:docs:storage:tests
+
+  lite:docs:storage:tests:
+    desc: Run isolated source and fixture tests for the Development Storage handbook
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -p no:cacheprovider -q tests/docs/test_storage_handbook.py'
+
   lite:docs:generate:
     desc: Generate contracts, catalogs, runtime evidence, architecture, Development/Production docs, SchemaSpy, and diagrams
     cmds:
@@ -486,6 +502,7 @@ tasks:
       - task: lite:docs:parity:generate
       - task: lite:docs:health:generate
       - task: lite:docs:architecture:generate
+      - task: lite:docs:storage:generate
       - task: lite:docs:knowledge:generate
       - task: lite:docs:intelligence:generate
       - task: lite:docs:development:generate
@@ -519,6 +536,7 @@ tasks:
       - task: lite:docs:runtime:check
       - task: lite:docs:parity:check
       - task: lite:docs:health:check
+      - task: lite:docs:storage:check
       - task: lite:docs:knowledge:check
       - task: lite:docs:codebase-map:check
       - task: lite:docs:intelligence:check

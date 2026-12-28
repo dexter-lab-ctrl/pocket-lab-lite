@@ -830,7 +830,17 @@ def build_browser_projection(model: dict[str, Any]) -> dict[str, Any]:
         # highest-value labels appear first; the bounded tail is only a
         # compact search aid and is not canonical source evidence.
         search[node["id"]] = re.sub(r"[^a-z0-9_./:@ -]+", " ", tokens)[:MAX_BROWSER_SEARCH_CHARS]
+    # Lossless default elision in the wire format only. All paths, labels,
+    # search tokens, connections and symbols stay in the projection. The
+    # inspector restores these shared defaults before binding controls.
+    defaults = {"arch": [], "boundaries": [], "knowledge": [], "symbols": [],
+                "generated": False, "critical": False, "loc": None, "l": None, "f": []}
+    for node in nodes:
+        for key, value in defaults.items():
+            if node[key] == value:
+                del node[key]
     projection = {
+        "node_defaults": defaults,
         "schema_version": "1.0.0", "source_fingerprint": model["source_fingerprint"], "root_id": model["topology"]["root_id"], "live_runtime": False,
         "statistics": model["statistics"], "documentation_health": model["documentation_health"], "nodes": nodes, "relationships": rels,
         # The browser inspector only needs labels for external relationship

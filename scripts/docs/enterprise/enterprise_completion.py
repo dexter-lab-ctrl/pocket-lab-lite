@@ -1067,6 +1067,19 @@ def documentation_quality(root:Path)->list[dict[str,Any]]:
         row={"domain":domain,"architecture_documented":"complete","api_documented":api,"events_documented":"complete","runbook_present":"complete","threat_model_present":"complete","operational_health_modeled":"complete" if domain in domains else "partial","evidence_coverage":evidence,"troubleshooting":"complete","release_impact":"complete","ownership":"complete","privacy_map":"complete","quality":"partial" if api=="partial" else "complete","implementation_status":"implemented"}
         if any(row[k] not in allowed for k in ["architecture_documented","api_documented","events_documented","runbook_present","threat_model_present","operational_health_modeled","evidence_coverage","troubleshooting","release_impact","ownership","privacy_map","quality"]): raise RuntimeError("documentation quality vocabulary drift")
         rows.append(row)
+    # Storage is a documentation domain. No app API, runtime health or
+    # release promotion can be inferred from a generated handbook.
+    def present(name):
+        return "complete" if (root / "docs" / name).is_file() else "missing"
+
+    rows.append(dict(domain="development-storage",
+                     architecture_documented=present("generated/development/storage/system.md"),
+                     api_documented="not-applicable", events_documented="not-applicable",
+                     runbook_present=present("development/storage/recover.md"),
+                     threat_model_present="partial", operational_health_modeled="not-applicable",
+                     evidence_coverage="partial", troubleshooting=present("development/storage/troubleshooting.md"),
+                     release_impact="not-applicable", ownership=present("generated/development/storage/producers.md"),
+                     privacy_map="partial", quality="partial", implementation_status="implemented"))
     return rows
 
 def contribution_matrix()->list[dict[str,Any]]:

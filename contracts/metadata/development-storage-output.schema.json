@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","generator","source_fingerprint","inputs","pending_review","tasks","storage_count","reasons","outputs"],
+  "properties": {
+    "schema_version": {"const":1},
+    "generator": {"const":"scripts/docs/storage/generate.py"},
+    "source_fingerprint": {"$ref":"#/$defs/digest"},
+    "inputs": {"type":"object","minProperties":1,"additionalProperties":{"$ref":"#/$defs/digest"}},
+    "pending_review": {"type":"array","items":{"type":"string"}},
+    "storage_count": {"type":"integer","minimum":1},
+    "reasons": {"type":"integer","minimum":1},
+    "outputs": {"type":"object","minProperties":1,"propertyNames":{"pattern":"^docs/(generated/development/storage/[a-z-]+\\.md|assets/development-storage/[a-z-]+/(light|dark)\\.(svg|dot))$"},"additionalProperties":{"$ref":"#/$defs/digest"}},
+    "tasks": {"type":"object","minProperties":1,"additionalProperties":{
+      "type":"object","additionalProperties":false,
+      "required":["page","anchor","effect","owner","internal","aliases","dependencies","source"],
+      "properties":{
+        "page":{"enum":["everyday","operations","recovery","baseline","assurance","qualification","adjacent"]},
+        "anchor":{"type":"string","pattern":"^task-"},
+        "effect":{"enum":["read","console","refresh","config","ack","send","work","settle","approve","enroll","fixture","protected","admin","unknown"]},
+        "owner":{"type":"string","minLength":1},
+        "internal":{"type":"boolean"},
+        "aliases":{"$ref":"#/$defs/names"},
+        "dependencies":{"$ref":"#/$defs/names"},
+        "source":{"type":"string","pattern":"^(tasks/)?Taskfile.*ya?ml$"}
+      }
+    }}
+  },
+  "$defs":{
+    "digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "names":{"type":"array","uniqueItems":true,"items":{"type":"string"}}
+  }
+}

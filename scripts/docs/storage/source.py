@@ -63,7 +63,7 @@ class Sources:
         if (name not in self.tracked or rel.is_absolute() or ".." in rel.parts
                 or str(rel) != name or "\\" in name or not name.startswith((
                     "Taskfile.yml", "tasks/", DEV, "scripts/docs/", "scripts/dev/",
-                    "tests/", CONTRACT, "contracts/metadata/", "architecture/metadata/",
+                    "tests/", CONTRACT, "contracts/metadata/", "architecture/metadata/", "architecture/icons/",
                     "docs/development/", "mkdocs.yml", ".vscode/", "playwright."))):
             raise ValueError(f"Untracked or out of scope: {name}")
         path = self.root
@@ -142,6 +142,11 @@ def taskfiles(src):
             name = prefix + key
             if not isinstance(spec, dict):
                 spec = {"cmds": spec if isinstance(spec, list) else [spec]}
+            if (not isinstance(spec.get("aliases", []), list)
+                    or any(not isinstance(x, str) or not re.fullmatch(r"[\w:.-]+", x)
+                           for x in spec.get("aliases", []))
+                    or type(spec.get("internal", False)) is not bool):
+                raise ValueError("Malformed task metadata")
             aliases = [prefix + x for x in spec.get("aliases", [])]
             for label in [name, *aliases]:
                 if label in owners:
@@ -181,6 +186,16 @@ def selected(rows):
             if target not in names:
                 names.add(target)
                 todo.append(target)
+    resolved = set()
+    def order(name, stack):
+        if name in stack:
+            raise ValueError("Circular task dependency")
+        if name not in resolved:
+            for dep in rows[name]["deps"]:
+                order(dep, (*stack, name))
+            resolved.add(name)
+    for name in names:
+        order(name, ())
     return {n: rows[n] for n in sorted(names)}
 
 
@@ -188,9 +203,20 @@ def validate_model(src, model):
     schema = src.json(SCHEMA)
     jsonschema.Draft202012Validator(schema, format_checker=jsonschema.FormatChecker()).validate(model)
     clean(json.dumps(model))
+    if not {"Taskfile.yml", "contracts/dev-storage/policy.json", "contracts/dev-storage/p5-maintenance.json",
+            DEV + "storage_terminal.py", DEV + "storage_productivity.py", DEV + "storage_watch_cli.py"} <= model["review"].keys():
+        raise ValueError("Missing mandatory authority review")
     components = model["components"]
-    for *_, path in components.values():
+    icons = {v["id"]: v for v in src.json("architecture/metadata/icon-sources.json")["icons"]}
+    src.read("architecture/metadata/icon-licenses.json")
+    for _, icon, _, _, path in components.values():
         src.read(path)
+        if icon not in icons:
+            raise ValueError("Missing diagram icon " + icon)
+        source = icons[icon]["local_path"]
+        src.read(source)
+        if src.digests[source] != icons[icon]["sha256"]:
+            raise ValueError("Icon pin mismatch " + icon)
     maps, flows = model["maps"], model["flows"]
     if (set(maps) & set(flows) or not {"context", "components", "topology", "authority", "zones"} <= maps.keys()
             or not set("execution decision transaction observe coverage peak interruption shared timer routes delivery".split()) <= flows.keys()):
@@ -218,6 +244,9 @@ def validate_model(src, model):
                     reached.update((a, b))
         if reached != nodes:
             raise ValueError("Disconnected view " + key)
+    assigned = {cid for view in maps.values() for a, _, b in view["edges"] for cid in (a, b)}
+    if assigned != set(components):
+        raise ValueError("Component missing from architecture")
     records = model["evidence"]
     prs = [item[0] for item in records]
     if prs != sorted(set(prs)) or not set(range(664, 681)) <= set(prs):

@@ -51,4 +51,4 @@ Link to the canonical command, component, contract and assurance boundary.
 4. Run `task lite:docs:generate`, incorporate new tracked outputs and refresh the Codebase Map last. Then use `task lite:docs:check` and `task lite:test:docs`. Keep producer-owned scratch bounded.
 5. Inspect mobile and desktop navigation, offline diagrams, accessibility, search, print and both themes. Run the existing broad gate and collect CI evidence for the published commit. Record any unavailable environment separately.
 
-For release of this documentation change follow the [independent handover](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/feat/dev-storage-living-architecture-docs/engineering/chatgpt/development-storage-phase-e.md). Neither portal work nor a green build grants authority to run storage qualification or mutate a host.
+For release of this documentation change follow the [independent handover](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/engineering/chatgpt/development-storage-phase-e.md). Neither portal work nor a green build grants authority to run storage qualification or mutate a host.

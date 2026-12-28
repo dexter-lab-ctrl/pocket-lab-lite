@@ -12,6 +12,16 @@ review:
   scripts/dev/lite/dev_storage_policy.py: 8664521191a0501381b40b7e379b6fc09c193388
   contracts/dev-storage/policy.json: 02b99668ffd42fb9aea63b55db176ce8c3a38889
   contracts/dev-storage/p5-maintenance.json: 5bb539209cee0d8dfd6c7a890403249a10af09b8
+  contracts/dev-storage/derived-producer-registry.json: f466bfd908e9f0e9219c933a6818cd153f44a460
+  contracts/dev-storage/producer-registry.json: 945928a2477fac48247479fe39be91174a91b409
+  scripts/dev/lite/dev_storage_accounting_sqlite.py: c73382550474448c09e5658ce66f2bd4b6ca89c3
+  scripts/dev/lite/dev_storage_p5_abandonment.py: 651770d3caaf8893e25adf6fe536156dacb45969
+  scripts/dev/lite/dev_storage_p5_recovery.py: 6e77a18e944f72bb852a301ff5082aaadb6ccad9
+  scripts/dev/lite/dev_storage_p5_retained_incomplete.py: 0ec3c51b5adbe66d43ca370c5ddb69b091d404bd
+  scripts/dev/lite/dev_storage_r02_measurement.py: 20f013c048ba116724314582757dab860c08033c
+  scripts/dev/lite/dev_storage_r04_coordination.py: fc64c512838e7e36600e0069b37a6e9456a1a2f7
+  scripts/dev/lite/dev_storage_reservation.py: 238c565bd8916970a75bff382e23ab5107197192
+  scripts/dev/lite/storage_watch_db.py: 9bbb41058c35ab16ca25ade37955723ca1d61f43
 # Each component has a title, icon key, boundary, responsibility and source.
 components:
   developer: [Developer, semantic-user, user, Chooses scope and reviews outcomes, Taskfile.yml]
@@ -50,7 +60,7 @@ maps:
   components:
     page: system
     title: Local responsibilities
-    summary: These are Python modules and contracts in a checkout. Earlier investigations explain the cleanup boundary. The arrows indicate responsibility and inputs rather than a deployment order.
+    summary: These are Python modules and contracts in a checkout. Earlier investigations explain the cleanup boundary. The arrows indicate responsibility and inputs.
     edges:
       - [history, informs retention, policy]
       - [history, limits cleanup, producers]
@@ -68,6 +78,7 @@ maps:
       - [maintenance, checks guest, guest]
       - [maintenance, separate host observation, physical]
       - [maintenance, if configured, destination]
+      - [maintenance, bounded sample, insights]
       - [maintenance, committed result, watch]
       - [watch, one opted-in adapter, desktop]
   authority:
@@ -237,6 +248,8 @@ flows:
     summary: Completions propose names. VS Code invokes Task. Display formatting does not expand authority or alter machine evidence.
     refs: [storage_terminal.task_options, storage_catalog.catalog, storage_console.main, storage_productivity.main, storage_insights]
     steps:
+      - [Developer, terminal, Completion]
+      - [Developer, editor, IDE]
       - [Completion, suggests, Task]
       - [IDE, invokes, Task]
       - [Task, interactive, Console]

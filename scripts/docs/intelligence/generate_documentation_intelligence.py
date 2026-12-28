@@ -1015,6 +1015,7 @@ def render_hub(kind: str, audience: str = "all") -> str:
         "understand": ("Understand Pocket Lab Lite", "Start from user questions instead of repository structure.", [
             ("How does Pocket Lab work?", "generated/development/intelligence/scenarios.md", "Follow real workflows from UI intent through backend evidence."),
             ("What depends on what?", "generated/development/intelligence/dependency-health.md", "See domain dependencies and their evidence authority."),
+            ("Can I start a large development job?", "development/storage/produce.md", "Read advisory preflight and authoritative admission separately."),
             ("Which platforms do what?", "generated/development/intelligence/platform-matrix.md", "Understand runtime, execution, storage, browser, and development roles."),
             ("What is known or unknown?", "generated/development/intelligence/evidence-coverage.md", "Inspect evidence coverage without treating absence as success."),
         ]),
