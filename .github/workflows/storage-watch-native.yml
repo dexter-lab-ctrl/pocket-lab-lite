@@ -24,10 +24,21 @@ jobs:
       - name: Verify .NET 10 SDK
         shell: pwsh
         run: |
-          $sdks = dotnet --list-sdks
-          $sdks | Write-Host
-          if (-not ($sdks | Select-String -Pattern '^\s*10\.')) {
+          $versions = @(dotnet --list-sdks |
+            Where-Object { $_ -match '^\s*10\.\d+\.\d+' } |
+            ForEach-Object { ($_ -split '\s+')[0] })
+          if ($versions.Count -eq 0) {
             throw '.NET 10 SDK is required for the reviewed Windows helper lane.'
+          }
+          $version = $versions | Sort-Object { [version]$_ } | Select-Object -Last 1
+          $globalJson = @{ sdk = @{ version = $version; rollForward = 'latestPatch' } } |
+            ConvertTo-Json -Compress
+          Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'global.json') `
+            -Value $globalJson -Encoding utf8NoBOM
+          $selected = dotnet --version
+          Write-Host ".NET SDK selected: $selected"
+          if ($selected -ne $version) {
+            throw "Expected .NET SDK $version but selected $selected."
           }
       - name: Build isolated Windows helper and parse synthetic stdin only
         shell: pwsh
