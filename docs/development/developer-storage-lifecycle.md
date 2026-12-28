@@ -151,7 +151,7 @@ Platform references include the [Freedesktop specification](https://specificatio
 
 Disable desktop submission. Preserve the local database and any journal. Stop referencing the optional helper and unregister or revoke only its own identity. Return to the reviewed prior source through normal repository change control. Retain P3/P4 evidence, reservation records, R01, Insights, Observe settings and scheduler state. An older checkout can see the Watch directory as a new sibling and conservatively refresh absence evidence. No deletion, reset or implicit migration is part of rollback.
 
-Independent source and platform qualification follows the [Storage Watch handover](../../engineering/chatgpt/storage-watch-qualification.md). Recommendation 7 remains deferred.
+Independent source and platform qualification follows the [Storage Watch handover](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/engineering/chatgpt/storage-watch-qualification.md). Recommendation 7 remains deferred.
 
 ## Developer productivity and operational insights
 
