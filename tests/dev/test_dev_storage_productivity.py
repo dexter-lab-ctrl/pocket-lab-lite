@@ -353,6 +353,64 @@ def test_publication_is_atomic_and_does_not_adopt_partial(tmp_path, monkeypatch)
             assert cache.read(directory, sample()["workspace"]) == [sample()]
 
 
+def test_cache_failure_after_authoritative_commit_does_not_change_result(monkeypatch, tmp_path):
+    import dev_storage_accounting_sqlite as accounting_db
+    import dev_storage_maintenance as maintenance
+
+    events = []
+
+    class Ledger:
+        recovered = False
+        reused = False
+        published = False
+
+        def previous(self):
+            return None
+
+        def bind(self, value):
+            events.append("bind")
+
+        def publish(self, value):
+            events.append("ledger-publish")
+            self.published = True
+
+    ledger = Ledger()
+
+    class Session:
+        def __enter__(self):
+            return ledger
+
+        def __exit__(self, exc_type, exc, tb):
+            events.append("ledger-commit")
+            return False
+
+    monkeypatch.setattr(maintenance, "read_latest_detail", lambda *args: (None, None))
+    monkeypatch.setattr(maintenance, "qualification_context", lambda: None)
+    monkeypatch.setattr(maintenance, "git",
+                        lambda root, *args: "a" * 40 if args[-1] == "HEAD" else "b" * 40)
+    monkeypatch.setattr(maintenance.accounting, "binding", lambda *args: "binding")
+    monkeypatch.setattr(accounting_db, "session", lambda *args, **kwargs: Session())
+
+    def fake_observation(*args, ledger, **kwargs):
+        ledger.publish({"schema_version": "fixture"})
+        return {"run_id": "a" * 32, "status": "no_work"}
+
+    monkeypatch.setattr(maintenance, "run_observation", fake_observation)
+
+    def failed_cache_publish(*args, **kwargs):
+        events.append("cache-publish")
+        raise OSError("cache unavailable")
+
+    monkeypatch.setattr(cache, "publish", failed_cache_publish)
+    result = maintenance.run(tmp_path, None, None, "c" * 64,
+                             {"observation_seconds": 15, "paused": False,
+                              "schedule_enabled": False}, {}, {},
+                             "d" * 64, mode="observe", trigger="manual", persist=True)
+
+    assert result == {"run_id": "a" * 32, "status": "no_work"}
+    assert events == ["bind", "ledger-publish", "ledger-commit", "cache-publish"]
+
+
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
 def test_parse_completion_in_clean_shell_when_installed(shell):
     import shutil

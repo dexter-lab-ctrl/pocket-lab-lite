@@ -17197,6 +17197,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_productivity.py",
+      "name": "tests/dev/test_dev_storage_productivity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_qli_authority.py",
       "name": "tests/dev/test_dev_storage_qli_authority.py",
       "source_refs": [
@@ -29972,6 +29983,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:25bb8b4d140ad358",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/docs/test_living_knowledgebase.py"
       ],
       "id": "rel:25d409fe356bcd5f",
@@ -31174,6 +31199,20 @@
       "source": "component:device-state",
       "target": "table:device_current_state",
       "type": "depends_on"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:2a25a38117fb2740",
+      "source": "reason:metadata_only",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
@@ -68359,6 +68398,20 @@
       "id": "rel:bf70fab8f167dc40",
       "source": "api:get:/api/lite/system/telemetry-thresholds",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:bf7c77fff3a4a9ab",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
       "type": "verified_by"
     },
     {

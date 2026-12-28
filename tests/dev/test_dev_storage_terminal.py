@@ -333,6 +333,7 @@ def test_task_console_smoke_no_storage_dispatch():
     import os
     import shutil
     import subprocess
+    import storage_console as menu
     task = shutil.which("task")
     if not task:
         pytest.skip("Go Task missing")
@@ -340,7 +341,14 @@ def test_task_console_smoke_no_storage_dispatch():
         cwd=ROOT, env={**os.environ, "CI": "true"}, stdin=subprocess.DEVNULL,
         capture_output=True, text=True, timeout=30, check=True)
     payload = json.loads(process.stdout)
-    assert payload["execution_authorization"] is False and len(payload["commands"]) == 10
+    assert payload["execution_authorization"] is False
+    assert payload["commands"] == [
+        "Storage overview (cached)", "Maintenance preview",
+        "Run Observe (writes observation evidence only)", "Artifact inventory",
+        "Producer measurements", "Recovery status", "Workspace coordination",
+        "Scheduler status", "Operation history", "Help and task reference (search)",
+        "Seven-day insights", "Storage Doctor", "Producer preflight (advisory)",
+    ] == list(menu.MENU)
     assert "\033" not in process.stdout
 
 

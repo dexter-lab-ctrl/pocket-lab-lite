@@ -36,6 +36,22 @@ def deadline():
     return time.monotonic() + 10
 
 
+def test_observe_cache_publication_does_not_invalidate_absent_namespace(tmp_path):
+    """The optional sibling cache cannot starve the next P5 discovery page."""
+    pocketlab = tmp_path / ".pocketlab-dev"
+    pocketlab.mkdir(mode=0o700)
+    with absolute_dir(tmp_path) as repo:
+        before = page.scope_stamp(repo, "browser-report-trees")
+        cache_dir = pocketlab / "storage-insights"
+        cache_dir.mkdir(mode=0o700)
+        (cache_dir / "observations.json").write_bytes(b"derived convenience data")
+        assert page.scope_stamp(repo, "browser-report-trees") == before
+        (cache_dir / "observations.json").unlink()
+        cache_dir.rmdir()
+        cache_dir.symlink_to(tmp_path)
+        assert page.scope_stamp(repo, "browser-report-trees") is None
+
+
 def enumeration():
     return {name: {"generation": GEN} for name in inv.NAMESPACES}
 

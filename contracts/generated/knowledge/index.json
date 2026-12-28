@@ -34899,6 +34899,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_dev_storage_productivity.py",
+      "name": "tests/dev/test_dev_storage_productivity.py",
+      "source_refs": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_storage_qli_authority.py",
       "name": "tests/dev/test_dev_storage_qli_authority.py",
       "source_refs": [
@@ -40086,6 +40096,7 @@
         "test:tests/dev/test_dev_storage_p5_scheduler.py",
         "test:tests/dev/test_dev_storage_p5_sqlite.py",
         "test:tests/dev/test_dev_storage_policy.py",
+        "test:tests/dev/test_dev_storage_productivity.py",
         "test:tests/dev/test_dev_storage_qli_authority.py",
         "test:tests/dev/test_dev_storage_qli_c3_transition.py",
         "test:tests/dev/test_dev_storage_qli_external.py",
@@ -41887,6 +41898,7 @@
         "test:tests/dev/test_dev_storage_p5_scheduler.py",
         "test:tests/dev/test_dev_storage_p5_sqlite.py",
         "test:tests/dev/test_dev_storage_policy.py",
+        "test:tests/dev/test_dev_storage_productivity.py",
         "test:tests/dev/test_dev_storage_qli_authority.py",
         "test:tests/dev/test_dev_storage_qli_c3_transition.py",
         "test:tests/dev/test_dev_storage_qli_external.py",
@@ -56846,6 +56858,20 @@
         },
         {
           "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_dev_storage_productivity.py": [
+        {
+          "source": "reason:disabled",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        },
+        {
+          "source": "reason:metadata_only",
           "type": "verified_by"
         }
       ],
@@ -77889,6 +77915,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_productivity.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_r01_package_e.py",
           "type": "verified_by"
         },
@@ -79247,6 +79277,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_dev_storage_productivity.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_qtc_owner_package.py",
           "type": "verified_by"
         },
@@ -79584,6 +79618,10 @@
         },
         {
           "target": "test:tests/dev/test_dev_storage_p5_sqlite.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_dev_storage_productivity.py",
           "type": "verified_by"
         },
         {
@@ -89302,6 +89340,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:25bb8b4d140ad358",
+      "source": "reason:disabled",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/docs/test_living_knowledgebase.py"
       ],
       "id": "rel:25d409fe356bcd5f",
@@ -90079,6 +90126,15 @@
       "source": "component:device-state",
       "target": "table:device_current_state",
       "type": "depends_on"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:2a25a38117fb2740",
+      "source": "reason:metadata_only",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
+      "type": "verified_by"
     },
     {
       "evidence": [
@@ -114038,6 +114094,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_dev_storage_productivity.py"
+      ],
+      "id": "rel:bf7c77fff3a4a9ab",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_dev_storage_productivity.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/backend/test_lite_development_documentation_platform.py"
       ],
       "id": "rel:bf8f286f53f66563",
@@ -124262,9 +124327,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "ccf5de0b59d94c846023afa5edde12fc13b55ef9f2c6adada4a5fe236c415fa4",
+  "source_fingerprint": "72467fd401d06f3536d9a8ef39742e458bc3337fc50eeec2dbe4beb82038f205",
   "statistics": {
-    "entity_count": 1727,
+    "entity_count": 1728,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -124281,14 +124346,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 452,
+      "test": 453,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4559,
-    "source_count": 488
+    "relation_count": 4562,
+    "source_count": 489
   }
 }

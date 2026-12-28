@@ -10,6 +10,7 @@ import ctypes
 import heapq
 import os
 import re
+import stat
 import struct
 import time
 import uuid
@@ -31,11 +32,44 @@ MAX_LEXICAL_ENUM = 8192
 BUFFER_BYTES = 4096
 MAX_COOKIE = (1 << 63) - 1
 VERSION = "p5-namespace-continuation/v1"
+# This is a separate, non-producer convenience authority. Its files must not
+# invalidate absence proofs for the fixed P5 producer namespaces merely by
+# being published under their common .pocketlab-dev parent.
+OBSERVE_CACHE_CHILD = "storage-insights"
 
 
 def stamp(fd):
     details = mount_details(fd)
     return p.digest([identity(fd), details["mount_identity"], stat_key(os.fstat(fd))])
+
+
+def _absence_parent_stamp(fd):
+    """Hash relevant parent membership while excluding the known cache child.
+
+    The cache directory is deliberately outside the inventory namespace table.
+    Its atomic file replacements change the cache directory metadata, but do
+    not change producer membership. Unknown siblings remain in the digest;
+    malformed cache custody fails closed instead of being ignored.
+    """
+    before = os.fstat(fd)
+    names = []
+    with os.scandir(fd) as entries:
+        for index, entry in enumerate(entries):
+            if index >= inv.MAX_ENUM:
+                return None
+            if entry.name == OBSERVE_CACHE_CHILD:
+                info = entry.stat(follow_symlinks=False)
+                if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                        or stat.S_IMODE(info.st_mode) & 0o077):
+                    return None
+                continue
+            names.append(entry.name)
+    after = os.fstat(fd)
+    if stat_key(before) != stat_key(after):
+        return None
+    details = mount_details(fd)
+    return p.digest([identity(fd), details["mount_identity"],
+                     [before.st_mode, before.st_uid, before.st_gid], sorted(names)])
 
 
 def _absence_stamp(repo, relative):
@@ -54,7 +88,8 @@ def _absence_stamp(repo, relative):
                     try:
                         os.stat(parts[0], dir_fd=fd, follow_symlinks=False)
                     except FileNotFoundError:
-                        return p.digest(["absent", stamp(fd), relative])
+                        parent_stamp = stamp(fd)
+                        return p.digest(["absent", parent_stamp, relative])
                 finally:
                     os.close(fd)
                 return None
@@ -62,7 +97,12 @@ def _absence_stamp(repo, relative):
                 try:
                     os.stat(parts[length], dir_fd=fd, follow_symlinks=False)
                 except FileNotFoundError:
-                    return p.digest(["absent", stamp(fd), relative])
+                    parent = "/".join(parts[:length])
+                    parent_stamp = (_absence_parent_stamp(fd)
+                                    if parent == ".pocketlab-dev" else stamp(fd))
+                    if parent_stamp is None:
+                        return None
+                    return p.digest(["absent", parent_stamp, relative])
                 return None
         except FileNotFoundError:
             continue
