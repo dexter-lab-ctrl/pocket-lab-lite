@@ -261,7 +261,7 @@ def observations(root, paths, at):
     return platform, list(grouped.values()), list(physical.values())
 
 
-def assess(root, producer, paths, *, active=None, recheck=False, stage=None, measurement=None):
+def assess(root, producer, paths, *, active=None, recheck=False, stage=None, measurement=None, details=None):
     if producer not in PEAKS:
         raise p.PolicyError("P5_PRODUCER_PEAK_UNPROVEN")
     if active and active["state"] == "active" and not recheck:
@@ -303,12 +303,19 @@ def assess(root, producer, paths, *, active=None, recheck=False, stage=None, mea
             raise p.PolicyError("P5_RESERVATION_FILESYSTEM_CHANGED")
     for row in rows:
         inode_floor = (row["total_inodes"] * b["inode_min_free_percent"] + 99) // 100
+        if details is not None:
+            details.append({"boundary": "filesystem", "free_bytes": row["free_bytes"],
+                            "free_inodes": row["free_inodes"], "reserve_bytes": floor,
+                            "reserve_inodes": inode_floor})
         standard_admission([row], required_bytes=required_bytes, required_inodes=required_inodes,
                            protected_free_bytes=floor, protected_free_inodes=inode_floor,
                            outstanding_bytes=0, outstanding_inodes=0)
     for host in hosts:
         # Physical backing remains a full-peak demand until an independently
         # bounded host-side envelope exists.  Guest sampling never reduces it.
+        if details is not None:
+            details.append({"boundary": "physical", "free_bytes": host["free_bytes"],
+                            "reserve_bytes": b["host_emergency_bytes"]})
         remaining = host["free_bytes"] - peak
         if remaining < b["host_emergency_bytes"]:
             raise p.PolicyError("P5_PHYSICAL_CAPACITY_INSUFFICIENT")

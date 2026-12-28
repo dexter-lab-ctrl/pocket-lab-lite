@@ -13,8 +13,21 @@ import unicodedata
 
 FORMATS = ("json", "text", "rich")
 PALETTE = {"info": "bold blue", "ok": "green", "warn": "yellow",
-           "danger": "bold red", "secondary": "default"}
+           "danger": "bold red", "secondary": "default", "muted": "grey58"}
 GUIDE = {
+    "P4_ACCOUNTING_ENFORCEMENT_STANDARD_BYTES_INSUFFICIENT": "The full producer peak would breach the filesystem byte reserve.",
+    "P4_ACCOUNTING_ENFORCEMENT_STANDARD_INODES_INSUFFICIENT": "The required files would breach the inode floor.",
+    "P5_PHYSICAL_CAPACITY_INSUFFICIENT": "The full peak would breach the physical backing reserve.",
+    "P5_PHYSICAL_PREFERRED_TARGET": "The physical reserve passes but falls below the preferred target.",
+    "P5_PHYSICAL_CAPACITY_UNPROVEN": "A fresh verified backing-volume observation is missing.",
+    "P5_R04_SHARED_SLOT_BUSY": "Another managed operation occupies the shared slot. Review p5:r04:status.",
+    "P5_SOURCE_PACKAGE_TMPDIR_UNAVAILABLE": "The approved private temporary directory cannot be verified without setup.",
+    "P5_SOURCE_PACKAGE_SYFT_UNAVAILABLE": "No executable Syft candidate was found in the assurance toolchain.",
+    "CACHE_TEMP_UNPROVEN": "No existing writable first-choice TMPDIR. A fallback directory cannot be assumed.",
+    "P5_PRODUCER_CAPACITY_UNPROVEN": "Capacity, writable state or inode evidence is missing for a required filesystem.",
+    "P5_PRODUCER_PATH_SYMLINK": "The selected path crosses a symbolic link. Review the configured path.",
+    "P3_PRIVATE_OWNERSHIP_REQUIRED": "The directory must already be private and owned by this developer.",
+    "P5_SOURCE_PACKAGE_TMPDIR_BACKING_CHANGED": "Package scratch and source must share the same device and mount.",
     "P5_PAUSED": "Observation is paused. Review maintenance:status before changing admission.",
     "P3_LOCK_BUSY": "Another operation holds the lock. Wait and inspect maintenance:status.",
     "P5_ACCOUNTING_LOCK_BUSY": "The ledger is busy. Wait for its current writer.",
@@ -215,6 +228,13 @@ class View:
             self.line(f"  {mark} {value}", tone)
         else:
             self.line(f"  {title:<{width}} {mark} {value}", tone)
+
+    def finding(self, item):
+        state = item["state"]
+        self.field(safe(item["scope"]), state,
+                   "muted" if state in {"unknown", "disabled"} else role(state))
+        self.line("    " + safe(item["explanation"]))
+        self.line("    " + safe(item["code"]) + " | " + safe(item["at"]))
 
     def event(self, title, state="working", **facts):
         """A bounded, append-only live trace. A start never implies completion."""

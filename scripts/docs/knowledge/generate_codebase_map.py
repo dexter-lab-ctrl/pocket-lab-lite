@@ -88,7 +88,7 @@ MAX_SYMBOLS_PER_FILE = 200
 # entities, relationships or source navigation.
 # Keep the downloaded projection below the strict 10 MB browser contract while
 # retaining the path and highest-value labels at the front of each search key.
-MAX_BROWSER_SEARCH_CHARS = 50
+MAX_BROWSER_SEARCH_CHARS = 45
 MAX_BROWSER_SYMBOLS_PER_FILE = 15
 
 
@@ -281,13 +281,14 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # same-basename match elsewhere in the repository.
     storage_module = module.startswith("dev_storage_") or module in {
         "storage_console", "storage_views", "storage_terminal", "storage_report",
+        "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }
     if source and source.startswith("scripts/dev/lite/") and (storage_module or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):
         sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
         if sibling in tracked:
             return sibling
     # P4 tests explicitly add the developer script directory to sys.path.
-    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source in {"tests/dev/test_docs_scratch_lifecycle.py", "tests/dev/test_dev_storage_terminal.py"}) and storage_module:
+    if source and (source.startswith(("tests/dev/test_dev_storage_p4_", "tests/dev/test_dev_storage_p5_")) or source in {"tests/dev/test_docs_scratch_lifecycle.py", "tests/dev/test_dev_storage_terminal.py", "tests/dev/test_dev_storage_productivity.py"}) and storage_module:
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:
             return target

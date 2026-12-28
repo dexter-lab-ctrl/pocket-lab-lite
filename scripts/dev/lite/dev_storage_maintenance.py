@@ -863,7 +863,8 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
     if qualification_context() is not None:
         raise p.PolicyError("P5_TEST_AUTHORITY_FORBIDDEN")
     at = now_utc()
-    deadline = time.monotonic() + config["observation_seconds"]
+    started, cpu = time.monotonic(), time.process_time()
+    deadline = started + config["observation_seconds"]
     previous, storage_reason = read_latest_detail(fd, workspace, policy_digest)
     with observation.budget(deadline):
         source = {"head": git(root, "rev-parse", "HEAD"), "tree": git(root, "rev-parse", "HEAD^{tree}")}
@@ -923,9 +924,22 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                 previous = {**previous, "enumeration": {}, "allocation_ledger": None,
                             "pressure_memory": None, "dirty_seen": {},
                             "cursor": [NAMES[0], None], "cursor_revision": None}
-            return run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
+            result = run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
                 mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
                 ledger=ledger, deadline=deadline, storage_reason=storage_reason, view=view)
+        if persist and mode == "observe" and trigger in {"manual", "scheduled"}:
+            try:
+                if not ledger.published:
+                    return result
+                with observation.budget(deadline):
+                    observation.tick()
+                    from storage_observations import publish
+                    publish(Path(root), repo, result, int((time.monotonic() - started) * 1000),
+                            int((time.process_time() - cpu) * 1000))
+            except Exception:
+                # Derived history is optional and never participates in the transaction.
+                pass
+        return result
     except (sqlite3.Error, accounting_db.LedgerCapacity, p.PolicyError) as exc:
         if isinstance(exc, sqlite3.Error):
             code = getattr(exc, "sqlite_errorcode", 0) & 255

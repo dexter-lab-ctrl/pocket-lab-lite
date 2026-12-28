@@ -15,7 +15,7 @@ Tasks remain source-derived; commands are documented but never executed by this 
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 291 |
+| Development loop | 297 |
 | Documentation loop | 59 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
@@ -1467,6 +1467,74 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:storage`
 
+## `lite:dev:storage:completion`
+
+**Purpose:** Print static storage task completion for Bash or Zsh without installation
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:completion`
+
+## `lite:dev:storage:doctor`
+
+**Purpose:** Diagnose storage evidence and capacity without running Observe
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py doctor --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:doctor`
+
 ## `lite:dev:storage:explain`
 
 **Purpose:** Explain exact P3 artifact (POCKETLAB_STORAGE_MANIFEST and POCKETLAB_STORAGE_ARTIFACT_ID)
@@ -1501,6 +1569,40 @@ sudo -n /bin/sh -c '
 
 **Example:** `task lite:dev:storage:explain`
 
+## `lite:dev:storage:help`
+
+**Purpose:** Search local storage tasks by category, producer or reason code
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py help --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:help`
+
 ## `lite:dev:storage:history`
 
 **Purpose:** Bounded read-only P3 operation history
@@ -1534,6 +1636,40 @@ sudo -n /bin/sh -c '
 **Validation outcome:** not-a-validation-task
 
 **Example:** `task lite:dev:storage:history`
+
+## `lite:dev:storage:insights`
+
+**Purpose:** Review up to seven UTC days of recorded observations and bounded receipts
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py insights --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:insights`
 
 ## `lite:dev:storage:inventory`
 
@@ -5467,6 +5603,74 @@ sudo -n /bin/sh -c '
 **Validation outcome:** gate-defined
 
 **Example:** `task lite:dev:storage:policy:validate`
+
+## `lite:dev:storage:preflight`
+
+**Purpose:** Assess one managed producer peak without reserving storage
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py preflight --storage-task={{shellQuote .CLI_ARGS}}`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/dev/lite/storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:preflight`
+
+## `lite:dev:storage:productivity:regression`
+
+**Purpose:** Isolated Doctor, preflight, observations, task discovery and editor contracts
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_productivity.py`
+
+**Environment:** None source-discovered
+
+**Inputs:** tests/dev/test_dev_storage_productivity.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, command failure
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:dev:storage:productivity:regression`
 
 ## `lite:dev:storage:regression`
 

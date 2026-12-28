@@ -10631,6 +10631,7 @@
         "source": [
           "scripts/dev/lite/dev_storage_maintenance.py",
           "scripts/dev/lite/dev_storage_manager.py",
+          "scripts/dev/lite/storage_productivity.py",
           "tests/dev/test_dev_storage_p5_orchestration.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -23293,7 +23294,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "Taskfile.yml"
+          "Taskfile.yml",
+          "scripts/dev/lite/storage_productivity.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -24065,7 +24067,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "Taskfile.yml"
+          "Taskfile.yml",
+          "scripts/dev/lite/storage_productivity.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -24089,11 +24092,11 @@
         "secret": false,
         "source": [
           "scripts/dev/lite/dev_storage_admission.py",
+          "scripts/dev/lite/storage_productivity.py",
           "tests/dev/test_dev_storage_p5_admission.py",
           "tests/dev/test_dev_storage_p5_r03.py",
           "tests/dev/test_dev_storage_p5_r03_abandonment.py",
-          "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
-          "tests/dev/test_dev_storage_p5_r04.py"
+          "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -26370,7 +26373,7 @@
           "scripts/dev/lite/run-coordinated-runtime-qualification.py",
           "scripts/dev/lite/run-isolated-runtime-qualification.py",
           "scripts/dev/lite/run-system-health-android-qualification.py",
-          "scripts/dev/lite/storage_terminal.py"
+          "scripts/dev/lite/storage_productivity.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -31441,7 +31444,8 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
-          "Taskfile.yml"
+          "Taskfile.yml",
+          "tests/dev/test_dev_storage_productivity.py"
         ],
         "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
       },
@@ -52879,7 +52883,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "7c6fb6ebc4863fd2eba737e413d9446610cc3789f165b8626111f504b2d54199",
+        "documentation": "781306e2cc398f22821c5f48d9532a5ca374c1f90f5ed1010b5b9d1d6c3a2b69",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
       },
@@ -96801,6 +96805,86 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:completion",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:completion",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Print static storage task completion for Bash or Zsh without installation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py doctor --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:doctor",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:doctor",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Diagnose storage evidence and capacity without running Observe",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} explain --manifest \"$POCKETLAB_STORAGE_MANIFEST\" --artifact-id \"$POCKETLAB_STORAGE_ARTIFACT_ID\""
         ],
         "dependencies": [],
@@ -96844,6 +96928,46 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py help --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:help",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:help",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Search local storage tasks by category, producer or reason code",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} scripts/dev/lite/dev_storage_manager.py --storage-task={{shellQuote .CLI_ARGS}} history --limit 20"
         ],
         "dependencies": [],
@@ -96864,6 +96988,46 @@
         "outputs": [],
         "promotes_evidence": false,
         "purpose": "Bounded read-only P3 operation history",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py insights --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:insights",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:insights",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Review up to seven UTC days of recorded observations and bounded receipts",
         "related_tasks": [],
         "repository_mutation": false,
         "requires_termux": false,
@@ -101887,6 +102051,86 @@
         },
         "source": "Taskfile.yml",
         "validation_outcome": "gate-defined",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py preflight --storage-task={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:preflight",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:preflight",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Assess one managed producer peak without reserving storage",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_productivity.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "task lite:dev:storage:productivity:regression",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_dev_storage_productivity.py"
+        ],
+        "name": "lite:dev:storage:productivity:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Isolated Doctor, preflight, observations, task discovery and editor contracts",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "Taskfile.yml",
+        "validation_outcome": "not-a-validation-task",
         "workflow_group": "Development loop"
       },
       {
@@ -135733,5 +135977,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "2fda38a74c0046c5ab72bb61a01cd572a3a33af597ac830d048ba1f6d404a979"
+  "source_fingerprint": "e453a4c50081c2e3f605daa1c33365a169f55f92fa1d3969a290e511d8783397"
 }

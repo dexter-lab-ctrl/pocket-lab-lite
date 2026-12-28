@@ -8468,6 +8468,7 @@
       "source": [
         "scripts/dev/lite/dev_storage_maintenance.py",
         "scripts/dev/lite/dev_storage_manager.py",
+        "scripts/dev/lite/storage_productivity.py",
         "tests/dev/test_dev_storage_p5_orchestration.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -21130,7 +21131,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "scripts/dev/lite/storage_productivity.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21902,7 +21904,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "scripts/dev/lite/storage_productivity.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21926,11 +21929,11 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/dev_storage_admission.py",
+        "scripts/dev/lite/storage_productivity.py",
         "tests/dev/test_dev_storage_p5_admission.py",
         "tests/dev/test_dev_storage_p5_r03.py",
         "tests/dev/test_dev_storage_p5_r03_abandonment.py",
-        "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py",
-        "tests/dev/test_dev_storage_p5_r04.py"
+        "tests/dev/test_dev_storage_p5_r03_retained_incomplete.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -24207,7 +24210,7 @@
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",
-        "scripts/dev/lite/storage_terminal.py"
+        "scripts/dev/lite/storage_productivity.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -29278,7 +29281,8 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "tests/dev/test_dev_storage_productivity.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

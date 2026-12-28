@@ -1,0 +1,79 @@
+{
+  "version": "2.0.0",
+  "options": { "cwd": "${workspaceFolder}" },
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
+  "tasks": [
+    {
+      "label": "Pocket Lab Lite · Storage: Overview",
+      "detail": "Read cached maintenance and reservation status.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:maintenance:status"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Doctor",
+      "detail": "Review local capacity, coordination and diagnostic reasons.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:doctor"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Preflight",
+      "detail": "Assess capacity for the selected managed producer without reserving space.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:preflight", "--", "--producer", "${input:storageProducer}"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Preview",
+      "detail": "Review a bounded maintenance preview without publication.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:maintenance:preview"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Observe (refresh evidence)",
+      "detail": "Explicitly publish an observation and optional compact history. No lifecycle effects.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:maintenance:observe"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Insights",
+      "detail": "Review seven UTC calendar days of available storage evidence.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:insights"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Producer Measurements",
+      "detail": "Inspect sampled transition high-water marks and coverage.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:p5:r02:status"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Storage: Operation History",
+      "detail": "Read the first bounded page of operation receipts.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:storage:history"],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "storageProducer",
+      "type": "pickString",
+      "description": "Pocket Lab Lite · Advisory producer capacity",
+      "options": ["source-packaging", "browser-tests", "qualification-controller", "developer-tool-cache"]
+    }
+  ]
+}

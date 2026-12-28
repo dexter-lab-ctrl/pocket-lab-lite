@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 7a7bf4a9960228890215a6fc8d816a086b733ad0be26fdebf0a6c5b58b9f03a9
+source_fingerprint: 438022cda1225922d9945cca2489e151b902b41cf5ac3d5cd81ec8a8d6cfd9e6
 schema_revision: 1
 validation_status: generated
 ---
@@ -86,8 +86,12 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:scratch:prepare`
 - `lite:dev:status`
 - `lite:dev:storage`
+- `lite:dev:storage:completion`
+- `lite:dev:storage:doctor`
 - `lite:dev:storage:explain`
+- `lite:dev:storage:help`
 - `lite:dev:storage:history`
+- `lite:dev:storage:insights`
 - `lite:dev:storage:inventory`
 - `lite:dev:storage:maintenance:assisted`
 - `lite:dev:storage:maintenance:automatic`
@@ -203,6 +207,8 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:storage:policy:explain`
 - `lite:dev:storage:policy:regression`
 - `lite:dev:storage:policy:validate`
+- `lite:dev:storage:preflight`
+- `lite:dev:storage:productivity:regression`
 - `lite:dev:storage:regression`
 - `lite:dev:storage:release:syft`
 - `lite:dev:storage:release:syft:actual`

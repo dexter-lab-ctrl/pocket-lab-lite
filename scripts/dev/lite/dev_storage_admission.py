@@ -123,7 +123,7 @@ def recheck(root, producer, reservation, paths, *, scope=None, stage=None):
     return None
 
 
-def approved_temporary_path(root):
+def approved_temporary_path(root, *, prepare=True):
     """Create and verify the private temp root used by managed producers.
 
     Generic process ``TMPDIR`` is deliberately not trusted for a managed
@@ -156,8 +156,9 @@ def approved_temporary_path(root):
         if part.exists() and part.is_symlink():
             raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_ALIAS")
     try:
-        candidate.mkdir(parents=True, exist_ok=True, mode=0o700)
-        os.chmod(candidate, 0o700)
+        if prepare:
+            candidate.mkdir(parents=True, exist_ok=True, mode=0o700)
+            os.chmod(candidate, 0o700)
     except OSError as exc:
         raise p.PolicyError("P5_SOURCE_PACKAGE_TMPDIR_UNAVAILABLE") from exc
     try:
