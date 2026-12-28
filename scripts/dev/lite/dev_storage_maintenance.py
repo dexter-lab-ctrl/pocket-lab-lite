@@ -556,7 +556,7 @@ def metadata_member(namespace, relative):
 
 
 def observe(root, repo, config, previous, hints, policy, registry, at, *, deadline, workspace,
-            ledger, review=False):
+            ledger, review=False, watch=None):
     cursor = tuple(previous["cursor"]) if previous else (NAMES[0], None)
     enumeration = {name: dict(state) for name, state in (previous or {}).get("enumeration", {}).items()}
     seen = dict(previous["dirty_seen"]) if previous else {}
@@ -835,11 +835,23 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
                         "physical_host_status": "unknown_required" if platform_name == "wsl2" else "not_applicable",
                         "source": None, "guest": None, "physical_host": None}
         notes.append("P5_CAPACITY_OBSERVATION_DEFERRED")
+    if watch is not None:
+        try:
+            watch["volume"] = (raw_capacity.get("physical_host") or {}).get("volume_identity")
+            watch["devices"] = [(p.digest({"device": os.fstat(repo).st_dev}), raw_capacity.get("source"))]
+        except Exception:
+            watch["partial"] = True
     archive_root = os.environ.get("POCKETLAB_DEV_ARCHIVE_ROOT")
     if archive_root and time.monotonic() < deadline:
         try:
             with absolute_dir(Path(archive_root)) as destination:
                 raw_capacity["destination"] = capacity.observation(destination, at, "destination-filesystem")
+                if watch is not None:
+                    try:
+                        watch["devices"].append((p.digest({"device": os.fstat(destination).st_dev}),
+                                                 raw_capacity["destination"]))
+                    except Exception:
+                        watch["partial"] = True
         except (OSError, p.PolicyError):
             notes.append("P5_DESTINATION_CAPACITY_UNAVAILABLE")
     keys = ("free_bytes", "observed_at", "measurement_status", "origin", "scope", "confidence", "inode_total", "inode_free")
@@ -857,7 +869,7 @@ def observe(root, repo, config, previous, hints, policy, registry, at, *, deadli
             metadata, proofs, measurement_attempts)
 
 def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
-        mode, trigger, persist, view=None):
+        mode, trigger, persist, view=None, watch=None):
     if mode not in MODES or (trigger == "scheduled" and mode != "observe"):
         raise p.PolicyError("P5_MODE_INVALID")
     if qualification_context() is not None:
@@ -926,7 +938,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                             "cursor": [NAMES[0], None], "cursor_revision": None}
             result = run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest,
                 mode=mode, trigger=trigger, persist=persist, at=at, previous=previous, summary=summary,
-                ledger=ledger, deadline=deadline, storage_reason=storage_reason, view=view)
+                ledger=ledger, deadline=deadline, storage_reason=storage_reason, view=view, watch=watch)
         if persist and mode == "observe" and trigger in {"manual", "scheduled"}:
             try:
                 if not ledger.published:
@@ -934,11 +946,16 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
                 with observation.budget(deadline):
                     observation.tick()
                     from storage_observations import publish
-                    publish(Path(root), repo, result, int((time.monotonic() - started) * 1000),
+                    rows = publish(Path(root), repo, result, int((time.monotonic() - started) * 1000),
                             int((time.process_time() - cpu) * 1000))
+                    if watch is not None:
+                        watch["rows"] = rows
             except Exception:
                 # Derived history is optional and never participates in the transaction.
-                pass
+                if watch is not None:
+                    watch["partial"] = True
+            if watch is not None and ledger.published:
+                watch["committed"] = result["run_id"]
         return result
     except (sqlite3.Error, accounting_db.LedgerCapacity, p.PolicyError) as exc:
         if isinstance(exc, sqlite3.Error):
@@ -967,7 +984,7 @@ def run(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
 
 
 def run_observation(root, repo, fd, workspace, config, policy, registry, policy_digest, *,
-                    mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason, view=None):
+                    mode, trigger, persist, at, previous, summary, ledger, deadline, storage_reason, view=None, watch=None):
     # Reserve a cooperative publication/projection window rather than let a
     # single exact producer read consume the whole invocation.
     reserve = config["observation_seconds"] * 0.60
@@ -979,7 +996,7 @@ def run_observation(root, repo, fd, workspace, config, policy, registry, policy_
     with dependencies.accounting_scope(root, collection_deadline):
         decision, dimensions, namespaces, notes, cursor, extended_at, seen, raw_rows, measured, packages, cursor_revision, enumeration, metadata, proofs, measurement_attempts = observe(
             root, repo, config, previous, hints, policy, registry, at, deadline=collection_deadline,
-            workspace=workspace, ledger=ledger, review=mode != "observe")
+            workspace=workspace, ledger=ledger, review=mode != "observe", watch=watch)
     if ledger.recovered:
         notes.append("P5_ACCOUNTING_LEDGER_REBUILT")
     elif storage_reason == "P5_LEGACY_ACCOUNTING_STATE":
@@ -1257,9 +1274,32 @@ def dispatch(root, args):
         if write:
             with relative_dir(fd, "dirty", create=True, private=True):
                 pass
-        return run(root, repo, fd, workspace, config, policy, registry, digest,
+        watch = {} if write and args.mode == "observe" else None
+        result = run(root, repo, fd, workspace, config, policy, registry, digest,
                    mode=args.mode if args.command == "run" else "observe",
-                   trigger=args.trigger if args.command == "run" else "preview", persist=write, view=view)
+                   trigger=args.trigger if args.command == "run" else "preview", persist=write, view=view, watch=watch)
+    # The coordinator domain and the accounting transaction have both exited.
+    if watch and watch.get("committed") and watch["committed"] == result.get("run_id"):
+        after_observe(root, result, watch, policy, workspace, digest, config, view)
+    return result
+
+
+def after_observe(root, result, watch, policy, workspace, digest, config, view):
+    try:
+        from storage_watch import publish
+        code = publish(root, result, watch, policy, workspace, digest, config)
+        if code in {"recorded", "duplicate"}:
+            return
+    except (Exception, KeyboardInterrupt) as exc:
+        code = str(exc) if str(exc) in {"WATCH_CAPACITY", "WATCH_BUSY", "WATCH_UNSAFE",
+                                       "WATCH_CORRUPT", "WATCH_INTERRUPTED"} else "WATCH_UNAVAILABLE"
+    try:
+        if view:
+            view.field("Storage Watch", code, "warn")
+        else:
+            print("Storage Watch:", code, file=sys.stderr)
+    except (Exception, KeyboardInterrupt):
+        pass
 
 
 def main(argv=None):
