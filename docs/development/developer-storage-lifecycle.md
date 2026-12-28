@@ -4,6 +4,155 @@
 
 **P2:** report-only implementation with an independent continuation qualification executed on the Dev-PC. Focused Q0-Q6 evidence is recorded below; the final documentation, repository, and exact-head CI gates remain distinct from the historical implementation handover and from P7 production qualification. No merge, release, deployment, NAS operation, or lifecycle execution is authorized by this document.
 
+## Storage Watch contextual notifications
+
+**Source implemented · Codex qualification pending · UNVALIDATED**
+
+Use Storage Watch to answer “What changed since the last observation?” A manual or already scheduled Observe run can record a finding. Desktop delivery starts disabled. No additional service, wake-up, schedule or network provider is involved.
+
+| Question | Command |
+|---|---|
+| What needs attention? | `task lite:dev:storage:alerts` |
+| Which conditions are critical? | `task lite:dev:storage:alerts -- --severity critical --format text` |
+| Which browser issues changed this week? | `task lite:dev:storage:alerts -- --history --days 7 --producer browser-tests` |
+| Which managed issues resolved? | `task lite:dev:storage:alerts -- --history --state resolved --rule managed` |
+| How can I inspect exact evidence? | `task lite:dev:storage:alerts -- --json` or `--interactive` |
+| How do I acknowledge the current occurrence? | `task lite:dev:storage:alerts:acknowledge -- --alert-id "$ALERT_ID"` |
+| Is a channel configured? | `task lite:dev:storage:notifications:status` |
+
+Console **14** opens review. **15** shows capability. Numbers or rich-terminal arrows select a detail or another page, B/Q returns. Plain output supports narrow terminals, ASCII and NO_COLOR. Non-TTY defaults to JSON, so request `--format text` for a plain report. History is newest first, eight entries per page. Use `--page 2` to continue. The VS Code Alerts task only reads. The Taskfile powers help and Bash/Zsh completion.
+
+Illustrative human output, with identity abbreviated here only
+
+```text
+POCKET LAB LITE | STORAGE WATCH
+RECORDED CONDITIONS | PAGE 1
+
+CRITICAL | open | Stopped producer needs review
+Evidence             recorded | 12 min ago
+Scope                browser-tests
+Reason               P5_R03_FINALIZATION_MISSING
+Acknowledged         No
+Alert ID             <full occurrence ID>
+task lite:dev:storage:p5:r03:status
+
+No lifecycle operation authorized.
+```
+
+Blue marks information, emerald marks recorded resolution, amber marks warnings, red marks critical conditions and slate marks unavailable or secondary evidence. Overview, Doctor and Insights append a human summary of recorded issues. Existing machine contracts and exit statuses remain separate. The new command envelope is `storage-watch/v1` with `execution_authorization=false`. “No recorded alerts” says nothing about current health. Recorded age measures observation time. Even recent results are historical. Use a read-only diagnosis before making decisions.
+
+### Publication and event policy
+
+1. P5 owns collection and the R01 SQLite commit. Only a published manual or scheduled Observe result is eligible. A valid deferred result may still contain current capacity. Preview, rollback, paused and coalesced runs supply no transition.
+2. PR #678 history stays a separate, optional publication. Its failure removes trend evidence. The original summary, exit status, receipt and cursor remain authoritative. Watch receives existing measurements in memory without another inventory.
+3. After the coordinator releases its lease, Watch checks the run, workspace, source head/tree, policy and configuration digests, time, coverage and optional bounded status evidence. A failed supplement leaves unavailable findings uncertain. Optional failure diagnostics go to the human view or stderr. The persisted queue reports adapter outcomes separately.
+4. Fingerprints bind workspace, rule and applicable volume, reservation or producer identity. They exclude ordinary commits and run IDs. Each occurrence has an exact alert ID. An event binds that occurrence to the observed run, commit, tree, policy, reason and time. Older or duplicate publications cannot replace the newer view.
+5. One alert transaction updates current state and records the transition plus any eligible outbox row. A separate claim transaction commits before native submission. No external submission holds an accounting, maintenance or Watch lease.
+
+| Evidence | New or worsening | What can close the condition |
+|---|---|---|
+| Independently measured WSL backing volume | P5 warning or high opens a warning. Critical below the emergency floor escalates once | Comparable normal band on the same volume |
+| Complete managed allocation | P2 high watermark opens a warning | Complete low watermark. Between, partial and lower bounds cannot clear it |
+| Comparable Insights history | Three consecutive UTC days of rising complete daily samples spanning at least the P2 high–low interval | Three comparable non-increasing daily samples |
+| Accounting coverage | Loss after verified comparable coverage warns once. An initial incomplete ledger stays quiet | Complete attributable coverage |
+| Producer operation | Exact active slot plus measured full-peak filesystem, applicable destination, inode or physical shortfall is critical | Terminal evidence for that same reservation ends the operation-specific concern |
+| Recovery | R03 stopped incomplete or terminal awaiting settlement, or a P3 unresolved fence | Same-slot terminal evidence or a verified clear P3 fence respectively |
+
+A running wrapper alone is insufficient. A destination must match an observed filesystem in the reservation. Unobserved boundaries and absent R02 stage evidence confer no approval. No inferred pressure from file sizes, elapsed time or a missing scheduled run. Unchanged findings refresh the evidence without another transition. Stale, missing or incomparable observations cannot resolve an open occurrence. Positive confirmation can bind the issue to a new comparison scope. Severity retains the highest open level until resolution. A recurrence gets a new ID. Acknowledgement records local intent, cancels waiting delivery for that issue and leaves the issue open. Escalation resets acknowledgement.
+
+### Private SQLite and delivery policy
+
+The fixed private file is `.pocketlab-dev/storage-watch/alerts.sqlite3`. The R01 ledger and its 64 MiB limit remain independent. The separate derived producer registry lists Insights and Watch outside the P2 policy-bound producer set. This preserves existing scheduler override bindings. Neither derived store is a P3 selection root. R01 excludes the Watch child from absence stamps only after private ownership, mount, member, schema and integrity checks. Unexpected siblings remain in membership. A hot journal, changed alias, corrupt file or incompatible schema can make an absence proof unavailable. Preserve the files for review.
+
+| Data | Limit and behavior |
+|---|---|
+| SQLite v1 | 4 MiB, 4 KiB pages, FULL synchronous, DELETE journal with a separate 4 MiB + 128 KiB inspection allowance. No WAL or migration on reads |
+| `control` | Workspace, validated private delivery options, publication cursor and last acceptance or uncertainty time |
+| `alerts` | 64 open and up to 64 recent resolved conditions |
+| `alert_events` | 512 transitions. Active latest events and delivery references stay pinned |
+| `notification_deliveries` | 256 records. Pending, deferred, attempted and uncertain work stays protected |
+
+During writes, completed history is eligible for count or 30-day eviction. Protected exhaustion defers new derived state with `WATCH_CAPACITY`. Busy, interruption and unsafe custody fail closed. Listings never initialize or repair files. Do not delete or substitute a database to clear warnings.
+
+The default minimum is warning. Use `--minimum critical` to narrow it. `--cooldown` accepts 60–86400 seconds, default 900. `--attempts` permits 1–3 total attempts, default 2. `--recovery` opts into resolution messages. New eligible events only. One Observe coalesces eligible messages with critical priority, retaining the individual rows. Reconfiguration and disable cancel waiting requests. Already claimed calls can finish. There is no historical replay on enable.
+
+The queue expires waiting requests after one day. Only a later eligible Observe can retry a known pre-submission deferral while evidence remains applicable. A daily schedule may miss that window. Critical transitions bypass cooldown. A timed-out submission or a lost outcome is uncertain. An abandoned claim becomes uncertain on a subsequent eligible dispatch after 30 seconds. No automatic resend of uncertainty. `accepted_by_adapter` means local submission only. User visibility, reading and exactly-once OS presentation remain unproven.
+
+### Optional local desktops
+
+The P5 custody implementation requires the existing Linux descriptor and mount primitives. Native notification helpers can be built and qualified independently on Windows and macOS. Their availability does not establish native P5 filesystem support. Use the CLI on a supported workspace whenever the desktop is unavailable.
+
+| Environment | Explicit choice and requirements |
+|---|---|
+| Desktop Linux | `--adapter linux` uses trusted system gdbus and notify-send, a same-user local session bus, an existing Freedesktop notification owner and server response |
+| WSL2 | `--adapter windows` uses the Windows build below with an existing interop socket and verified local drive mapping. Linux is an explicit alternative only with a working desktop session |
+| Native Windows | Windows App SDK helper, non-elevated interactive account, explicit registration, enabled notification settings and a qualified engine host |
+| macOS | Signed app with stable bundle identity, current console user and explicit alert permission |
+| CI, SSH, containers, privileged users and headless sessions | No automatic installation or session borrowing. CLI fallback wherever P5 is supported |
+
+Linux operators can provision libnotify and GIO using their normal trusted distribution process. Do not start a graphical session from the scheduler. A systemd user unit may lack an interactive session bus. Never copy another user's environment.
+
+```bash
+task lite:dev:storage:notifications:enable -- --adapter linux --minimum warning --cooldown 900 --attempts 2
+task lite:dev:storage:notifications:status
+# Only with explicit consent to submit one benign desktop message
+task lite:dev:storage:notifications:test
+task lite:dev:storage:notifications:disable
+```
+
+#### Windows setup and WSL2 reuse
+
+Use a reviewed .NET 10 SDK, matching Windows App SDK runtime and current-user private local install directory. Review the pinned NuGet dependency and resolved provenance in qualification. Keep the complete publish directory together. Restrict replacement of all dependency files and parent directories to trusted principals. Use a disposable build checkout. On x64 in PowerShell, with an independently approved output directory in `$out`
+
+```powershell
+dotnet publish scripts/dev/lite/storage-watch/windows/PocketLab.StorageWatch.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained false -o $out
+$helper = Join-Path $out 'PocketLab.StorageWatch.exe'
+python tests/dev/storage_watch_native_contract.py $helper
+& $helper register
+& $helper status
+Get-FileHash -Algorithm SHA256 -LiteralPath $helper
+```
+
+For ARM64 use `win-arm64` and `ARM64`. Review output and identity before registration. The unpackaged helper uses the current user’s AppNotificationManager registration and an explicit local path marker. Activation is inert. To retire, disable delivery first and invoke `& $helper unregister` from the same installation. No service, administrator token or WNS setup.
+
+In the intended WSL2 session provide the reviewed executable’s absolute Linux mapping and lowercase SHA-256 independently. Use the exact configured values in the trusted launcher environment and the enable command. No host path, distribution, user or drive letter is built in.
+
+```bash
+export POCKETLAB_WATCH_HELPER="$(wslpath -u "$APPROVED_WINDOWS_EXE")"
+export POCKETLAB_WATCH_SHA256="$REVIEWED_LOWERCASE_SHA256"
+task lite:dev:storage:notifications:enable -- --adapter windows --helper "$POCKETLAB_WATCH_HELPER" --sha256 "$POCKETLAB_WATCH_SHA256" --minimum critical
+task lite:dev:storage:notifications:status
+```
+
+Both pins must be present and match at invocation. Do not infer that a future scheduled session inherits them. Requalify the entire installation after changes. An executable digest alone cannot attest the dependent libraries or Windows ACLs.
+
+#### macOS setup
+
+Use an operator-owned app location and an existing reviewed signing identity. Build on macOS 13+ with Xcode command line tools. Set `APP` to the approved absolute path ending in `PocketLabStorageWatch.app`.
+
+```bash
+mkdir -p "$APP/Contents/MacOS"
+cp scripts/dev/lite/storage-watch/macos/Info.plist "$APP/Contents/Info.plist"
+helper="$APP/Contents/MacOS/PocketLabStorageWatch"
+swiftc -swift-version 5 -framework UserNotifications -framework SystemConfiguration scripts/dev/lite/storage-watch/macos/main.swift -o "$helper"
+python3 tests/dev/storage_watch_native_contract.py "$helper"
+codesign --force --options runtime --sign "$SIGNING_IDENTITY" "$APP"
+codesign --verify --strict "$APP"
+"$helper" authorize
+"$helper" status
+shasum -a 256 "$helper"
+```
+
+Only `authorize` requests permission. Review the signed binary's pin and use the identical helper options with `--adapter macos` on a qualified host. Revoke permission in System Settings after disabling. The helper consumes canonical JSON on stdin, capped at 512 bytes. Both native parsers accept a fixed title, ID, severity, version and exact predefined text. They reject extra fields and actions. Console previews and helper tests cannot establish an actual desktop display.
+
+Platform references include the [Freedesktop specification](https://specifications.freedesktop.org/notification/latest/), [Windows console guidance](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/app-notifications-console), [WSL interoperability](https://learn.microsoft.com/en-us/windows/wsl/interop) and [Apple authorization flow](https://developer.apple.com/documentation/usernotifications/asking-permission-to-use-notifications).
+
+### Safe withdrawal
+
+Disable desktop submission. Preserve the local database and any journal. Stop referencing the optional helper and unregister or revoke only its own identity. Return to the reviewed prior source through normal repository change control. Retain P3/P4 evidence, reservation records, R01, Insights, Observe settings and scheduler state. An older checkout can see the Watch directory as a new sibling and conservatively refresh absence evidence. No deletion, reset or implicit migration is part of rollback.
+
+Independent source and platform qualification follows the [Storage Watch handover](../../engineering/chatgpt/storage-watch-qualification.md). Recommendation 7 remains deferred.
+
 ## Developer productivity and operational insights
 
 **Source implemented · Codex qualification pending · UNVALIDATED**
@@ -19,7 +168,7 @@ Start with the question you need to answer. These commands use the same local De
 | Which tasks deal with recovery? | `task lite:dev:storage:help -- --search recovery` |
 | Which producer inputs are supported? | `task lite:dev:storage:help -- --search preflight` |
 
-Console **10** searches task metadata. **11** reviews seven days, **12** runs Doctor and **13** offers a numbered producer picker. Empty selection cancels preflight. No free-form command is dispatched. The existing **03** confirmation remains the only console path that requests Observe.
+Console **14** reviews alerts and **15** shows notification status. Console **10** searches task metadata. **11** reviews seven days, **12** runs Doctor and **13** offers a numbered producer picker. Empty selection cancels preflight. No free-form command is dispatched. The existing **03** confirmation remains the only console path that requests Observe.
 
 ### Read a diagnosis before planning work
 
