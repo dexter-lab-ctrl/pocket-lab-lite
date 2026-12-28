@@ -143,6 +143,16 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/storage_productivity.py completion --storage-task={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:storage:watch:regression:
+    desc: Isolated Storage Watch contracts, SQLite, terminal and simulated adapter regressions
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q -ra tests/dev/test_dev_storage_watch.py'
+
+  lite:dev:storage:watch:validate:
+    desc: Verify synthetic Storage Watch schemas and namespace ownership
+    cmds:
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_watch.py::test_contract_and_ownership'
+
   lite:dev:storage:productivity:regression:
     desc: Isolated Doctor, preflight, observations, task discovery and editor contracts
     cmds:

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Storage Watch command envelope v1",
+  "type": "object",
+  "required": ["command", "schema_version", "execution_authorization", "status"],
+  "properties": {
+    "schema_version": {"const": "storage-watch/v1"},
+    "execution_authorization": {"const": false},
+    "command": {"enum": ["alerts", "acknowledge", "enable", "disable", "status", "test"]},
+    "status": {"enum": ["recorded", "no_store", "unavailable", "acknowledged", "already_acknowledged", "enabled", "disabled", "accepted_by_adapter", "deferred", "failed", "uncertain"]},
+    "critical": {"type": "integer", "minimum": 0, "maximum": 64},
+    "warning": {"type": "integer", "minimum": 0, "maximum": 64},
+    "page": {"type": "integer", "minimum": 1, "maximum": 64},
+    "more": {"type": "boolean"},
+    "history": {"type": "boolean"},
+    "entries": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/entry"}}
+  },
+  "if": {"properties": {"status": {"const": "recorded"}}},
+  "then": {"required": ["entries", "page", "history", "more", "critical", "warning", "workspace"]},
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "entry": {
+      "type": "object",
+      "required": ["alert_id", "occurrence", "rule", "severity", "resource", "state", "freshness", "head", "tree", "run", "policy", "reason", "coverage", "last_seen", "next_step"],
+      "properties": {
+        "alert_id": {"$ref": "#/$defs/id"},
+        "policy": {"$ref": "#/$defs/id"},
+        "event_id": {"$ref": "#/$defs/id"},
+        "occurrence": {"type": "integer", "minimum": 1},
+        "rule": {"enum": ["physical", "managed", "growth", "coverage", "recovery", "admission", "lifecycle"]},
+        "severity": {"enum": ["warning", "critical"]},
+        "state": {"enum": ["open", "resolved"]},
+        "freshness": {"enum": ["recorded", "stale", "uncertain"]},
+        "last_seen": {"type": "string", "format": "date-time"},
+        "run": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "reason": {"type": "string", "pattern": "^[A-Z0-9_]{1,96}$"},
+        "kind": {"enum": ["open", "escalation", "recurrence", "resolution", "acknowledgement"]}
+      }
+    }
+  }
+}
