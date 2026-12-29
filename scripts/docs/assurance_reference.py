@@ -24,6 +24,8 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "experiments": "Optional --experiment ID",
+    "experiments:describe": "--experiment ID [--run ID --candidate REF]",
     "results": "--report FORMAT [--run ID] [--page N]",
     "results:compare": "--report FORMAT --run ID --baseline-run ID [--compare-source]",
     "failures": "Results selectors plus optional --case DIGEST",

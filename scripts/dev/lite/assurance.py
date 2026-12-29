@@ -10,7 +10,7 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -25,6 +25,7 @@ def options(args):
     from assurance_inputs import FORMATS
     parser.add_argument("--report", choices=FORMATS, default="controller")
     parser.add_argument("--run", default="")
+    parser.add_argument("--experiment")
     parser.add_argument("--case")
     parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--baseline-run")
@@ -63,6 +64,9 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in ("experiments", "experiments:describe"):
+        from assurance_experiments import catalog as experiment_catalog
+        return experiment_catalog(ROOT, args, command)
     if command in ("results", "results:compare", "failures", "reproduce"):
         import assurance_results
         from assurance_inputs import FILES
@@ -118,6 +122,16 @@ def render(view, report, details):
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
     if "guidance" in report:
         view.line(report["guidance"], "warn")
+    for row in report.get("catalog", report).get("experiments", []):
+        view.field(row["id"], row["native"])
+        view.line(f"{row['invariant']} | {row['workload']} | {row['target']}")
+        if details or report["command"] == "experiments:describe":
+            view.line(f"Steady | {row['steady']} / recovery | {row['recovery']}")
+            view.line("Needs | " + ", ".join(row["prerequisites"]))
+            view.line("Stop | " + ", ".join(row["stop"]), "warn")
+            view.line(row["cleanup"])
+    if "observation" in report:
+        view.line(canonical(report["observation"]).decode())
     if "health" in report:
         meta = report["meta"]
         view.field(meta["owner"], meta["completeness"])

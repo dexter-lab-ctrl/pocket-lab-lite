@@ -38,6 +38,18 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/assurance.py reproduce --options={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:assurance:experiments:
+    desc: 'List reviewed disposable scenarios without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py experiments --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:experiments:describe:
+    desc: 'Describe a fixed scenario and optionally inspect its existing receipt'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py experiments:describe --options={{shellQuote .CLI_ARGS}}'
+
   lite:dev:assurance:regression:
     desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
     cmds:
