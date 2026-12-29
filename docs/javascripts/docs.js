@@ -19,12 +19,11 @@
 
     document.querySelectorAll('.md-content a[href^="http"]').forEach((link) => {
       try {
-        if (new URL(link.href).origin !== window.location.origin) {
+        if (new URL(link.href).origin !== location.origin) {
           link.rel = 'noopener noreferrer';
           link.dataset.external = 'true';
         }
       } catch (_) {
-        // Strict MkDocs validation owns malformed authored links.
       }
     });
   };
@@ -38,8 +37,8 @@
   const prefetched = new Set();
   const prefetch = (anchor) => {
     if (!canPrefetch() || !anchor?.href) return;
-    const url = new URL(anchor.href, window.location.href);
-    if (url.origin !== window.location.origin || prefetched.has(url.href)) return;
+    const url = new URL(anchor.href, location.href);
+    if (url.origin !== location.origin || prefetched.has(url.href)) return;
     prefetched.add(url.href);
     const hint = document.createElement('link');
     hint.rel = 'prefetch';
@@ -441,7 +440,7 @@ render();
   const enhanceAudienceIdentity = () => {
     const content = document.querySelector('.md-content__inner');
     if (!content || content.querySelector('.pl-audience-banner')) return;
-    const path = window.location.pathname;
+    const path = location.pathname;
     const audience = path.includes('/generated/production/') || path.includes('/generated/enterprise/threat-model/') || path.includes('/generated/enterprise/operate/') || path.includes('/generated/enterprise/knowledgebase/')
       ? 'production'
       : path.includes('/generated/development/') || path.includes('/generated/enterprise/engineering/') || path.includes('/generated/enterprise/documentation-platform/')
@@ -466,6 +465,8 @@ render();
     enhanceScrollableTables();
     enhanceAudienceIdentity();
     enhanceKnowledgeGraph();
+    const hash = location.hash;
+    if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
   };
 
   if (typeof document$ !== 'undefined') document$.subscribe(enhance);

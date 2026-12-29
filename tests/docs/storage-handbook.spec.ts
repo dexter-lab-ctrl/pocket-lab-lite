@@ -74,7 +74,7 @@ test('beginner route, keyboard, code copy and exact command anchor', async ({ pa
   await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).trim()))
     .toEqual('task lite:dev:storage');
   await content.getByRole('link', { name: 'Explore the commands' }).click();
-  await expect(page).toHaveURL(/generated\/development\/storage\/everyday\/$/);
+  await expect(page).toHaveURL(/generated\/development\/storage\/everyday\/(?:#.*)?$/);
   const id = 'task-lite_c_dev_c_storage_c_preflight';
   await content.locator('a[href$="#' + id + '"]').first().click();
   await expect(content.locator('#' + id)).toBeInViewport();
