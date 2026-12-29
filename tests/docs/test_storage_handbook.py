@@ -314,6 +314,12 @@ def test_redaction(value):
         clean(value)
 
 
+def test_redaction_does_not_cross_option_table_lines():
+    # Generated option tables can place a harmless option name and its type on
+    # adjacent lines. Redaction must not treat that layout as a secret value.
+    assert clean("token\n        INTEGER") == "token\n        INTEGER"
+
+
 def test_output_scope_and_drift(tmp_path):
     path = DOC + "example.md"
     outputs = {path: "example\n"}
