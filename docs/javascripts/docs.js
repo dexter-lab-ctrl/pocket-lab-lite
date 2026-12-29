@@ -466,7 +466,7 @@ render();
     enhanceAudienceIdentity();
     enhanceKnowledgeGraph();
     const hash = location.hash;
-    if (hash) setTimeout(() => { location.hash = hash; document.getElementById(hash.slice(1))?.scrollIntoView(); }, 400);
+    if (hash) setTimeout(() => { location.hash = hash; document.getElementById(hash.slice(1))?.scrollIntoView(); }, 1000);
   };
 
   if (typeof document$ !== 'undefined') document$.subscribe(enhance);
