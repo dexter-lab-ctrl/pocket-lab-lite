@@ -36,3 +36,9 @@ A reported PASS may be stale and cleanup is separate. Uninitialized, inaccessibl
 cannot establish success. Use the existing controller status and Storage recovery routes for reconciliation.
 
 **Source implementation only · UNVALIDATED**. Existing approval, profile, lease and production boundaries apply.
+
+## Investigate an existing result
+
+Use [Debug one attempt](debugging.md) to distinguish a first failure from a later retry.
+[Contracts and resilience](resilience.md) explains the fixed examples and owner boundaries.
+See the [B and C qualification handover](qualification-bc.md) for separate acceptance criteria.

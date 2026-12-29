@@ -21,3 +21,23 @@ GitHub main `7dfa66dbddb56830795c2dfeb1c7013a64fc3887`, tree `4ffc871a957a36a0ce
 Source census at BC0 covers 31 tool definitions, 51 scenarios and four profiles in security/assurance. Counts describe definitions only. The isolated guide gives a temporary-directory example. Source uses the platform temporary root and an optional evidence override. Use the owning receipt, never guess a device or scan temp. P2 retention, P3 custody, P4 process visibility, P5 full peak, R01 uncertainty, R03 recovery, R04 claims and Observe stay with their owners. There is no new producer or persistent index.
 
 #663 C05 prior candidate, C06 startup and recovery, C08 second phone, C09 live projection, C10 performance and C11 historical CI remain separate. M08–M10, physical targets, release and activation stay outside scope. The PR records exact forward commits and trees, including this file's enclosing commits. Every new test, command, generator and gate is **NOT EXECUTED**.
+
+## Publication checkpoints
+
+| Point | Commit | Tree | Source disposition |
+|---|---|---|---|
+| BC0 | `711493242311c3eafdd9a0dbac94a0564070f31f` | `613e90c838f32dd3b5044843002ffd0a77022398` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| B1 · M04 | `8dde6693475c146d46bdd57c05ef9467cf1bdacc` | `5d5d21cad03e1642e508eab9f9972d89cd829192` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| B2 · M05 | `f828990fa97cac5ba6094da3549d6ed6972f0a49` | `c86b6fc0381c4c9656e00e96da3ad6ec76139d83` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| C1 · M06 | `19abe32764a25cd7b6e7de71efe5db6151870581` | `8c35c960ff153495804ebe63dd429abfffdbc581` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| C2 · M07 | `e0c9eea3a57ef3e3ced5e6c8a268e768e47fdd72` | `8f558ba8c788a4631bbdf69e007c681283406a8a` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| BC3 · tasks and CI | `d89bbacd2c5414387bf706a06b5c42ef2671996a` | `f47bf0716bd9bcf35984446dbecfc9439ac67dbd` | SOURCE IMPLEMENTED · NOT EXECUTED |
+| BC3 · JUnit linkage | `5355fa35d92d182389efbacf3046fc250139d099` | `e7179d004c61b3fa2ceca7df0354104f5e00de63` | SOURCE IMPLEMENTED · NOT EXECUTED |
+
+The enclosing documentation and integration commit is recorded on [PR #683](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/683). The [handover](../../docs/development/assurance/qualification-bc.md) maps Q0–Q9 to tests and evidence. The ledger describes source scope only. Original A history and #663 operational evidence are unchanged.
+
+- **B1** · The typed attempt, policy consumer, event, projection, browser and owner adapters expose partial traces. There is no always-on proxy, API or worker capture. Native joins lacking source references stay unobserved.
+- **B2** · Nine report selectors reuse in-memory projections. Only distinct receipts with complete comparable pins qualify for deltas. Legacy artifacts can remain incomparable. File custody requires Linux/WSL primitives.
+- **C1** · Ten invariant mappings, deterministic sequences and real consumer fixtures. Optional JUnit metadata carries a bounded trace, original status, seed and prefix. No dependencies were added.
+- **C2** · Nine fixed scenarios. Six have owner manifest keys. Three are fixture-only. No native per-action dispatch or new storage owner. Native effects and physical verification are deferred.
+- **BC3** · Read wrappers, fixed regressions, planner and advisor, IDE tasks, CI registration, Graphviz model, Mermaid flows, references, Codebase Map links and learning pages. Regenerate only at Q7. Strict size and custody checks are unchanged. All new qualification is pending.

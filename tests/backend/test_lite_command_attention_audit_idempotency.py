@@ -130,7 +130,7 @@ def test_assurance_event_delivery_state(tmp_path, monkeypatch, seed, record_prop
                 'active','2026-01-01T00:00:00Z',1)""", (key,))
     conn.close()
     version = store.domain_revision("commands")
-    events = [bus.envelope("pocketlab.events.assurance", "attention", {"command_id": key},
+    events = [bus.envelope("pocketlab.events.assurance", "attention", {"command_id": key, "status": "undeliverable"},
                            trace_id="test-" + key) for key in ids]
     seen = set()
     counts = [0] * len(ids)
@@ -155,6 +155,8 @@ def test_assurance_event_delivery_state(tmp_path, monkeypatch, seed, record_prop
             msg.ack_sync.assert_awaited_once_with(timeout=1.0)
             observe(scope, "ack", event_id=item["id"], delivery=attempt)
             revision = store.domain_revision("commands")
+            observe(scope, "assertion", "PASS" if revision == version + len(seen) else "FAIL",
+                    generation=revision, expected=version + len(seen), observed=revision)
             assert revision == version + len(seen) and len(delivered) == len(seen)
             observe(scope, "journal", event_id=item["id"], operation_id=key, generation=revision)
             observe(scope, "projection", event_id=item["id"], operation_id=key, generation=revision)

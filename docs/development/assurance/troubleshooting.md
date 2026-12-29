@@ -19,3 +19,15 @@ changing anything. A missing optional tool is context. A required unknown keeps 
 
 Start with the [lane inventory](../../generated/development/assurance/reference.md#lanes).
 If uncertainty persists, retain the blocked result and get the lane owner to review it.
+
+## Unavailable reports and uncertain recovery
+
+| Symptom | Action |
+|---|---|
+| No trace for an attempt | Check the report digest, project case and one-based attempt. A replacement report needs a new selector. |
+| Report rejected | Confirm the format, byte limit and original private owner. Keep the original when the privacy filter refuses it. Avoid aliases and permission changes. |
+| Comparison unavailable | Inspect missing pins and distinct run identities. A matching test name alone cannot establish compatibility. |
+| Scenario unsupported | Inspect the [fixture scope](resilience.md). Native per-action dispatch is unavailable. |
+| Cleanup unknown | Retain the claim, consult [Storage](../storage/index.md) and follow the original R03 owner. Do not assume capacity is free. |
+
+The [debugging guide](debugging.md) explains how to read an existing timeline.

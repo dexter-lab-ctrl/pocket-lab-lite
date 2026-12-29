@@ -204,6 +204,11 @@
               "type": "string",
               "pattern": "^[a-f0-9]{64}$"
             },
+            "route": {"enum": ["harness-session", "session-revoke", "status", "command-attention"]},
+            "status_code": {"type": "integer", "minimum": 100, "maximum": 599},
+            "reason_code": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "expected": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "observed": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
             "delivery": {
               "type": "integer",
               "minimum": 0

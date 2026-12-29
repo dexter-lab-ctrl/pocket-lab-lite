@@ -70,6 +70,7 @@ tasks:
         tests/dev/test_assurance_invariants.py
         tests/dev/test_assurance_contract.py::test_assurance_diagnostics_never_replace_admission
         tests/backend/test_lite_harness.py::test_assurance_session_transitions
+        tests/backend/test_lite_harness.py::test_assurance_policy_consumer_preserves_denial
         tests/backend/test_lite_harness.py::test_default_off_and_production_startup_are_fail_closed
         tests/backend/test_lite_harness.py::test_session_expiry_revocation_and_principal_revocation_are_immediate
         tests/backend/test_lite_harness.py::test_bootstrap_rejects_wrong_key_and_forwarded_transport

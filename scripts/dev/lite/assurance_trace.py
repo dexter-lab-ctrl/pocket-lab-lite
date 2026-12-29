@@ -15,8 +15,8 @@ from redaction_check import PATTERNS
 LAYERS = {
     "runner": ("fixture", "case"),
     "browser": ("playwright", "case step request_id"),
-    "api": ("fastapi", "request_id operation_id command_id trace_id"),
-    "policy": ("opa", "request_id decision_id revision"),
+    "api": ("fastapi", "request_id operation_id command_id trace_id route status_code"),
+    "policy": ("opa", "request_id decision_id revision reason_code"),
     "command": ("nats", "command_id operation_id trace_id"),
     "event": ("nats", "event_id command_id trace_id generation"),
     "worker": ("worker", "command_id event_id delivery"),
@@ -25,7 +25,7 @@ LAYERS = {
     "ack": ("jetstream", "command_id event_id delivery"),
     "journal": ("sqlite", "operation_id event_id generation"),
     "projection": ("prepared-read", "operation_id event_id generation"),
-    "assertion": ("consumer", "generation case step"),
+    "assertion": ("consumer", "generation case step expected observed"),
     "recovery": ("owner", "operation_id"),
     "cleanup": ("owner", "case operation_id"),
 }
@@ -128,7 +128,13 @@ def observe(scope, stage, status="OBSERVED", *, reason="UNKNOWN", wall=None,
         for key, value in fields.items():
             if value is None:
                 continue
-            if key == "delivery":
+            if key == "status_code":
+                require(type(value) is int and 100 <= value <= 599)
+                refs[key] = value
+            elif key == "route":
+                require(value in ("harness-session", "session-revoke", "status", "command-attention"))
+                refs[key] = value
+            elif key == "delivery":
                 require(type(value) is int and 0 < value <= 1_000_000)
                 refs[key] = value
             else:
@@ -150,6 +156,18 @@ def observe(scope, stage, status="OBSERVED", *, reason="UNKNOWN", wall=None,
     except Exception:
         CURRENT.set(replace(state, rejected=state.rejected + 1))
         return False
+
+
+def policy_result(scope, request_id, decision):
+    """Accept the policy consumer's normalized result only at the fixture call site."""
+    try:
+        require(scope.target == "fixture" and type(decision["allow"]) is bool and request_id is not None)
+        require(decision["policy_revision"] and decision["reason_code"])
+        return observe(scope, "policy", "OBSERVED" if decision["allow"] else "BLOCKED",
+                       request_id=request_id, revision=decision["policy_revision"],
+                       reason_code=decision["reason_code"], reason="UNKNOWN" if decision["allow"] else "DENIED")
+    except Exception:
+        return observe(scope, "policy", "INVALID_RECORD")
 
 
 def envelope(scope, row):

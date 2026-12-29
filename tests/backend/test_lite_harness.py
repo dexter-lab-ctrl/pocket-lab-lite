@@ -1732,9 +1732,35 @@ def test_assurance_session_transitions(harness_runtime, seed, record_property):
                 response = client.get("/api/lite/status", headers={HARNESS_HEADER: session["session_token"]})
                 expected = 401
             observe(scope, "api", "BLOCKED" if response.status_code >= 400 else "OBSERVED",
-                    request_id=i, reason="DENIED" if response.status_code >= 400 else "UNKNOWN")
+                    request_id=i, status_code=response.status_code,
+                    route={4: "session-revoke", 5: "status"}.get(step, "harness-session"),
+                    reason="DENIED" if response.status_code >= 400 else "UNKNOWN")
+            observe(scope, "assertion", "PASS" if response.status_code == expected else "FAIL",
+                    expected=expected, observed=response.status_code, step=i, case=scope.case)
             assert response.status_code == expected
             with connection() as conn:
                 assert conn.execute("SELECT count(*) FROM harness_sessions").fetchone()[0] == int(issued)
                 assert conn.execute("SELECT count(*) FROM harness_audit_events WHERE event_type="
                                     "'session_created'").fetchone()[0] == int(issued)
+
+
+def test_assurance_policy_consumer_preserves_denial(harness_runtime, record_property):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
+    from api_fastapi.services.lite_policy_opa import _validate_result, PolicyDecisionError
+    from assurance_invariants import example
+    from assurance_trace import observe, policy_result, project
+    from assurance_source import canonical
+
+    with example("INV-09", 683, (0,), record_property) as (scope, actions):
+        for step in actions:
+            observe(scope, "api", request_id=step)
+            with pytest.raises(PolicyDecisionError):
+                _validate_result({"allow": "true", "reason_code": "invalid"})
+            decision = _validate_result(dict(allow=False, reason_code="policy_denied", policy_revision="fixture",
+                                             constraints=["private-canary"]))
+            assert policy_result(scope, step, decision)
+            timeline = project()
+            assert timeline["nodes"][-1]["parent"] == timeline["nodes"][-2]["id"]
+            assert timeline["nodes"][-1]["status"] == "BLOCKED"
+            assert b"private-canary" not in canonical(timeline)
+            assert not timeline["execution_authorization"] and not decision["allow"]
