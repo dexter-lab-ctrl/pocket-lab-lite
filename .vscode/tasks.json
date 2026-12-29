@@ -4,6 +4,34 @@
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
   "tasks": [
     {
+      "label": "Pocket Lab Lite · Assurance: Results",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:results", "--", "--report", "playwright"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Trace",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:trace"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Failures",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:failures", "--", "--report", "playwright"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Experiments",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:experiments"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Plan",
       "detail": "Explain HEAD against its first parent without dispatch.",
       "type": "process",

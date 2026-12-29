@@ -18,6 +18,10 @@ from assurance_source import MAX_REPORT, canonical, decode, digest, git, read, w
 MODEL = "scripts/docs/enterprise/change_advisor.py"
 POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_catalog.py",
           "scripts/dev/lite/assurance_source.py", "scripts/docs/storage/source.py",
+          "scripts/dev/lite/assurance_trace.py", "scripts/dev/lite/assurance_inputs.py",
+          "scripts/dev/lite/assurance_results.py", "scripts/dev/lite/assurance_experiments.py",
+          "scripts/dev/lite/assurance_invariants.py", "contracts/assurance/trace.schema.json",
+          "contracts/assurance/results.schema.json", "contracts/assurance/experiments.schema.json",
           "contracts/assurance/plan.schema.json", "contracts/dev-storage/policy.json",
           "contracts/dev-storage/producer-registry.json", "security/threat-model-scenarios.json",
           "package.json", CI, *REGISTRIES)
@@ -26,8 +30,12 @@ JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualif
 MAX_CHANGES = 512
 BROAD = ("backend", "frontend", "stories", "visual", "accessibility", "parity",
          "consumer", "openapi", "breaking", "events", "trust", "registry", "isolated",
-         "docs-browser", "full", "security", "package")
+         "docs-browser", "full", "security", "package", "resilience")
 RULES = (
+    ("DIAGNOSTICS", r"assurance|validation_evidence|playwright|junit|report", "diagnostics"),
+    ("INVARIANTS", r"^src/|api_fastapi|schema|openapi|policy|\.rego$|contract|harness", "invariants"),
+    ("RESILIENCE", r"nats|worker|event|agent|projection|promotion|migration|isolated|webdav|experiment",
+     "resilience"),
     ("UI", r"^src/", "stories visual accessibility mocked"),
     ("API", r"api_fastapi/|openapi|endpoint|api[-_]schema", "api openapi breaking parity mocked events"),
     ("EVENT", r"nats|event|jetstream|worker|node_agent|/agents/|supervisor|asyncapi",

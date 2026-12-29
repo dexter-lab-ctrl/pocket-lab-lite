@@ -43,6 +43,9 @@ COMMANDS = {
     "contract:describe": "--base REF --candidate REF --lane controller. Optional --export",
     "contract:check": "Matching refs and controller proposal on stdin",
     "regression": "Bounded synthetic fixtures only",
+    "diagnostics:regression": "Pytest trace and report contracts",
+    "invariants:regression": "Pytest fixed seeds and disposable database",
+    "resilience:regression": "Pytest fixed doubles and recovery simulation",
 }
 CASES = ("doctor", "plan", "contract")
 
@@ -88,7 +91,7 @@ def inventory(src):
         example = "task " + name
         if row["internal"] or row["deps"] or len(row["commands"]) != 1:
             raise ValueError("Unreviewed assurance dependency")
-        if key == "regression":
+        if key == "regression" or key.endswith(":regression"):
             effect = "Fixture tests and disposable scratch"
             if "pytest" not in row["commands"][0] or "CLI_ARGS" in row["commands"][0]:
                 raise ValueError("Unexpected regression route")
