@@ -1,0 +1,21 @@
+{
+  "preflight": {
+    "schema_version": "storage-productivity/v1",
+    "command": "preflight",
+    "status": "unknown",
+    "as_of": "2026-01-01T00:00:00Z",
+    "reason_code": "P5_ACCOUNTING_COVERAGE_INCOMPLETE",
+    "execution_authorization": false,
+    "reservation_created": false
+  },
+  "alerts": {
+    "schema_version": "storage-watch/v1",
+    "command": "alerts",
+    "status": "no_store",
+    "execution_authorization": false,
+    "page": 1,
+    "more": false,
+    "history": false,
+    "entries": []
+  }
+}

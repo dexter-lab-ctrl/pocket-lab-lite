@@ -5,41 +5,35 @@
         element.setAttribute('aria-label', 'Page loading progress');
       }
     };
-
     label(root);
     root?.querySelectorAll?.('.md-progress[role="progressbar"]').forEach(label);
   };
-
   const enhanceAccessibility = () => {
     labelProgressBars();
     const searchDialog = document.querySelector('[data-md-component="search"][role="dialog"]');
     if (searchDialog && !searchDialog.hasAttribute('aria-label')) {
       searchDialog.setAttribute('aria-label', 'Search documentation');
     }
-
     document.querySelectorAll('.md-content a[href^="http"]').forEach((link) => {
       try {
-        if (new URL(link.href).origin !== window.location.origin) {
+        if (new URL(link.href).origin !== location.origin) {
           link.rel = 'noopener noreferrer';
           link.dataset.external = 'true';
         }
       } catch (_) {
-        // Strict MkDocs validation owns malformed authored links.
       }
     });
   };
-
   const canPrefetch = () => {
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (connection?.saveData) return false;
     return !['slow-2g', '2g'].includes(connection?.effectiveType);
   };
-
   const prefetched = new Set();
   const prefetch = (anchor) => {
     if (!canPrefetch() || !anchor?.href) return;
-    const url = new URL(anchor.href, window.location.href);
-    if (url.origin !== window.location.origin || prefetched.has(url.href)) return;
+    const url = new URL(anchor.href, location.href);
+    if (url.origin !== location.origin || prefetched.has(url.href)) return;
     prefetched.add(url.href);
     const hint = document.createElement('link');
     hint.rel = 'prefetch';
@@ -47,7 +41,6 @@
     hint.as = 'document';
     document.head.appendChild(hint);
   };
-
   const enhanceIntentNavigation = () => {
     document.querySelectorAll('a.pl-intent-link').forEach((anchor) => {
       if (anchor.dataset.plIntentBound === 'true') return;
@@ -57,7 +50,6 @@
       anchor.addEventListener('touchstart', () => prefetch(anchor), { once: true, passive: true });
     });
   };
-
   const enhanceScrollableTables = () => document.querySelectorAll('.md-typeset__scrollwrap,.md-typeset__table,.pl-architecture-table,.pl-kg-domain-table').forEach((region) => {
     const update = () => {
       const scrollable = region.scrollWidth > region.clientWidth + 1;
@@ -80,7 +72,6 @@
     }
     update();
   });
-
   let progressObserver;
   const observeProgressBars = () => {
     if (progressObserver || !document.body) return;
@@ -93,7 +84,6 @@
     });
     progressObserver.observe(document.body, { childList: true, subtree: true });
   };
-
   const enhanceKnowledgeGraph = () => {
 const root=document.querySelector('[data-pl-knowledge-graph="true"]');
 if(!root||root.dataset.plKgBound==='true')return;
@@ -141,14 +131,12 @@ if(
 )throw new Error(
 'generated explorer payload has an invalid shape'
 );
-
 if(
 payload.max_hops !== 1||
 payload.live_runtime !== false
 )throw new Error(
 'generated explorer payload violated its one-hop/static boundary'
 );
-
 const expectedEntityCount=Number(root.dataset.entityCount||0);
 const expectedRelationCount=Number(root.dataset.relationCount||0);
 if(expectedEntityCount&&expectedEntityCount!==payload.entities.length)
@@ -159,12 +147,10 @@ if(expectedRelationCount&&expectedRelationCount!==payload.relations.length)
 throw new Error(
 `relation count mismatch: page=${expectedRelationCount}, asset=${payload.relations.length}`
 );
-
 const entities=new Map(
 payload.entities.map(entity=>[entity.id,entity])
 );
 const edges=new Map();
-
 payload.relations.forEach(relation=>{
 if(
 !entities.has(relation.source)||
@@ -172,35 +158,28 @@ if(
 )throw new Error(
 `dangling browser projection relation: ${relation.id}`
 );
-
 [relation.source,relation.target].forEach(id=>{
 if(!edges.has(id))edges.set(id,[]);
 edges.get(id).push(relation);
 });
 });
-
 edges.forEach(items=>items.sort(
 (a,b)=>`${a.type}:${a.id}`.localeCompare(
 `${b.type}:${b.id}`
 )
 ));
-
 const direct=id=>edges.get(id)||[];
-
 const inspect=entity=>{
 inspector.replaceChildren(
 el('span','pl-card-kicker','Entity inspector'),
 el('h3','',entity.name),
 el('code','pl-kg-entity-id',entity.id)
 );
-
 if(entity.description)
 inspector.append(
 el('p','pl-card-lead',entity.description)
 );
-
 const facts=el('div','pl-fact-grid');
-
 [
 ['Type',entity.type],
 ['Domain',entity.domain||'unassigned'],
@@ -215,17 +194,14 @@ el('strong','',value)
 )
 )
 );
-
 inspector.append(
 facts,
 el('h4','','Source provenance')
 );
-
 const sources=el('div','pl-chip-list');
 const sourceItems=entity.source_refs?.length
 ?entity.source_refs
 :['No source ref recorded'];
-
 sourceItems.forEach(source=>
 sources.append(
 el(
@@ -237,17 +213,13 @@ source
 )
 )
 );
-
 inspector.append(sources);
-
 const all=direct(entity.id);
 const shown=all.slice(0,80);
 const stack=el('div','pl-kg-relation-stack');
-
 inspector.append(
 el('h4','',`Direct relationships (${all.length})`)
 );
-
 shown.forEach(relation=>{
 const outbound=relation.source===entity.id;
 const otherId=outbound
@@ -255,7 +227,6 @@ const otherId=outbound
 :relation.source;
 const other=entities.get(otherId);
 const card=el('details','pl-kg-relation-card');
-
 add(
 card,
 add(
@@ -269,9 +240,7 @@ el('code','',relation.type),
 el('strong','',other?.name||otherId)
 )
 );
-
 const detail=el('div','pl-detail-list');
-
 [
 ['Stable relation ID',relation.id],
 ['Direction',outbound?'outgoing':'incoming'],
@@ -294,12 +263,10 @@ el('div','',value)
 )
 )
 );
-
 const evidence=el('div','pl-chip-list');
 const evidenceItems=relation.evidence?.length
 ?relation.evidence
 :['No relation evidence recorded'];
-
 evidenceItems.forEach(item=>
 evidence.append(
 el(
@@ -311,7 +278,6 @@ item
 )
 )
 );
-
 add(
 detail,
 add(
@@ -320,10 +286,8 @@ el('div','','Evidence'),
 evidence
 )
 );
-
 add(stack,add(card,detail));
 });
-
 if(!shown.length)
 stack.append(
 el(
@@ -332,7 +296,6 @@ el(
 'No direct graph relationships are recorded.'
 )
 );
-
 if(all.length>shown.length)
 stack.append(
 el(
@@ -341,21 +304,17 @@ el(
 `Showing first ${shown.length} direct relationships; refine the relationship filter to narrow the view.`
 )
 );
-
 inspector.append(stack);
 };
-
 const render=()=>{
 const term=String(
 search?.value||''
 ).trim().toLowerCase();
-
 const filters=[
 type?.value,
 domain?.value,
 confidence?.value
 ];
-
 const matches=payload.entities.filter(entity=>
 (
 !term||
@@ -373,7 +332,6 @@ relation=>relation.type===relType.value
 )
 )
 ).slice(0,30);
-
 results.replaceChildren(
 el(
 'p',
@@ -381,7 +339,6 @@ el(
 `${matches.length}${matches.length===30?'+':''} matching entities shown`
 )
 );
-
 if(!matches.length){
 results.append(
 add(
@@ -396,7 +353,6 @@ el(
 );
 return;
 }
-
 matches.forEach(entity=>{
 const button=add(
 el('button','pl-kg-result'),
@@ -408,7 +364,6 @@ el(
 `${entity.type} · ${entity.domain||'unassigned'} · ${entity.confidence}`
 )
 );
-
 button.type='button';
 button.addEventListener(
 'click',
@@ -417,7 +372,6 @@ button.addEventListener(
 results.append(button);
 });
 };
-
 [
 search,
 type,
@@ -430,18 +384,16 @@ control===search?'input':'change',
 render
 )
 );
-
 render();
 })
 .catch(error=>fail(
 `Generated same-origin explorer asset could not be loaded safely: ${error.message}`
 ));
 };
-
   const enhanceAudienceIdentity = () => {
     const content = document.querySelector('.md-content__inner');
     if (!content || content.querySelector('.pl-audience-banner')) return;
-    const path = window.location.pathname;
+    const path = location.pathname;
     const audience = path.includes('/generated/production/') || path.includes('/generated/enterprise/threat-model/') || path.includes('/generated/enterprise/operate/') || path.includes('/generated/enterprise/knowledgebase/')
       ? 'production'
       : path.includes('/generated/development/') || path.includes('/generated/enterprise/engineering/') || path.includes('/generated/enterprise/documentation-platform/')
@@ -458,16 +410,16 @@ render();
     }
     content.prepend(banner);
   };
-
-  const enhance = () => {
-    observeProgressBars();
-    enhanceAccessibility();
-    enhanceIntentNavigation();
-    enhanceScrollableTables();
-    enhanceAudienceIdentity();
-    enhanceKnowledgeGraph();
-  };
-
-  if (typeof document$ !== 'undefined') document$.subscribe(enhance);
-  else document.addEventListener('DOMContentLoaded', enhance);
+let p;document.addEventListener('click',e=>p=e.target.closest('a')?.hash||p,1);
+const enhance = () => {
+observeProgressBars();
+enhanceAccessibility();
+enhanceIntentNavigation();
+enhanceScrollableTables();
+enhanceAudienceIdentity();
+enhanceKnowledgeGraph();
+const h=p||location.hash;p=0;if(h){let n=300,r=()=>{const t=document.getElementById(h.slice(1));if(t)location.hash=h,t.scrollIntoView();n--&&setTimeout(r,50)};r()}
+};
+if(typeof document$ !== 'undefined') document$.subscribe(enhance);
+ else document.addEventListener('DOMContentLoaded', enhance);
 })();

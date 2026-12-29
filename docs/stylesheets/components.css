@@ -375,3 +375,17 @@
   height: 100%;
   fill: currentColor;
 }
+
+/* Keep component cards legible inside the portal's local scroll region. */
+.md-typeset .pl-storage-map .pl-architecture-diagram__viewport {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.md-typeset .pl-storage-map .pl-architecture-diagram__link { min-width: 44rem; }
+.md-typeset .pl-storage-map a:focus-visible { outline: 2px solid var(--pl-focus); outline-offset: -2px; }
+.md-typeset :is(h2[id^="task-"], h3[id^="producer-"]) code { overflow-wrap: anywhere; }
+@media print {
+  .md-typeset .pl-storage-map .pl-architecture-diagram__link { min-width: 0; }
+  .md-typeset .pl-storage-map .pl-architecture-diagram__image--light { display: block !important; }
+  .md-typeset .pl-storage-map .pl-architecture-diagram__image--dark { display: none !important; }
+}

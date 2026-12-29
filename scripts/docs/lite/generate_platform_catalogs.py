@@ -995,6 +995,7 @@ def reason_outputs() -> dict[Path, str]:
     )
     if missing:
         md += "\n## Undocumented structured codes\n\n" + "\n".join(f"- `{value}`" for value in missing) + "\n"
+    md += "\n## Developer tools\n\n[Development storage diagnostics](storage/reasons.md) belong to the local CLI and have no HTTP mapping.\n"
     return {GENERATED_CONTRACTS / "reason-codes.json": stable_json(envelope), DEV / "reason-codes.md": md}
 
 

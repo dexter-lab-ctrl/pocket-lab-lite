@@ -1,6 +1,286 @@
 {
   "items": [
     {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Reconciles unique allocations (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-allocation",
+      "name": "Development storage · R01 accounting",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Supplies source and policy (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-checkout",
+      "name": "Development storage · Git checkout",
+      "source_refs": [
+        "Taskfile.yml",
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Fences enrolled workspaces (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-coordination",
+      "name": "Development storage · R04 coordination",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_r04_coordination.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Accepts an opt-in message (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-desktop",
+      "name": "Development storage · Desktop helper",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage-watch/windows/Program.cs"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Requires separate admission (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-destination",
+      "name": "Development storage · Optional destination",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_provider.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Chooses scope and reviews outcomes (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-developer",
+      "name": "Development storage · Developer",
+      "source_refs": [
+        "Taskfile.yml",
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Holds private files and inodes (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-guest",
+      "name": "Development storage · Linux workspace",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_capacity.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Investigation and producer hygiene (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-history",
+      "name": "Development storage · P0 to P1B",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/docs_scratch_lifecycle.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Compares bounded history (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-insights",
+      "name": "Development storage · Insights JSON",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_insights.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Binds approval to one effect (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-lifecycle",
+      "name": "Development storage · P3 lifecycle",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_execution.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Observes within budget (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-maintenance",
+      "name": "Development storage · P5 maintenance",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Samples stage demand (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-peaks",
+      "name": "Development storage · R02 peak",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_r02_measurement.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Has independent free space (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-physical",
+      "name": "Development storage · Backing volume",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_pressure.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Classifies and protects (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-policy",
+      "name": "Development storage · P2 policy",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_policy.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Own work and references (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-producers",
+      "name": "Development storage · P4 producers",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_references.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Checks original terminal proof (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-recovery",
+      "name": "Development storage · R03 recovery",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_p5_recovery.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Requests Observe only (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-schedule",
+      "name": "Development storage · R05 timer",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_schedule.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Routes explicit commands (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-terminal",
+      "name": "Development storage · Task and IDE",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_catalog.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Binds protected work to approval (protected).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-trust",
+      "name": "Development storage · Qualification custody",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/qualification_trust_capsule.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Records alerts and delivery state (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-watch",
+      "name": "Development storage · Watch SQLite",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_watch_db.py"
+      ],
+      "type": "glossary"
+    },
+    {
       "aliases": [
         "durable source of truth"
       ],
@@ -225,6 +505,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "53a62f659d66ded364fd0528bd9f032c425664ec072ff8d885af07a33d82a385"
+    "source_fingerprint": "dc4a6815b014331d335231e71a2684527b471e21fa39c60f3a4a5ff6edf5ce75"
   }
 }

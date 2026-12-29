@@ -253,7 +253,7 @@ def development_outputs(source_commit: str) -> dict[Path, str]:
         "Development",
         source_commit,
         "Everything in this section is generated for Ubuntu/WSL2 maintainers. Development tooling is not a production dependency and is not included in `dist.zip`.",
-    ) + "## Fast path\n\n```bash\ntask lite:setup:check\ntask lite:check:quick\ntask lite:docs:check\n```\n\nThe verified WSL2 browser is selected through `task lite:playwright:preflight`; no machine-specific path is committed.\n"
+    ) + "[Check development storage before a large run](../../development/storage/index.md)\n\n## Fast path\n\n```bash\ntask lite:setup:check\ntask lite:check:quick\ntask lite:docs:check\n```\n\nThe verified WSL2 browser is selected through `task lite:playwright:preflight`; no machine-specific path is committed.\n"
 
     audit_sections = []
     labels = {

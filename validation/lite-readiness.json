@@ -150,7 +150,7 @@
     "status": "validation contract documented; local PASS is not claimed"
   },
   "metadata": {
-    "aggregate_fingerprint": "38693c75a81a2834fd11a924dee7cfcd5dbbfebc6953e6c789e4a5aca8b4cdc2",
+    "aggregate_fingerprint": "e77751afb3ed10d4dede3ac8aeb9a2a4d507a00f10ad574cdc0880acc3c4224b",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -165,7 +165,7 @@
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",
       "scripts/dev/lite/validation_evidence.py": "af26fd5ee595a67713d6fef64431953539b40d38231eac5cc20f3171630fc4b1",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "documented"
   }

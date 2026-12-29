@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "review", "components", "maps", "flows", "evidence"],
+  "properties": {
+    "version": {"const": 1},
+    "review": {"type": "object", "minProperties": 1, "additionalProperties": {"$ref": "#/$defs/sha"}},
+    "components": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {
+      "type": "array", "minItems": 5, "maxItems": 5, "items": {"$ref": "#/$defs/text"},
+      "prefixItems": [{"$ref":"#/$defs/text"},{"$ref":"#/$defs/id"},{"enum":["user","local","external","protected"]}]
+    }},
+    "maps": {"type":"object","propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"allOf":[{"$ref":"#/$defs/view"},{"required":["edges"]}]}},
+    "flows": {"type":"object","propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"allOf":[{"$ref":"#/$defs/view"},{"required":["owner","steps","refs"]}]}},
+    "evidence": {"type": "array", "minItems": 1, "items": {
+      "type":"array", "minItems":11, "maxItems":11,
+      "prefixItems":[
+        {"type":"integer","minimum":1}, {"type":"string","format":"date"},
+        {"$ref":"#/$defs/sha"}, {"$ref":"#/$defs/sha"}, {"anyOf":[{"$ref":"#/$defs/sha"},{"type":"null"}]},
+        {"$ref":"#/$defs/text"}, {"$ref":"#/$defs/id"}, {"enum":["bounded","partial","deferred","historical","source-only","unavailable"]},
+        {"$ref":"#/$defs/text"}, {"$ref":"#/$defs/text"}, {"type":["null","integer"]}
+      ]
+    }}
+  },
+  "$defs": {
+    "id":{"type":"string","pattern":"^[a-z][a-z0-9-]*$"},
+    "sha":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "text":{"type":"string","minLength":1,"maxLength":360},
+    "edges":{"type":"array","minItems":1,"maxItems":16,"uniqueItems":true,"items":{
+      "type":"array","minItems":3,"maxItems":3,"items":{"$ref":"#/$defs/text"}
+    }},
+    "view":{"type":"object","required":["title","page","summary"],"additionalProperties":false,
+      "properties":{
+        "page":{"enum":["system","maintenance","lifecycle","producers","data","trust"]},
+        "title":{"$ref":"#/$defs/text"}, "summary":{"$ref":"#/$defs/text"}, "owner":{"$ref":"#/$defs/id"},
+        "edges":{"$ref":"#/$defs/edges"}, "steps":{"$ref":"#/$defs/edges"},
+        "refs":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","pattern":"^[a-z_0-9]+([.][a-z_0-9]+)?$"}}
+      }
+    }
+  }
+}

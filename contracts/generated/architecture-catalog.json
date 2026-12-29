@@ -4145,9 +4145,9 @@
     "generated": true,
     "generated_at": "uncommitted",
     "generator": "scripts/docs/graphviz/generate_lite_architecture.py",
-    "generator_sha256": "cdcdf1a093360e793ed84c88419059141e30d227ddc82e764d3ab9e17a30f2e8",
+    "generator_sha256": "ded420f24086e4fddbdb637a7100412ac87d828d74b6c706a642f2e451c86c2a",
     "generator_version": 2,
-    "repository_source_fingerprint": "c23efc98bf8ee9877f0b15cda802d65d91e4178d76743f29770d7e10ab9cb87e",
+    "repository_source_fingerprint": "1d0d385dcd150c11d68aaf091713073f7ce0c3f8a1f510f629f13565e3a9ae0b",
     "schema_revision": 1,
     "source_commit": "uncommitted",
     "validation_state": "generated"

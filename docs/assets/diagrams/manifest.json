@@ -3,7 +3,7 @@
   "generated": true,
   "generated_at": "uncommitted",
   "generator": "scripts/docs/graphviz/generate_lite_diagrams.py",
-  "generator_sha256": "93e9f6386d6919e190ac0d6519ecfb365bc4aea62bb9ab3afd69a774d90749e4",
+  "generator_sha256": "f807b5a2545a573300028d0c9222f46be2cb4b06388896d0e93f8e445212e3b7",
   "generator_version": 1,
   "outputs": [
     "docs/assets/diagrams/agent-supervisor-recovery.dark.dot",

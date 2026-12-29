@@ -335,7 +335,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "224343c2caaa5543bd15971afc347043e41ccdc922bf18b9dd863651463f2d59",
+    "aggregate_fingerprint": "2c84cdc5a0eed2a188672823fe8313bc2dfef68f1068d5ca409256b0f61bd299",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -355,7 +355,7 @@
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/install-boot-recovery.sh": "930581d9e9fe3d4359405574367bc60220c93002a99fc55f46d83f4e279045e9",
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/smoke-test.sh": "88ee7e1c68ea79dd85cf827957d81ca4d03387da2083aa57ba22b70e6e3c26cc",
       "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh": "3181bc079b4d8137705cafe8b145885080784fea59881af7026a7ea8961beec0",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "generated"
   }

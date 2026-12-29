@@ -83,7 +83,8 @@
   const scoreNode = (node, query) => {
     const normalized = query.toLowerCase().trim();
     if (!normalized) return 1;
-    const hay = state.data.indexes.search[node.id] || '';
+    const hay = [state.data.indexes.search[node.id] || '', node.p, node.purpose,
+      ...(node.symbols || []).map((entry) => entry.name)].join(' ').toLowerCase();
     const file = node.p.split('/').pop().toLowerCase();
     const path = node.p.toLowerCase();
     if (path === normalized) return 1000;
@@ -312,6 +313,14 @@
     .then((data) => {
       if (!data || data.live_runtime !== false || !Array.isArray(data.nodes) || !Array.isArray(data.relationships)) throw new Error('invalid static Codebase Map projection');
       if (Number(root.dataset.nodeCount || 0) && Number(root.dataset.nodeCount) !== data.statistics.nodes) throw new Error('node count mismatch');
+      // Older downloads already carry every field. Restore only known,
+      // omitted defaults on compact downloads before creating the indexes.
+      const defaults = data.node_defaults || {};
+      for (const node of data.nodes) {
+        for (const key of ['arch', 'boundaries', 'knowledge', 'symbols', 'generated', 'critical', 'loc', 'l', 'f']) {
+          if (!(key in node) && Object.hasOwn(defaults, key)) node[key] = defaults[key];
+        }
+      }
       data.nodeMap = new Map(data.nodes.map((node) => [node.id, node]));
       data.relMap = new Map(data.relationships.map((rel) => [rel.id, rel]));
       const relationshipsFrom = Object.create(null);

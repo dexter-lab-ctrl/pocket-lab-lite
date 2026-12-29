@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: f7199b3cf8339d639010086dc6af51510ae81ca3c791f094335bc18ec4265623
+source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
 schema_revision: 1
 validation_status: generated
 ---
@@ -297,6 +297,9 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:services`
 - `lite:docs:sqlite`
 - `lite:docs:sqlite:check`
+- `lite:docs:storage:check`
+- `lite:docs:storage:generate`
+- `lite:docs:storage:tests`
 - `lite:docs:supply-chain:capture`
 - `lite:docs:supply-chain:check`
 - `lite:docs:supply-chain:dependency-track:export`
@@ -611,6 +614,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:check` → `lite:docs:runtime-network:check`
 - `lite:docs:check` → `lite:docs:runtime:check`
 - `lite:docs:check` → `lite:docs:security-assurance:check`
+- `lite:docs:check` → `lite:docs:storage:check`
 - `lite:docs:check` → `lite:docs:tools:check`
 - `lite:docs:enterprise:check` → `lite:docs:ia:check`
 - `lite:docs:generate` → `lite:contracts:generate`
@@ -626,9 +630,11 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:generate` → `lite:docs:platform:generate`
 - `lite:docs:generate` → `lite:docs:production:generate`
 - `lite:docs:generate` → `lite:docs:runtime:generate`
+- `lite:docs:generate` → `lite:docs:storage:generate`
 - `lite:docs:generate` → `lite:docs:tools:check`
 - `lite:docs:openapi` → `lite:contracts:generate`
 - `lite:docs:serve` → `lite:dev:scratch:prepare`
+- `lite:docs:storage:check` → `lite:docs:storage:tests`
 - `lite:docs:supply-chain:capture` → `lite:dev:scratch:prepare`
 - `lite:docs:supply-chain:qualify:local` → `lite:dev:scratch:prepare`
 - `lite:docs:supply-chain:resume` → `lite:dev:scratch:prepare`

@@ -3697,6 +3697,126 @@
           "type": "uses"
         }
       ],
+      "glossary:development-storage-allocation": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-checkout": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-coordination": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-desktop": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-destination": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-developer": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-guest": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-history": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-insights": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-lifecycle": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-maintenance": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-peaks": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-physical": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-policy": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-producers": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-recovery": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-schedule": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-terminal": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-trust": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:development-storage-watch": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
       "journey:add-device": [
         {
           "source": "domain:devices",
@@ -18571,6 +18691,16 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/docs/test_storage_handbook.py": [
+        {
+          "source": "domain:validation",
+          "type": "verified_by"
+        },
+        {
+          "source": "journey:documentation-generation",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/docs/test_supply_chain_runner_hardening.py": [
         {
           "source": "reason:disabled",
@@ -29503,6 +29633,86 @@
       ],
       "domain:documentation": [
         {
+          "target": "glossary:development-storage-allocation",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-checkout",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-coordination",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-desktop",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-destination",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-developer",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-guest",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-history",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-insights",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-lifecycle",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-maintenance",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-peaks",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-physical",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-policy",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-producers",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-recovery",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-schedule",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-terminal",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-trust",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:development-storage-watch",
+          "type": "owns"
+        },
+        {
           "target": "journey:documentation-generation",
           "type": "owns"
         },
@@ -33177,6 +33387,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/docs/test_storage_handbook.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/e2e/lite-device-facts.spec.ts",
           "type": "verified_by"
         },
@@ -33674,6 +33888,10 @@
         },
         {
           "target": "test:tests/docs/test_release_inventory_experience.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/docs/test_storage_handbook.py",
           "type": "verified_by"
         }
       ],
@@ -40821,6 +41039,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "53a62f659d66ded364fd0528bd9f032c425664ec072ff8d885af07a33d82a385"
+    "source_fingerprint": "dc4a6815b014331d335231e71a2684527b471e21fa39c60f3a4a5ff6edf5ce75"
   }
 }

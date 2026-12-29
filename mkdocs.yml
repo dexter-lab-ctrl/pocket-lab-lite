@@ -189,7 +189,46 @@ nav:
   - Build & Test:
       - Overview: generated/enterprise/hubs/build-test.md
       - Developer onboarding: generated/development/index.md
-      - Developer storage lifecycle (P1A-P3-C): development/developer-storage-lifecycle.md
+      - Development Storage Framework:
+          - Overview: development/storage/index.md
+          - Getting Started:
+              - Your first five minutes: development/storage/first.md
+              - Platforms and prerequisites: development/storage/platforms.md
+              - Everyday development: development/storage/everyday.md
+          - Architecture:
+              - Complete system map: generated/development/storage/system.md
+              - Policy and lifecycle: generated/development/storage/lifecycle.md
+              - Producers and authority: generated/development/storage/producers.md
+              - P5 maintenance and R01–R05: generated/development/storage/maintenance.md
+              - SQLite, journals and evidence: generated/development/storage/data.md
+              - Trust boundaries and topology: generated/development/storage/trust.md
+          - Developer Experience:
+              - Console, Doctor and preflight: development/storage/terminal.md
+              - Seven-day insights: development/storage/insights.md
+              - Shells and IDE: development/storage/tools.md
+              - Storage Watch: development/storage/watch.md
+          - How-to Guides:
+              - Monitor capacity and Observe: development/storage/capacity.md
+              - Run managed producers: development/storage/produce.md
+              - Investigate interrupted work: development/storage/recover.md
+              - Review and preserve artifacts: development/storage/preserve.md
+              - Configure optional notifications: development/storage/notifications.md
+          - Command Reference:
+              - Everyday commands: generated/development/storage/everyday.md
+              - Maintenance and producers: generated/development/storage/operations.md
+              - Policy, lifecycle and recovery: generated/development/storage/recovery.md
+              - Qualification and administration:
+                  - Hygiene and policy: generated/development/storage/baseline.md
+                  - Producer assurance: generated/development/storage/assurance.md
+                  - Maintenance assurance: generated/development/storage/qualification.md
+                  - Protected host and adjacent tasks: generated/development/storage/adjacent.md
+          - Troubleshooting:
+              - Decision guide: development/storage/troubleshooting.md
+              - Reason codes: generated/development/storage/reasons.md
+          - Qualification and assurance: generated/development/storage/evidence.md
+          - Configuration and schema reference: generated/development/storage/configuration.md
+          - Contributor guide: development/storage/contribute.md
+          - Historical engineering records: development/developer-storage-lifecycle.md
       - Repository structure: generated/development/repository-setup.md
       - Codebase Map: generated/development/knowledge/codebase-map.md
       - Local services: generated/development/local-services.md

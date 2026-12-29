@@ -14,6 +14,26 @@ generator_version: 3
 
 | Term | Definition | Aliases | Domain |
 | --- | --- | --- | --- |
+| Development storage · R01 accounting | Reconciles unique allocations (local). | — | documentation |
+| Development storage · Git checkout | Supplies source and policy (local). | — | documentation |
+| Development storage · R04 coordination | Fences enrolled workspaces (local). | — | documentation |
+| Development storage · Desktop helper | Accepts an opt-in message (external). | — | documentation |
+| Development storage · Optional destination | Requires separate admission (external). | — | documentation |
+| Development storage · Developer | Chooses scope and reviews outcomes (user). | — | documentation |
+| Development storage · Linux workspace | Holds private files and inodes (local). | — | documentation |
+| Development storage · P0 to P1B | Investigation and producer hygiene (local). | — | documentation |
+| Development storage · Insights JSON | Compares bounded history (local). | — | documentation |
+| Development storage · P3 lifecycle | Binds approval to one effect (local). | — | documentation |
+| Development storage · P5 maintenance | Observes within budget (local). | — | documentation |
+| Development storage · R02 peak | Samples stage demand (local). | — | documentation |
+| Development storage · Backing volume | Has independent free space (external). | — | documentation |
+| Development storage · P2 policy | Classifies and protects (local). | — | documentation |
+| Development storage · P4 producers | Own work and references (local). | — | documentation |
+| Development storage · R03 recovery | Checks original terminal proof (local). | — | documentation |
+| Development storage · R05 timer | Requests Observe only (user). | — | documentation |
+| Development storage · Task and IDE | Routes explicit commands (user). | — | documentation |
+| Development storage · Qualification custody | Binds protected work to approval (protected). | — | documentation |
+| Development storage · Watch SQLite | Records alerts and delivery state (local). | — | documentation |
 | durable authority | The server-side canonical state that survives process restarts and is authoritative over derived projections. | durable source of truth | architecture |
 | Enterprise Mode | Personal Mode is the default local-owner experience. Enterprise Mode is an explicit opt-in that resolves authoritative server-owned Owner, Admin, Operator, Viewer, and Auditor memberships; it is not an external identity-provider integration. | personal mode, enterprise roles | identity |
 | evidence lane | One bounded observation source such as backend, Termux, desktop browser, or mobile browser used for runtime verification. | runtime lane | validation |

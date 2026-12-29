@@ -1,0 +1,295 @@
+# Editorial annotations only. No setting in this file is read by a runtime.
+version: 1
+# Git blob identities mark the last manual effect / parser / defaults review.
+# Keep the inventory live on change. Block publication checks until re-reviewed.
+review:
+  Taskfile.yml: 80c67b112f61e9d81f139b62c0dd4eb4028e7564
+  scripts/dev/lite/storage_terminal.py: 15490434ebee6f140c5d082922437131849b6ef6
+  scripts/dev/lite/storage_productivity.py: 575229786a089a7b4e8dc27fb18fbfde1f31bbd0
+  scripts/dev/lite/storage_watch_cli.py: 4001e81b80ceac9e95fc639cb1345f09ae583b84
+  scripts/dev/lite/dev_storage_maintenance.py: a6c3d08cc32fdd6bc37d82e0362892632f0ca891
+  scripts/dev/lite/dev_storage_manager.py: 3f6d3dd0b193cb80c91b2e69426a0da9bf435673
+  scripts/dev/lite/dev_storage_policy.py: 8664521191a0501381b40b7e379b6fc09c193388
+  contracts/dev-storage/policy.json: 02b99668ffd42fb9aea63b55db176ce8c3a38889
+  contracts/dev-storage/p5-maintenance.json: 5bb539209cee0d8dfd6c7a890403249a10af09b8
+  contracts/dev-storage/derived-producer-registry.json: f466bfd908e9f0e9219c933a6818cd153f44a460
+  contracts/dev-storage/producer-registry.json: 945928a2477fac48247479fe39be91174a91b409
+  scripts/dev/lite/dev_storage_accounting_sqlite.py: c73382550474448c09e5658ce66f2bd4b6ca89c3
+  scripts/dev/lite/dev_storage_p5_abandonment.py: 651770d3caaf8893e25adf6fe536156dacb45969
+  scripts/dev/lite/dev_storage_p5_recovery.py: 6e77a18e944f72bb852a301ff5082aaadb6ccad9
+  scripts/dev/lite/dev_storage_p5_retained_incomplete.py: 0ec3c51b5adbe66d43ca370c5ddb69b091d404bd
+  scripts/dev/lite/dev_storage_r02_measurement.py: 20f013c048ba116724314582757dab860c08033c
+  scripts/dev/lite/dev_storage_r04_coordination.py: fc64c512838e7e36600e0069b37a6e9456a1a2f7
+  scripts/dev/lite/dev_storage_reservation.py: 238c565bd8916970a75bff382e23ab5107197192
+  scripts/dev/lite/storage_watch_db.py: 9bbb41058c35ab16ca25ade37955723ca1d61f43
+# Each component has a title, icon key, boundary, responsibility and source.
+components:
+  developer: [Developer, semantic-user, user, Chooses scope and reviews outcomes, Taskfile.yml]
+  terminal: [Task and IDE, semantic-workflow, user, Routes explicit commands, scripts/dev/lite/storage_catalog.py]
+  checkout: [Git checkout, brand-github, local, Supplies source and policy, Taskfile.yml]
+  history: [P0 to P1B, semantic-evidence, local, Investigation and producer hygiene, scripts/dev/lite/docs_scratch_lifecycle.py]
+  policy: [P2 policy, semantic-decision, local, Classifies and protects, scripts/dev/lite/dev_storage_policy.py]
+  lifecycle: [P3 lifecycle, semantic-recovery, local, Binds approval to one effect, scripts/dev/lite/dev_storage_execution.py]
+  producers: [P4 producers, semantic-worker, local, Own work and references, scripts/dev/lite/dev_storage_references.py]
+  maintenance: [P5 maintenance, semantic-health, local, Observes within budget, scripts/dev/lite/dev_storage_maintenance.py]
+  allocation: [R01 accounting, brand-sqlite, local, Reconciles unique allocations, scripts/dev/lite/dev_storage_accounting_sqlite.py]
+  peaks: [R02 peak, semantic-projection, local, Samples stage demand, scripts/dev/lite/dev_storage_r02_measurement.py]
+  recovery: [R03 recovery, semantic-recovery, local, Checks original terminal proof, scripts/dev/lite/dev_storage_p5_recovery.py]
+  coordination: [R04 coordination, semantic-network, local, Fences enrolled workspaces, scripts/dev/lite/dev_storage_r04_coordination.py]
+  schedule: [R05 timer, semantic-event, user, Requests Observe only, scripts/dev/lite/dev_storage_schedule.py]
+  insights: [Insights JSON, semantic-projection, local, Compares bounded history, scripts/dev/lite/storage_insights.py]
+  watch: [Watch SQLite, brand-sqlite, local, Records alerts and delivery state, scripts/dev/lite/storage_watch_db.py]
+  trust: [Qualification custody, semantic-security, protected, Binds protected work to approval, scripts/dev/lite/qualification_trust_capsule.py]
+  guest: [Linux workspace, brand-ubuntu, local, Holds private files and inodes, scripts/dev/lite/dev_storage_capacity.py]
+  physical: [Backing volume, semantic-durable-state, external, Has independent free space, scripts/dev/lite/dev_storage_pressure.py]
+  destination: [Optional destination, semantic-backup, external, Requires separate admission, scripts/dev/lite/dev_storage_provider.py]
+  desktop: [Desktop helper, semantic-user, external, Accepts an opt-in message, scripts/dev/lite/storage-watch/windows/Program.cs]
+# Page, reader-facing interpretation, component list and labelled edges.
+maps:
+  context:
+    page: system
+    title: Where development data goes
+    summary: A developer invokes local tooling. Only an approved lifecycle action can move an artifact to a separate destination.
+    edges:
+      - [developer, selects, terminal]
+      - [terminal, invokes, producers]
+      - [checkout, supplies inputs, producers]
+      - [producers, own outputs, guest]
+      - [terminal, requests review, lifecycle]
+      - [lifecycle, approved preservation, destination]
+  components:
+    page: system
+    title: Local responsibilities
+    summary: These are Python modules and contracts in a checkout. Earlier investigations explain the cleanup boundary. The arrows indicate responsibility and inputs.
+    edges:
+      - [history, informs retention, policy]
+      - [history, limits cleanup, producers]
+      - [producers, ownership facts, policy]
+      - [policy, eligibility, lifecycle]
+      - [producers, leases and holds, lifecycle]
+      - [maintenance, asks for decisions, policy]
+      - [maintenance, requests plans, lifecycle]
+  topology:
+    page: trust
+    title: Linux and WSL2 deployment
+    summary: A Linux workspace can sit on a separate Windows backing volume. A desktop adapter is optional and cannot measure the guest or grant admission.
+    edges:
+      - [schedule, Observe only, maintenance]
+      - [maintenance, checks guest, guest]
+      - [maintenance, separate host observation, physical]
+      - [maintenance, if configured, destination]
+      - [maintenance, bounded sample, insights]
+      - [maintenance, committed result, watch]
+      - [watch, one opted-in adapter, desktop]
+  authority:
+    page: producers
+    title: Who can authorize an effect
+    summary: Follow the producer through shared admission and resource accounting. A reference or lease can veto the action even with a supported profile.
+    edges:
+      - [producers, shared admission, coordination]
+      - [producers, stage samples, peaks]
+      - [producers, consumer closure and leases, lifecycle]
+      - [trust, profile evidence, lifecycle]
+      - [lifecycle, demands original proof, recovery]
+      - [allocation, coverage facts, maintenance]
+      - [producers, dirty scopes, maintenance]
+  zones:
+    page: trust
+    title: Trust zones and custody
+    summary: The current user can request a review. Protected evidence requires its own custodian. A failed identity or approval check stops before effects.
+    edges:
+      - [developer, explicit request, lifecycle]
+      - [trust, independently bound proof, lifecycle]
+      - [lifecycle, revalidate custody, guest]
+      - [lifecycle, provider boundary, destination]
+      - [developer, opt in, watch]
+      - [watch, fixed messages only, desktop]
+# Step IDs are local to a view. Each edge names an explanation and has
+# source bindings on its view. These are conceptual states, not API enums.
+flows:
+  execution:
+    page: producers
+    owner: producers
+    title: From admission to cleanup
+    summary: Only the producer can remove its own eligible scratch. A report or interrupted run needs a different decision.
+    refs: [dev_storage_admission.require_if_selected, dev_storage_admission.complete, dev_storage_package_producer.main, docs_scratch_lifecycle]
+    steps:
+      - [Preview, advisory only, Admission]
+      - [Admission, floor or fence fails, Stop]
+      - [Admission, current capacity proven, Reserve]
+      - [Reserve, bind owner, Run]
+      - [Run, terminal evidence, Account]
+      - [Account, successful owned scratch, Finalize]
+      - [Run, interrupted, Preserve]
+      - [Account, diagnostic report, Preserve]
+  decision:
+    page: lifecycle
+    owner: policy
+    title: P2 retention decision
+    summary: A protected signal wins. Passing the review date only makes an artifact eligible for a separate decision.
+    refs: [dev_storage_policy.decide, dev_storage_policy.evaluate]
+    steps:
+      - [Classify, unknown or inconsistent, Protect]
+      - [Classify, known owner and class, References]
+      - [References, hold or consumer or lease, Protect]
+      - [References, no veto, Retention]
+      - [Retention, no deadline or too soon, Keep]
+      - [Retention, eligible for review, Review]
+      - [Review, any protection still wins, Protect]
+  transaction:
+    page: lifecycle
+    owner: lifecycle
+    title: P3 plan and effect
+    summary: Review the immutable plan and expiration. Archive creates a preservation record. Retirement needs a separate plan. Recovery follows the original operation.
+    refs: [dev_storage_planning.make_plan, dev_storage_execution.approve, dev_storage_execution.apply, dev_storage_recovery, dev_storage_receipts]
+    steps:
+      - [Plan, exact intent, Approval]
+      - [Approval, fresh binding, Revalidate]
+      - [Revalidate, expired or changed, Refuse]
+      - [Revalidate, preserve, Archive]
+      - [Revalidate, approved retirement, Retire]
+      - [Revalidate, restore target proven, Restore]
+      - [Archive, verified, Receipt]
+      - [Retire, recorded, Receipt]
+      - [Restore, recorded, Receipt]
+      - [Archive, effect uncertain, Recovery]
+      - [Retire, effect uncertain, Recovery]
+      - [Restore, effect uncertain, Recovery]
+      - [Recovery, reconcile original journal, Receipt]
+  observe:
+    page: maintenance
+    owner: maintenance
+    title: Observe publication
+    summary: The committed result is the boundary. Losing a derived observation or alert cannot turn a deferred result into approval.
+    refs: [dev_storage_maintenance.dispatch, dev_storage_maintenance.run_observation, dev_storage_maintenance.after_observe, storage_observations, storage_watch.publish]
+    steps:
+      - [Coordinate, busy, Defer]
+      - [Coordinate, acquire, Collect]
+      - [Collect, time and metadata budget, Evaluate]
+      - [Evaluate, partial or complete, Publish]
+      - [Publish, committed, Release]
+      - [Publish, optional derived sample, Insights]
+      - [Release, derived alert, Watch]
+  coverage:
+    page: maintenance
+    owner: allocation
+    title: R01 allocation accounting
+    summary: A page is one step in a generation. Repeated identities cannot safely be summed. Incomplete coverage keeps the overall figure unknown.
+    refs: [dev_storage_accounting_sqlite.publish, dev_storage_allocation, dev_storage_pagination, dev_storage_maintenance.bounded_pressure]
+    steps:
+      - [Generation, namespace cursor, Page]
+      - [Page, bind observations, ProofGroups]
+      - [ProofGroups, identities and hardlinks, Reconcile]
+      - [Reconcile, complete disjoint allocation, Total]
+      - [Reconcile, alias conflict or missing proof, Unknown]
+      - [Page, budget exhausted, Unknown]
+      - [Unknown, continue or invalidate, Generation]
+  peak:
+    page: maintenance
+    owner: peaks
+    title: R02 peak fallback
+    summary: A stage sample is a lower bound on the observed peak. Reuse needs the original reservation and terminal lineage.
+    refs: [dev_storage_r02_measurement._sample, dev_storage_r02_measurement._rollover, dev_storage_admission.recheck]
+    steps:
+      - [Reservation, stage boundary, Sample]
+      - [Sample, bind terminal, Verify]
+      - [Verify, fresh and comparable, StageDemand]
+      - [Verify, missing or stale, FullPeak]
+      - [Verify, historical lineage, Rollover]
+      - [Rollover, preserve previous evidence, VerifyAgain]
+      - [VerifyAgain, unproved, FullPeak]
+  interruption:
+    page: maintenance
+    owner: recovery
+    title: R03 interrupted work
+    summary: Process absence does not prove ownership or completion. A supported retained-incomplete settlement keeps the payload protected.
+    refs: [dev_storage_p5_recovery.reconcile, dev_storage_p5_abandonment, dev_storage_p5_retained_incomplete, dev_storage_release_recovery]
+    steps:
+      - [Status, active, Wait]
+      - [Status, stopped, OriginalProof]
+      - [OriginalProof, valid terminal, Reconcile]
+      - [OriginalProof, evidence missing, Refuse]
+      - [OriginalProof, eligible incomplete case, Proposal]
+      - [Proposal, exact separate approval, Settlement]
+      - [Settlement, retained incomplete, Preserve]
+      - [Settlement, identity changed, Refuse]
+  shared:
+    page: maintenance
+    owner: coordination
+    title: R04 shared coordination
+    summary: Enrollment links a workspace to its coordination domain. A competing operation waits while the first claim is unresolved.
+    refs: [dev_storage_r04_coordination.enroll, dev_storage_r04_coordination.settle, dev_storage_r04_coordination.reconcile]
+    steps:
+      - [Enrollment, same domain, SharedLock]
+      - [SharedLock, ordered local admission, Intent]
+      - [Intent, shared slot, Claim]
+      - [Claim, other workspace, Fence]
+      - [Claim, terminal evidence, Settle]
+      - [Fence, exact transaction, Reconcile]
+      - [Reconcile, matching evidence, Settle]
+      - [Reconcile, conflict, Fence]
+  timer:
+    page: maintenance
+    owner: schedule
+    title: R05 one-shot scheduling
+    summary: The optional timer is off by default. Check the existing user service before requesting a manual run.
+    refs: [dev_storage_schedule, dev_storage_maintenance.dispatch]
+    steps:
+      - [Disabled, explicit enable, UserTimer]
+      - [UserTimer, daily, OneShot]
+      - [OneShot, paused or busy, Defer]
+      - [OneShot, scheduled trigger, Observe]
+      - [Observe, publish and exit, Idle]
+      - [UserTimer, disable, Disabled]
+  routes:
+    page: system
+    owner: terminal
+    title: How a developer reaches the same tools
+    summary: Completions propose names. VS Code invokes Task. Display formatting does not expand authority or alter machine evidence.
+    refs: [storage_terminal.task_options, storage_catalog.catalog, storage_console.main, storage_productivity.main, storage_insights]
+    steps:
+      - [Developer, terminal, Completion]
+      - [Developer, editor, IDE]
+      - [Completion, suggests, Task]
+      - [IDE, invokes, Task]
+      - [Task, interactive, Console]
+      - [Task, diagnose, Doctor]
+      - [Task, advisory, Preflight]
+      - [Task, compare, Insights]
+      - [Task, supported machine output, JSON]
+  delivery:
+    page: data
+    owner: watch
+    title: Watch outbox and delivery
+    summary: An acknowledgement belongs to one occurrence. Recovery and recurrence are transitions. Adapter acceptance cannot prove a visible banner.
+    refs: [storage_watch.transition, storage_watch_db.record, storage_watch_delivery.claim, storage_watch_native.deliver]
+    steps:
+      - [CommittedObserve, evaluate change, Transition]
+      - [Transition, atomic event and outbox, SQLite]
+      - [SQLite, acknowledge locally, Acknowledged]
+      - [Acknowledged, recovery or recurrence, Transition]
+      - [SQLite, opt in and fresh, Claim]
+      - [Claim, cooldown or no channel, Suppress]
+      - [Claim, bounded attempt, Adapter]
+      - [Adapter, accepted or uncertain, RecordOutcome]
+
+# PR number, UTC merge date, merge, cited source, cited tree or null,
+# topic, owner, disposition, bounded evidence, restriction, optional comment.
+evidence:
+  - [664, "2026-12-05", 5da1bd2a63834cc72a81b881b06a9de5de7f04f1, 1898fbef7aa143e221f8c79bf441103c5dae4b73, null, P1A, history, bounded, Release containment and docs scratch, No production package claim, null]
+  - [665, "2026-12-05", 3da147a3834e337e64fe21baf1084a9f17a16949, 551fe048ac1e6be1ccd794bd017712480cf5991a, null, P2, policy, bounded, Report-only policy and release contracts, No deletion authority, null]
+  - [666, "2026-12-06", 8ee0453a8db88792c0cf6e17c0b3b0e5a93a7d57, c065a42fe2892934c60dcd13d0ca85cac7382e5c, 41a7a1b472d6423b2275552525260882ffe580da, P3, lifecycle, bounded, Local lifecycle and recovery, Live NAS unestablished, null]
+  - [667, "2026-12-13", d6815700eaad9ea829b48c7b60a762659264aabd, 75113ace2a273516a4502db3baac544eb652ee49, 2010c0ec5bb7d63242f90f5de256c3eaccc5671f, P4 Standard, producers, bounded, Standard producer effects and closure, Enhanced and independent hosts deferred, null]
+  - [668, "2026-12-25", f6416d491df61f71a09f1d6fa195ead3abe1e92e, d90578c89c7ec9f9544c3a0a3dadab43e40916f4, 23742c0436b9e81e7b58a2b042159ef0752bdcb1, P5 R01, allocation, bounded, Protected run and bounded accounting, Ordinary incomplete scopes leave totals unknown, 8047768420]
+  - [669, "2026-12-25", 07ee23f23814fe175fd923f2fa822dab7b662135, 43949a2cc276da1c77b1f82bdcd2acd61c6b9c64, ed62a49a0cd77f17743d7388d9d62b60dd099568, R03 foundations, recovery, partial, Interrupted producer and subsequent source packaging, Extended qualification blocked at this checkpoint, null]
+  - [670, "2026-12-25", c34267d4fdc92e2b4b1bc025790ac9ff3fdfec5d, b8dca7171dccf3bd99096a9e958acadaf7c15b6d, 61e5b6958818c447f798e32a575711d725aea57e, R02, peaks, bounded, Stage-aware sampled demand, Full peak when evidence is weak, null]
+  - [671, "2026-12-26", 35810d65ef3dc9528ea2cf6318db953b6a5251aa, 44feee17173150f0b630ee295c29b10fdc9d0437, 7709d5e412b0a0dad1968e2be39217263677a483, R04, coordination, bounded, Two worktrees and source package claim settlement, Other producers not established by this case, null]
+  - [672, "2026-12-26", 7a309f436334daabc510efbec4694536d1fe2d69, 939d49482e92762bb3f2c7208511e9aedf1ecf72, null, R05, maintenance, bounded, Consolidated Single-Owner Dev/Test acceptance, No general activation, null]
+  - [673, "2026-12-26", 2565e5b056bf44132b60389352ace47f7d914d6b, 2565e5b056bf44132b60389352ace47f7d914d6b, 28173231570ce21aabc407bbbbed035a4c2d0924, Observe, schedule, bounded, User timer and one-shot Observe, No Assisted or Automatic authorization, null]
+  - [674, "2026-12-27", a0b3bc6d63d34f4cfcaf3ac34e1b5e698d9a939b, ad68bc32ef9c5a43ccd821390017576bc306fb37, 24d3641a286eceda0fd589b04f7145fced924755, R03 disposition, recovery, bounded, Stage A abandonment correction, Separate decision required per case, null]
+  - [675, "2026-12-27", b7ec106282987779511146f9ebf62c0c2238b7a9, af8ffc7cb8474cd7308d34ed5683096647ca39f0, 4720a358a64ae2f066bd20db1bdb62ae99cb4e3f, R03 settlement, recovery, bounded, Protected retained-incomplete package and fresh terminal, No replay or general disposal, null]
+  - [676, "2026-12-27", 6ff033364e9fad5fa463970fc9eb49b9bbad5d97, 4007372f1fe98d66751b9cfe93ea40c45bd17d4b, 1d544b57eb7149e06dd1567cd946efeac42eb2a1, R02 rollover, peaks, bounded, Historical measurement reconciliation, Sampling cannot prove an exact peak, null]
+  - [677, "2026-12-27", c28a6c27f8a75160a2780e96d080474b18367c22, c28a6c27f8a75160a2780e96d080474b18367c22, 3de82cbdc63691b4b66409c72a5dba449d228bee, Terminal, terminal, bounded, Interactive and fixture terminal paths, Optional real package fixture excluded, null]
+  - [678, "2026-12-28", b7a66493767f2d7e8101f4b787104c9a87478981, b655740a416ee71cb490f227a35f0cc92b782895, 73fa8cee3507313f48ca4805e32b39531812de05, Productivity, insights, bounded, Doctor and advisory tools including insights, Comparable seven-day history depends on use, null]
+  - [679, "2026-12-28", 8e607d8bc975f23dd493cc5d2e6483ea54fa0e81, a5f9ad723c466cd5d47c70f4b05e142476d58c87, null, Watch, watch, bounded, CLI SQLite and synthetic transitions, Native delivery deferred at this checkpoint, 8158345971]
+  - [680, "2026-12-28", 265c09b83a834f5886aea8bbd65422b56acda2fe, 66166b2658a8064f679622728cfaca7c4dcb28bd, 089fe5b4690eef311c6f44010f0d682c23e34459, Windows and WSL2, desktop, bounded, Current-user configuration and Notification Center entry confirmed, Banner and real scheduled alert unconfirmed. macOS deferred, 8163297396]

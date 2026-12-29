@@ -451,6 +451,33 @@ def task_handbook(root: Path) -> list[dict[str, Any]]:
             termux=any(x in low for x in ["termux","android","server-phone"])
             validation_outcome="gate-defined" if any(x in name for x in [":check",":test",":validate",":verify"]) else "not-a-validation-task"
             rows.append({"name":name,"purpose":spec.get("desc") or "No canonical description declared.","audience":"developer/operator" if termux else "developer","source":str(path.relative_to(root)),"dependencies":sorted(set(deps)),"aliases":sorted(set(spec.get("aliases",[]) or [])),"commands":commands,"environment":sorted(set(re.findall(r"\b(?:POCKETLAB|LITE|NATS|TAILSCALE)_[A-Z0-9_]+\b",joined))),"inputs":inputs[:24],"outputs":outputs[:24],"generated_artifacts":[x for x in outputs if x.startswith(("contracts/generated","docs/generated"))],"side_effects":{"repository_mutation":repo_mut,"runtime_mutation":runtime_mut,"network_or_external_tools":heavy or "gh " in low},"runtime_mutation":runtime_mut,"repository_mutation":repo_mut,"captures_runtime":capture,"promotes_evidence":promote,"requires_termux":termux and (capture or runtime_mut),"requires_wsl2":heavy and not termux,"safe_local":not capture and not promote and not runtime_mut,"expected_runtime_class":"heavy-dev" if heavy else "bounded","related_tasks":sorted(set(deps+[x[5:] for x in commands if x.startswith("task ")])),"failure_modes":["dependency task failure","missing required local tool or evidence","generated drift" if "docs" in low or "generate" in low else "command failure"],"validation_outcome":validation_outcome,"example_invocation":f"task {name}","workflow_group":task_workflow_group(name,commands),"implementation_status":"implemented"})
+    # The storage adapter owns the effect review. Never promote a storage
+    # wrapper to safe-local on the strength of a substring heuristic.
+    from storage.source import exact, HOST
+    from storage.commands import EFFECTS
+
+    manifest = root / "contracts/generated/development-storage/manifest.json"
+    routes = json.loads(manifest.read_text(encoding="utf-8"))["tasks"] if manifest.is_file() else {}
+    for row in rows:
+        name = row["name"]
+        if not (exact(name) or name.startswith(HOST + ":") or name in routes):
+            continue
+        item = routes.get(name)
+        effect = item["effect"] if item else "unknown"
+        row["safe_local"] = effect == "read" and not row["dependencies"] and not name.startswith(HOST + ":")
+        row["storage_effect"] = EFFECTS[effect][0]
+        row["storage_reference"] = (
+            f"../../development/storage/{item['page']}.md#{item['anchor']}"
+            if item else "../../../development/storage/index.md"
+        )
+        row["example_invocation"] = "Review the storage reference before use"
+        if item:
+            row["dependencies"] = item["dependencies"]
+        # Preserve raw templates in Taskfiles only. A protected setup command
+        # may contain private host paths, even when no variable is expanded.
+        if name.startswith(HOST + ":"):
+            row["commands"] = ["Protected wrapper. See Taskfile source."]
+            row["inputs"] = row["outputs"] = []
     return rows
 
 
@@ -1040,6 +1067,19 @@ def documentation_quality(root:Path)->list[dict[str,Any]]:
         row={"domain":domain,"architecture_documented":"complete","api_documented":api,"events_documented":"complete","runbook_present":"complete","threat_model_present":"complete","operational_health_modeled":"complete" if domain in domains else "partial","evidence_coverage":evidence,"troubleshooting":"complete","release_impact":"complete","ownership":"complete","privacy_map":"complete","quality":"partial" if api=="partial" else "complete","implementation_status":"implemented"}
         if any(row[k] not in allowed for k in ["architecture_documented","api_documented","events_documented","runbook_present","threat_model_present","operational_health_modeled","evidence_coverage","troubleshooting","release_impact","ownership","privacy_map","quality"]): raise RuntimeError("documentation quality vocabulary drift")
         rows.append(row)
+    # Storage is a documentation domain. No app API, runtime health or
+    # release promotion can be inferred from a generated handbook.
+    def present(name):
+        return "complete" if (root / "docs" / name).is_file() else "missing"
+
+    rows.append(dict(domain="development-storage",
+                     architecture_documented=present("generated/development/storage/system.md"),
+                     api_documented="not-applicable", events_documented="not-applicable",
+                     runbook_present=present("development/storage/recover.md"),
+                     threat_model_present="partial", operational_health_modeled="not-applicable",
+                     evidence_coverage="partial", troubleshooting=present("development/storage/troubleshooting.md"),
+                     release_impact="not-applicable", ownership=present("generated/development/storage/producers.md"),
+                     privacy_map="partial", quality="partial", implementation_status="implemented"))
     return rows
 
 def contribution_matrix()->list[dict[str,Any]]:
@@ -1484,7 +1524,9 @@ def complete(root:Path, index:dict[str,Any], outputs:dict[Path,str], *, frontmat
         # Generated Markdown must satisfy git diff --check. Do not rely on Markdown's
         # two-space hard-break convention because it creates trailing whitespace.
         return "\n".join(line.rstrip() for line in rendered.splitlines())+"\n"
-    outputs[doc/"engineering/task-reference.md"]=page("Task Reference","Executable engineering handbook generated from Taskfiles.","development","# Task Reference — executable engineering handbook\n\n## Workflow map\n\nTasks remain source-derived; commands are documented but never executed by this page.\n\n"+table(["Workflow","Task count"],[[g,sum(1 for x in tasks if x['workflow_group']==g)] for g in ["Development loop","Documentation loop","API-validation loop","Runtime-evidence loop","Security-analysis loop","Release loop","Recovery-diagnostics loop"]])+"\n"+"\n".join(f"## `{x['name']}`\n\n**Purpose:** {x['purpose']}\n\n**Audience:** {x['audience']}\n\n**Dependencies:** {', '.join(x['dependencies']) or 'None'}\n\n**Aliases:** {', '.join(x['aliases']) or 'None'}\n\n**Commands:**\n\n"+"\n".join(f"- `{c}`" for c in x['commands'])+f"\n\n**Environment:** {', '.join(x['environment']) or 'None source-discovered'}\n\n**Inputs:** {', '.join(x['inputs']) or 'No explicit file inputs discovered'}\n\n**Outputs:** {', '.join(x['outputs']) or 'No explicit file outputs discovered'}\n\n**Generated artifacts:** {', '.join(x['generated_artifacts']) or 'None discovered'}\n\n**Side effects:** repository mutation={x['repository_mutation']}; runtime mutation={x['runtime_mutation']}; captures runtime={x['captures_runtime']}; promotes evidence={x['promotes_evidence']}\n\n**Runtime:** requires Termux={x['requires_termux']}; requires WSL2={x['requires_wsl2']}; safe local={x['safe_local']}; class={x['expected_runtime_class']}\n\n**Related tasks:** {', '.join(x['related_tasks']) or 'None'}\n\n**Failure modes:** {', '.join(x['failure_modes'])}\n\n**Validation outcome:** {x['validation_outcome']}\n\n**Example:** `{x['example_invocation']}`\n" for x in tasks),"handbook")
+    outputs[doc/"engineering/task-reference.md"]=page("Task Reference","Executable engineering handbook generated from Taskfiles.","development","# Task Reference — executable engineering handbook\n\n## Workflow map\n\nTasks are documented without execution. See the [Development Storage Framework](../../../development/storage/index.md) for reviewed boundaries.\n\n"+table(["Workflow","Task count"],[[g,sum(1 for x in tasks if x['workflow_group']==g)] for g in ["Development loop","Documentation loop","API-validation loop","Runtime-evidence loop","Security-analysis loop","Release loop","Recovery-diagnostics loop"]])+"\n"+"\n".join(
+        f"## `{x['name']}`\n\n{x['purpose']}\n\n**{x['storage_effect']}** · [Options, prerequisites and evidence]({x['storage_reference']})\n"
+        if "storage_reference" in x else f"## `{x['name']}`\n\n**Purpose:** {x['purpose']}\n\n**Audience:** {x['audience']}\n\n**Dependencies:** {', '.join(x['dependencies']) or 'None'}\n\n**Aliases:** {', '.join(x['aliases']) or 'None'}\n\n**Commands:**\n\n"+"\n".join(f"- `{c}`" for c in x['commands'])+f"\n\n**Environment:** {', '.join(x['environment']) or 'None source-discovered'}\n\n**Inputs:** {', '.join(x['inputs']) or 'No explicit file inputs discovered'}\n\n**Outputs:** {', '.join(x['outputs']) or 'No explicit file outputs discovered'}\n\n**Generated artifacts:** {', '.join(x['generated_artifacts']) or 'None discovered'}\n\n**Side effects:** repository mutation={x['repository_mutation']}; runtime mutation={x['runtime_mutation']}; captures runtime={x['captures_runtime']}; promotes evidence={x['promotes_evidence']}\n\n**Runtime:** requires Termux={x['requires_termux']}; requires WSL2={x['requires_wsl2']}; safe local={x['safe_local']}; class={x['expected_runtime_class']}\n\n**Related tasks:** {', '.join(x['related_tasks']) or 'None'}\n\n**Failure modes:** {', '.join(x['failure_modes'])}\n\n**Validation outcome:** {x['validation_outcome']}\n\n**Example:** `{x['example_invocation']}`\n" for x in tasks),"handbook")
     outputs[doc/"engineering/contribution-review.md"]=page("Contribution & Review","Developer onboarding from setup through release review.","development","# Contribution & Review — developer onboarding\n\n## Before coding\nInspect ownership, contracts, current generated state and architecture boundaries.\n\n## During implementation\nChange canonical source, not generated artifacts. Keep execution backend-owned and evidence sanitized.\n\n## Testing\nUse Change Impact Advisor plus focused tests, then the normal gates.\n\n## Documentation\nRegenerate deterministic outputs; MkDocs never captures/promotes runtime.\n\n## Evidence\nCapture runtime/security evidence only through explicit bounded workflows.\n\n## Before commit\nRun `git diff --check`, relevant tests and generated checks.\n\n## PR review\nReview source, contracts, generated delta, security implications and evidence status.\n\n## Merge\nMerge only validated source + generated outputs; keep `main` clean.\n\n## Release\nUse the existing annotated date tag + `dist.zip` workflow; release/runtime promotion remain distinct.\n\n## Change-type matrix\n\n"+table(["Change type","Contracts/tests/docs/evidence","Security review"],[[x["change_type"],f"{x['contracts']}; {x['tests']}; {x['documentation']}; {x['evidence']}",x['security_review']] for x in contrib]),"handbook")
     outputs[doc/"engineering/events.md"]=page("Events","Event encyclopedia generated from canonical AsyncAPI metadata.","development",render_event_encyclopedia_page(events),"handbook")
     outputs[doc/"engineering/release-evidence.md"]=page("Release Assurance","Independent release/runtime/artifact/supply-chain authorities with explicit evidence gaps.","development",render_release_assurance_page(release,delta,table=table),"release")

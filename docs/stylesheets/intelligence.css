@@ -1,5 +1,3 @@
-/* Pocket Lab Lite Documentation Intelligence + Experience layer.
- * Color is never the only status signal; all motion is optional and bounded. */
 .md-typeset p,
 .md-typeset li { max-width: var(--pl-reading-width); }
 .pl-wide-data,
@@ -238,7 +236,6 @@
   .pl-wide-data { overflow: visible; }
 }
 
-/* Intelligence matrix polish: summary first, scan-friendly matrix second, details on demand. */
 .pl-evidence-summary,
 .pl-capability-summary {
   display: grid;
@@ -451,7 +448,6 @@
   .pl-coverage-meter > span { transition: none; }
 }
 
-/* Enterprise Documentation Platform audience identity and generated diagram surfaces. */
 .pl-audience-banner {
   display: flex;
   gap: .75rem;
@@ -482,7 +478,6 @@
   .pl-generated-diagram { margin-inline: -.25rem; }
 }
 
-/* Enterprise generated reference polish: scan-first cards, structured evidence, and safe diagrams. */
 .pl-page-lede {
   max-width: none;
   margin: 1rem 0 1.5rem;
@@ -746,7 +741,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
 .pl-trace-flow span { color: var(--md-default-fg-color--light); font-size: .63rem; text-transform: uppercase; letter-spacing: .04em; }
 .pl-trace-flow strong { display: block; margin-top: .2rem; color: var(--md-default-fg-color); font-size: .72rem; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
 
-/* Feature journeys remain semantic ordered lists while presenting a static stepper. */
 .md-typeset ol.pl-journey-stepper {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -842,7 +836,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
 .pl-provenance-grid strong { display: block; margin-top: .25rem; font-size: .74rem; font-weight: 600; overflow-wrap: anywhere; }
 
 
-/* Enterprise technical delta: scan-first release classifications with provenance on demand. */
 .pl-technical-delta {
   margin: var(--pl-space-4) 0 var(--pl-space-6);
   padding: clamp(1rem, 2vw, 1.5rem);
@@ -1017,7 +1010,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
   .pl-generated-diagram--contained { overflow: visible; }
 }
 
-/* Knowledge Graph Explorer: bounded, source-derived structural intelligence. */
 .pl-kg-kpis,
 .pl-kg-integrity,
 .pl-kg-taxonomy-grid,
@@ -1067,7 +1059,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
 .pl-kg-ontology img { display: block; width: 100%; height: auto; max-width: 100%; aspect-ratio: 1200 / 470; }
 .pl-kg-ontology figcaption { margin-top: var(--pl-space-2); color: var(--md-default-fg-color); font-size: 0.72rem; }
 
-/* Knowledge Graph small text must remain WCAG AA on light and dark surfaces. */
 .pl-kg-integrity span,
 .pl-kg-taxonomy-card .pl-card-kicker,
 .pl-kg-specialist-card .pl-card-kicker,
@@ -1240,8 +1231,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
   .pl-kg-relation-card { break-inside: avoid; }
 }
 
-/* Knowledge Graph metadata retains normal foreground contrast. */
-
 .md-content .pl-kg-kpis .pl-kpi > small,
 .md-content .pl-kg-taxonomy-card > small,
 .md-content .pl-kg-result > small,
@@ -1252,15 +1241,12 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
   opacity: 1;
 }
 
-/* Keep Knowledge Graph card kickers above shared-theme overrides. */
 .md-content .pl-kg-taxonomy-card > .pl-card-kicker,
 .md-content .pl-kg-specialist-card > .pl-card-kicker,
 .md-content .pl-kg-inspector > .pl-card-kicker {
   color: var(--md-default-fg-color);
   opacity: 1;
 }
-
-/* The wide domain table owns its horizontal overflow. */
 
 .md-content .pl-kg-domain-table {
   display: block;
@@ -1276,7 +1262,6 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
   contain: inline-size;
 }
 
-/* The outer region, not Material wrappers, owns scrolling and spacing. */
 .md-content .pl-kg-domain-table > .md-typeset__scrollwrap,
 .md-content .pl-kg-domain-table .md-typeset__scrollwrap {
   display: block;
@@ -1307,20 +1292,17 @@ section[aria-label="Buttons, controls and options"] { grid-template-columns: rep
   margin-inline: 0;
 }
 
-/* Identifiers may wrap without widening the page. */
 .md-content .pl-kg-domain-table th,
 .md-content .pl-kg-domain-table td {
   overflow-wrap: anywhere;
   word-break: normal;
 }
 
-/* Keep a visible focus ring on the scrolling owner. */
 .md-content .pl-kg-domain-table:focus-visible {
   outline: 2px solid var(--md-accent-fg-color);
   outline-offset: 2px;
 }
 
-/* Prevent table geometry from widening Material page wrappers. */
 .md-content__inner:has(.pl-kg-domain-table) {
   min-width: 0;
   max-width: 100%;

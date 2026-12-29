@@ -56,6 +56,21 @@
     },
     {
       "aliases": [
+        "disk pressure",
+        "interrupted producer",
+        "preflight",
+        "storage doctor",
+        "storage watch"
+      ],
+      "canonical": "development storage",
+      "destinations": [
+        "development/storage/index.md",
+        "development/storage/troubleshooting.md"
+      ],
+      "intent_priority": "canonical-reference"
+    },
+    {
+      "aliases": [
         "agent stopped",
         "device not reachable",
         "node disconnected",

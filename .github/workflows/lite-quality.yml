@@ -194,6 +194,8 @@ jobs:
       - name: Run bounded P5 developer maintenance regressions
         timeout-minutes: 5
         run: task lite:dev:storage:p5:regression
+      - name: Check tracked storage handbook before regeneration
+        run: task lite:docs:storage:check
       - name: Generate and check contracts and docs
         run: |
           task lite:docs:generate

@@ -12,6 +12,7 @@ confidence: generated
 <div class="pl-page-lede"><strong>Repository setup, contracts, frontend/backend ownership, testing, parity, and contribution.</strong><p>Choose by task or question. Canonical technical pages are linked, not duplicated.</p></div>
 
 <div class="pl-card-grid">
+<article class="pl-card"><span class="pl-card-kicker">Development Storage Framework</span><p>Start with capacity, producer safety and interrupted work.</p><a class="pl-intent-link" href="../../../../development/storage/">Open Development Storage Framework</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Developer onboarding</span><p>Development entry point and current engineering surface.</p><a class="pl-intent-link" href="../../../development/">Open Developer onboarding</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Repository structure</span><p>WSL2 repository setup and layout.</p><a class="pl-intent-link" href="../../../development/repository-setup/">Open Repository structure</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Local development</span><p>Local services and development runtime.</p><a class="pl-intent-link" href="../../../development/local-services/">Open Local development</a></article>
@@ -30,7 +31,7 @@ confidence: generated
 
 ## Search terms
 
-Use local documentation search for: `developer setup`, `api frontend`, `event nats`, `test pocket lab`, `task reference`.
+Use local documentation search for: `development storage`, `developer setup`, `api frontend`, `event nats`, `test pocket lab`, `task reference`.
 
 ## Authority
 

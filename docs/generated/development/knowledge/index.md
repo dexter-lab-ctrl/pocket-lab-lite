@@ -23,7 +23,7 @@ This generated layer joins architecture, contracts, runtime evidence, parity, da
 | capability | 5 |
 | component | 58 |
 | domain | 52 |
-| glossary | 16 |
+| glossary | 36 |
 | journey | 24 |
 | limitation | 18 |
 | reason-code | 327 |
@@ -33,7 +33,7 @@ This generated layer joins architecture, contracts, runtime evidence, parity, da
 | runtime-topology | 9 |
 | subject | 219 |
 | table | 129 |
-| test | 455 |
+| test | 457 |
 | threat-boundary | 9 |
 | threat-model | 9 |
 | troubleshooting | 27 |
