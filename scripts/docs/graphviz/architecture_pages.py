@@ -86,6 +86,7 @@ def _diagram(
         dark = f"../../../../assets/development-storage/{name}/dark.svg"
         width_class = " pl-architecture-diagram--wide pl-storage-map"
     safe_alt = html.escape(alt, quote=True)
+    caption = safe_alt if safe_alt.endswith((".", "!", "?")) else safe_alt + "."
     return (
         f'<figure class="pl-architecture-diagram pl-architecture-diagram--{kind}{width_class}{poster_class}">\n'
         '  <div class="pl-architecture-diagram__viewport">\n'
@@ -97,7 +98,7 @@ def _diagram(
         f'alt="{safe_alt}" loading="{loading}" decoding="async" />\n'
         '    </a>\n'
         '  </div>\n'
-        f'  <figcaption>{safe_alt}. '
+        f'  <figcaption>{caption} '
         f'<a href="{light}">View full-size diagram</a></figcaption>\n'
         '</figure>\n'
     )

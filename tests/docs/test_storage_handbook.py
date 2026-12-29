@@ -23,6 +23,7 @@ from storage.source import (BASE, CONTRACT, DEV, MODEL, Metadata, Sources, clean
 from storage.views import ART, DOC, SAMPLES, ddl, reason_index, samples, settings, preflight_states
 from enterprise.documentation_ia_core import _owner
 from knowledge.generate_codebase_map import build_browser_projection
+from architecture_pages import _diagram
 
 
 @pytest.fixture(scope="module")
@@ -192,6 +193,14 @@ def test_claim_bindings_and_diagram_types(src):
     assert all(v["refs"] and v["steps"] for v in model["flows"].values())
     assert {e[0] for e in model["evidence"]} >= set(range(664, 681))
     assert any(e[0] == 669 and e[7] == "partial" for e in model["evidence"])
+
+
+def test_diagram_caption_preserves_terminal_punctuation():
+    punctuated = _diagram("context", "Storage boundary.", storage=True)
+    plain = _diagram("context", "Storage boundary", storage=True)
+    assert "<figcaption>Storage boundary. <a" in punctuated
+    assert "<figcaption>Storage boundary. <a" in plain
+    assert ".. <a" not in punctuated + plain
 
 
 @pytest.mark.parametrize("case", [
