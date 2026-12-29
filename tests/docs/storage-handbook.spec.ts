@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const prefix = '/pocket-lab-lite/';
 const guide = prefix + 'development/storage/';
@@ -34,6 +34,21 @@ test.afterEach(async ({ page }) => {
 async function fits(page: Page) {
   const excess = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(excess).toBeLessThanOrEqual(1);
+}
+
+async function expectMountedMermaid(graph: Locator) {
+  // MkDocs Material 9.7.7 mounts Mermaid SVG into a closed shadow root. Keep
+  // the rendering assertion strict without coupling it to that inaccessible
+  // implementation detail: a mounted wrapper is a DIV with no light-DOM
+  // children and a non-zero rendered box; an unrendered code block is a PRE.
+  await expect.poll(async () => graph.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return element.tagName === 'DIV'
+      && element.childElementCount === 0
+      && box.width > 0
+      && box.height > 0;
+  })).toBe(true);
+  await expect(graph).not.toContainText(/Syntax error/i);
 }
 
 test('beginner route, keyboard, code copy and exact command anchor', async ({ page, context }) => {
@@ -120,12 +135,12 @@ test('local diagrams work with both palettes, print and reduced motion', async (
   for (const slug of ['system', 'producers', 'trust', 'lifecycle', 'maintenance', 'data']) {
     await page.goto(generated + slug + '/');
     const content = page.locator('.md-content');
-    for (const graph of await content.locator('.mermaid').all()) {
+    const graphs = content.locator('.mermaid');
+    if (slug !== 'trust') await expect(graphs.first()).toBeVisible();
+    for (const graph of await graphs.all()) {
       await graph.scrollIntoViewIfNeeded();
-      await expect(graph.locator('svg').first()).toBeVisible();
-      await expect(graph).not.toContainText(/Syntax error/i);
+      await expectMountedMermaid(graph);
     }
-    if (slug !== 'trust') await expect(content.locator('.mermaid svg').first()).toBeVisible();
     await expect(content.locator('summary').filter({ hasText: 'Read the path as text' }).first()).toBeVisible();
     await fits(page);
   }

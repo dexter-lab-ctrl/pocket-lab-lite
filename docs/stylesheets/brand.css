@@ -69,6 +69,7 @@ code, kbd, pre, samp { font-family: "SFMono-Regular", Consolas, "Liberation Mono
 .md-content__inner { max-width: 72rem; margin-inline: auto; }
 .md-typeset h1 { margin-bottom: 1.25rem; font-weight: 750; letter-spacing: -0.035em; }
 .md-typeset h2 { margin-top: 2.5rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--pl-border); font-weight: 700; letter-spacing: -0.02em; }
+.md-typeset :where(h1[id], h2[id], h3[id], h4[id]) { scroll-margin-top: 8rem; }
 .md-typeset h3 { font-weight: 680; }
 .md-header { box-shadow: 0 1px 0 var(--pl-border); }
 .md-tabs { border-bottom: 1px solid var(--pl-border); }
