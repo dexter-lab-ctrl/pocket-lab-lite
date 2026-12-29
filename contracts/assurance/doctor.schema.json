@@ -1,0 +1,431 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite doctor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "lane",
+    "source",
+    "posture",
+    "readiness",
+    "observed_at",
+    "checks",
+    "capacity",
+    "recent",
+    "task",
+    "scope",
+    "guide",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assurance-doctor/v1"
+    },
+    "lane": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "candidate_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "candidate_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "checkout": {
+          "enum": [
+            "MATCH",
+            "MISMATCH",
+            "UNKNOWN"
+          ]
+        },
+        "workspace_state": {
+          "enum": [
+            "CLEAN",
+            "DIRTY",
+            "UNKNOWN"
+          ]
+        },
+        "untracked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ignored": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "shallow": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "candidate_commit",
+        "candidate_tree",
+        "base_commit",
+        "base_tree",
+        "checkout",
+        "workspace_state",
+        "untracked",
+        "ignored",
+        "shallow",
+        "repository"
+      ],
+      "additionalProperties": false
+    },
+    "posture": {
+      "type": "object",
+      "properties": {
+        "environment": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "harness": {
+          "type": "boolean"
+        },
+        "owner": {
+          "type": "boolean"
+        },
+        "destructive": {
+          "type": "boolean"
+        },
+        "principal": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "server": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "environment",
+        "harness",
+        "owner",
+        "destructive",
+        "principal",
+        "server"
+      ],
+      "additionalProperties": false
+    },
+    "readiness": {
+      "enum": [
+        "BLOCKED",
+        "PARTIAL",
+        "OBSERVED"
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "BLOCKED",
+              "UNKNOWN",
+              "DEFERRED",
+              "UNVALIDATED",
+              "NOT_APPLICABLE",
+              "PARTIAL"
+            ]
+          },
+          "applicable": {
+            "type": "boolean"
+          },
+          "mandatory": {
+            "type": "boolean"
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "remedy": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "next_task": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "applicable",
+          "mandatory",
+          "origin",
+          "version",
+          "reason",
+          "remedy",
+          "next_task"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 128
+    },
+    "capacity": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 255
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "boundary",
+              "free_bytes"
+            ],
+            "properties": {
+              "boundary": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "free_bytes": {
+                "type": [
+                  "null",
+                  "integer"
+                ],
+                "minimum": 0
+              },
+              "free_inodes": {
+                "type": [
+                  "null",
+                  "integer"
+                ],
+                "minimum": 0
+              },
+              "reserve_bytes": {
+                "type": [
+                  "null",
+                  "integer"
+                ],
+                "minimum": 0
+              },
+              "reserve_inodes": {
+                "type": [
+                  "null",
+                  "integer"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 128
+        },
+        "peak_bytes": {
+          "type": [
+            "null",
+            "integer"
+          ],
+          "minimum": 0
+        },
+        "peak_inodes": {
+          "type": [
+            "null",
+            "integer"
+          ],
+          "minimum": 0
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "maxItems": 128
+        },
+        "accounting": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "reservation": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "physical": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "execution_authorization": {
+          "const": false
+        }
+      },
+      "required": [
+        "producer",
+        "status",
+        "boundaries",
+        "peak_bytes",
+        "peak_inodes",
+        "reasons",
+        "accounting",
+        "reservation",
+        "physical",
+        "execution_authorization"
+      ],
+      "additionalProperties": false
+    },
+    "recent": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "records": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "run_id": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{24}$"
+                  },
+                  "candidate": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{40}$"
+                  },
+                  "reported": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "freshness": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "observation": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "contract_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 255
+                  },
+                  "receipt_digest": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "cleaned": {
+                    "type": "boolean"
+                  },
+                  "reference": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "run_id",
+                  "candidate",
+                  "reported",
+                  "freshness",
+                  "observation",
+                  "contract_id",
+                  "receipt_digest",
+                  "cleaned",
+                  "reference"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 128
+            },
+            "state": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "required": [
+            "records",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "task": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "guide": {
+      "type": "string",
+      "maxLength": 255
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  },
+  "$defs": {}
+}

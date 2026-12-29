@@ -1,0 +1,153 @@
+"""Read-only console. Task passes one shell-quoted options string. Never dispatch a task."""
+from __future__ import annotations
+
+import argparse
+import shlex
+import sys
+
+import storage_terminal as ui
+from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
+from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
+from assurance_source import MAX_REPORT, canonical, workspace
+
+MENU = ("doctor", "status", "history", "help")
+COMMANDS = ("console", *MENU, "completion")
+
+
+class Options(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "Invalid assurance options. Use task lite:dev:assurance:help\n")
+
+
+def options(args):
+    parser = Options(allow_abbrev=False)
+    parser.add_argument("command", choices=COMMANDS)
+    parser.add_argument("--format", choices=ui.FORMATS)
+    parser.add_argument("--details", action="store_true")
+    parser.add_argument("--base", default="HEAD~1")
+    parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument("--lane", choices=[row.id for row in LANES], default="backend")
+    parser.add_argument("--shell", choices=("bash", "zsh"), default="bash")
+    if len(args) == 2 and args[1].startswith("--options="):
+        try:
+            args = [args[0], *shlex.split(args[1].split("=", 1)[1])]
+        except ValueError:
+            parser.error("invalid quoting")
+    if len(args) > 24 or any(len(arg) > 512 for arg in args):
+        parser.error("limit")
+    parsed = parser.parse_args(args)
+    if not parsed.format:
+        parsed.format = "rich" if ui.terminal() else "text"
+    return parsed
+
+
+def observe(command, args):
+    report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
+                  execution_authorization=False)
+    if command == "completion":
+        from storage_catalog import completion_script, tasks
+        routes = {x for x in inventory()[0] if x == PREFIX or x.startswith(PREFIX + ":")}
+        report.update(completion_script(sorted(set(tasks(ROOT)) | routes), args.shell))
+    elif command in ("console", "help"):
+        report.update(routes=catalog()[0], inventory=counts(ROOT), commands=list(MENU))
+    else:
+        source = workspace(ROOT, args.candidate, args.base)
+        if command == "doctor":
+            return doctor(ROOT, args.lane, source)
+        report.update(source=source, history=history(ROOT, source["candidate_commit"],
+                                                    1 if command == "status" else 8))
+        if command == "status":
+            report["capacity"] = capacity(ROOT, "qualification-controller")
+    return report
+
+
+def render(view, report, details):
+    if "script" in report:
+        print(report["script"], end="")
+        return
+    view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Doctor"))
+    if "error" in report:
+        view.line("BLOCKED | " + report["error"], "danger")
+    if "source" in report:
+        src = report["source"]
+        view.line(f"Candidate {src['candidate_commit']} / {src['candidate_tree']}", "info")
+        view.line(f"Base {src['base_commit']} | {src['workspace_state']} | checkout {src['checkout']}")
+    if "readiness" in report:
+        view.field(report["lane"], report["readiness"])
+        view.line("Local switches | " + canonical(report["posture"]).decode())
+        for row in report["checks"]:
+            view.field(row["id"] + ("" if row["mandatory"] else " (context)"), row["status"])
+            if details or row["status"] not in ("VERIFIED", "NOT_APPLICABLE"):
+                view.line(f"  {row['reason']} | {row['origin']} | {row['version'] or 'version unknown'}")
+                if row["status"] != "VERIFIED":
+                    view.line(row["remedy"] + " See task " + row["next_task"], "warn")
+        view.line("Existing route | task " + report["task"], "info")
+    if "capacity" in report:
+        row = report["capacity"]
+        view.line(f"Storage {row['status']} | physical {row['physical']} | accounting {row['accounting']}")
+        view.line(f"Reservation {row['reservation']} | {' '.join(row['reasons'])}")
+        if details:
+            for item in row["boundaries"]:
+                view.line(canonical(item).decode())
+    history_view = report.get("history") or report.get("recent")
+    if history_view:
+        view.field("Evidence", history_view["state"])
+        for row in history_view["records"]:
+            view.line(f"{row['reference']} | reported {row['reported']} | {row['freshness']}")
+            if details:
+                view.line(canonical(row).decode())
+    if "routes" in report:
+        view.line("Registry definitions only | " + canonical(report["inventory"]).decode())
+        for key in MENU:
+            view.line("task " + PREFIX + ":" + key, "info")
+        if report["command"] == "help" or details:
+            for row in report["routes"]:
+                view.field(row["id"], row["task"] if row["registered"] else "UNREGISTERED")
+                view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"
+                          f" | evidence {row['evidence']}")
+    view.line(DOCS + " | Advisory only. No task dispatched or authorized.", "info")
+
+
+def display(command, args, view=None):
+    try:
+        report = observe(command, args)
+        raw = canonical(report)
+        if len(raw) > MAX_REPORT:
+            raise ValueError("OUTPUT_LIMIT")
+    except READ_ERRORS:
+        report = {"error": "OBSERVATION_UNAVAILABLE", "execution_authorization": False}
+        raw = canonical(report)
+    if args.format == "json":
+        print(raw.decode())
+    else:
+        try:
+            render(view or ui.View(args.format), report, args.details)
+        except Exception:
+            print("Presentation unavailable. No retry.", file=sys.stderr)
+            return 2
+    return 2 if "error" in report else 1 if report.get("readiness") in ("BLOCKED", "PARTIAL") else 0
+
+
+def main(argv=None):
+    args = options(sys.argv[1:] if argv is None else argv)
+    try:
+        if args.command != "console" or args.format == "json" or not ui.terminal() or not sys.stdin.isatty():
+            return display(args.command, args)
+        from storage_console import choose
+        view = ui.View(args.format, interactive=True)
+        while True:
+            view.heading("Pocket Lab Lite / Assurance")
+            for n, label in enumerate(MENU, 1):
+                view.line(f"{n}  {label}", "info")
+            view.line("Q exits. Each read returns here.")
+            key = choose(view, MENU)
+            if key in ("q", "b", ""):
+                return 0
+            if key in {str(i + 1) for i in range(len(MENU))}:
+                display(MENU[int(key) - 1], args, view)
+    except (KeyboardInterrupt, EOFError):
+        return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

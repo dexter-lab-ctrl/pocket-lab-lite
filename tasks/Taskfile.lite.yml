@@ -1,6 +1,42 @@
 version: '3'
 
 tasks:
+
+  lite:dev:assurance:
+    desc: 'Discover assurance routes without executing them'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py console --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:doctor:
+    desc: 'Observe local prerequisites for one qualification lane'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py doctor --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:status:
+    desc: 'Read current source and retained controller evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py status --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:history:
+    desc: 'Summarize a bounded window of existing controller manifests'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py history --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:help:
+    desc: 'List registered lanes, requirements, effects and evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py help --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:completion:
+    desc: 'Print Bash or Zsh task completion without installing it'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py completion --options={{shellQuote .CLI_ARGS}}'
   lite:ui:home:flow:unit:
     desc: Authoritative shared Home navigation and workflow state unit regressions
     cmds:
