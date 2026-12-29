@@ -91,7 +91,25 @@ def junit(raw, kind):
         reason = problem.get("type") if problem is not None else None
         identity = digest([test.get("classname"), test.attrib["name"]])
         duration = float(test.get("time")) * 1000 if "time" in test.attrib else None
-        yield records(kind, identity, status, duration=duration, reason=reason)
+        props = test.findall("./properties/property[@name='pocketlab.assurance']")
+        require(len(props) <= 1)
+        trace = detail = None
+        if props:
+            # The XML verdict wins even when fixture teardown fails after capture.
+            from assurance_invariants import GENERATOR, INVARIANTS, SEEDS
+            from assurance_trace import Scope
+            item = parse_json(props[0].attrib["value"].encode())
+            require(item["generator"] == GENERATOR and item["seed"] in SEEDS and item["rule"] in INVARIANTS
+                    and item["execution_authorization"] is False and 0 < len(item["steps"]) <= 20
+                    and all(type(n) is int and 0 <= n < 32 for n in item["steps"]))
+            scope = Scope(**item["scope"])
+            require(scope.target == "fixture" and scope.owner in ("invariants", "resilience")
+                    and scope.case == digest([scope.owner, item["rule"], item["seed"], item["steps"]])
+                    and scope.case == item["result"]["case"])
+            trace = item["result"]["trace"]
+            detail = digest([item["rule"], item["seed"], item["steps"], item["definition"]])
+            identity = digest([identity, scope.case])
+        yield records(kind, identity, status, duration=duration, reason=reason, trace=trace, detail=detail)
 
 
 def adapt(root, kind, key, raw):

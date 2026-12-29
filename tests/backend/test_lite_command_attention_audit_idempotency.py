@@ -91,3 +91,75 @@ def test_acknowledgement_reuses_existing_audit_evidence_without_rollback(
     assert count == 1
     assert store.domain_revision("commands") == commands_before + 1
     assert store.domain_revision("audit") == audit_before
+
+
+@pytest.mark.parametrize("seed", (682, 683, 1701))
+def test_assurance_event_delivery_state(tmp_path, monkeypatch, seed, record_property):
+    """The model is a set of acknowledged IDs. The system under test is the real projection writer."""
+    import asyncio
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import json
+    import jsonschema
+
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "scripts/dev/lite"))
+    from assurance_invariants import example, sequence
+    from assurance_trace import envelope, observe, project
+    from assurance_plan import schema
+
+    database = _configure(tmp_path, monkeypatch)
+    from api_fastapi.services.lite_control_plane_store import ControlPlaneProjectionStore
+    from api_fastapi.services.nats_bus import PocketLabEventBus
+    from api_fastapi.services.workflow_engine import WORKFLOW_ENGINE
+    delivered = []
+    monkeypatch.setattr(WORKFLOW_ENGINE, "enqueue_event", delivered.append)
+    bus = PocketLabEventBus()
+    store = ControlPlaneProjectionStore()
+    contract = json.loads((root / "contracts/schemas/operation-event.schema.json").read_text())
+    ids = ("fixture-a", "fixture-b", "fixture-c")
+    with sqlite3.connect(database) as conn:
+        for key in ids:
+            conn.execute("""INSERT INTO command_lifecycle(
+                command_id,entity_type,entity_id,operation_type,status,created_at,updated_at,
+                updated_at_epoch_ms,source_ref,summary,metadata_json,lifecycle_stage,terminal_at,
+                attention_status,attention_updated_at,attention_updated_at_epoch_ms)
+                VALUES(?, 'device','fixture','agent.restart','undeliverable','2026-01-01T00:00:00Z',
+                '2026-01-01T00:00:00Z',1,'test','fixture','{}','failed','2026-01-01T00:00:00Z',
+                'active','2026-01-01T00:00:00Z',1)""", (key,))
+    conn.close()
+    version = store.domain_revision("commands")
+    events = [bus.envelope("pocketlab.events.assurance", "attention", {"command_id": key},
+                           trace_id="test-" + key) for key in ids]
+    seen = set()
+    counts = [0] * len(ids)
+    steps = sequence(seed, (0, 1, 2), (2, 0, 2, 1))
+    with example("INV-02", seed, steps, record_property) as (scope, actions):
+        assert not store.acknowledge_command_attention("absent")
+        for index in actions:
+            key, item = ids[index], events[index]
+            counts[index] += 1
+            jsonschema.validate(item, contract)
+            assert item["id"] == item["event_id"] and item["trace_id"] == item["correlation_id"]
+            if key not in seen:
+                observe(scope, "command", command_id=key, trace_id=item["trace_id"])
+                assert envelope(scope, item)
+            bus._record(item)
+            msg = SimpleNamespace(metadata=SimpleNamespace(num_delivered=counts[index]), ack_sync=AsyncMock())
+            attempt = bus.delivery_attempt(msg)
+            observe(scope, "worker", event_id=item["id"], delivery=attempt)
+            assert store.acknowledge_command_attention(key) is (key not in seen)
+            seen.add(key)
+            asyncio.run(bus.ack_message(msg))
+            msg.ack_sync.assert_awaited_once_with(timeout=1.0)
+            observe(scope, "ack", event_id=item["id"], delivery=attempt)
+            revision = store.domain_revision("commands")
+            assert revision == version + len(seen) and len(delivered) == len(seen)
+            observe(scope, "journal", event_id=item["id"], operation_id=key, generation=revision)
+            observe(scope, "projection", event_id=item["id"], operation_id=key, generation=revision)
+        with sqlite3.connect(database) as conn:
+            assert conn.execute("SELECT count(*) FROM audit_evidence_index WHERE event_type="
+                                "'command.attention_acknowledged'").fetchone()[0] == len(seen)
+        conn.close()
+        schema(root, "trace", project())

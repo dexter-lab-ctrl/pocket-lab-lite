@@ -1686,3 +1686,55 @@ def test_no_frontend_projection_or_harness_mcp_extension(harness_runtime):
         content = path.read_text(encoding="utf-8", errors="ignore").casefold()
         assert "/api/lite/harness" not in content
         assert "harness_session_start" not in content
+
+
+@pytest.mark.parametrize("seed", (682, 683, 1701))
+def test_assurance_session_transitions(harness_runtime, seed, record_property):
+    """Run the provider and consumer against a disposable migrated store."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
+    from assurance_invariants import example, sequence
+    from assurance_trace import observe
+    from api_fastapi.db.connection import connection
+    from api_fastapi.routers.harness import SessionRequest
+
+    client = _client()
+    private, public = _key()
+    _register(client, private, public)
+    path = "/api/lite/harness/session"
+    responses = client.app.openapi()["paths"][path]["post"]["responses"]
+    assert {"201", "422"} <= responses.keys()
+    assert SessionRequest.model_json_schema()["additionalProperties"] is False
+    challenge = _challenge(client)
+    # malformed, scope substitution, accept, replay, revoke, then replay or inspect
+    steps = sequence(seed, (3, 5), (0, 1, 2, 3, 4, 5))
+    issued = revoked = False
+    with example("INV-01", seed, steps, record_property) as (scope, actions):
+        for i, step in enumerate(actions):
+            if step == 0:
+                response = client.post(path, json={"experiment": "diagnostic"})
+                expected = 422
+            elif step == 1:
+                response = _session_request(client, challenge, private, profile="debug-observer")
+                expected = 401
+            elif step in (2, 3):
+                response = _session_request(client, challenge, private)
+                expected = 401 if issued else 201
+                if not issued:
+                    session = response.json()
+                    assert session["session"]["destructive_allowed"] is False
+                    issued = True
+            elif step == 4:
+                response = client.delete(path + "/" + session["session"]["harness_session_id"],
+                                         headers={HARNESS_HEADER: session["session_token"]})
+                revoked, expected = True, 200
+            else:
+                assert revoked
+                response = client.get("/api/lite/status", headers={HARNESS_HEADER: session["session_token"]})
+                expected = 401
+            observe(scope, "api", "BLOCKED" if response.status_code >= 400 else "OBSERVED",
+                    request_id=i, reason="DENIED" if response.status_code >= 400 else "UNKNOWN")
+            assert response.status_code == expected
+            with connection() as conn:
+                assert conn.execute("SELECT count(*) FROM harness_sessions").fetchone()[0] == int(issued)
+                assert conn.execute("SELECT count(*) FROM harness_audit_events WHERE event_type="
+                                    "'session_created'").fetchone()[0] == int(issued)
