@@ -1,0 +1,18 @@
+# Increment A implementation record
+
+**A0 · Source inspection only · NOT EXECUTED**  
+Base `911bf91a33c88c1e9f1ef25515d5f06df122f7a5` · tree `b14428c76dae278e03eb96b1b315cdcf64eee0cd` · main at branch creation, squash of #681.
+The draft PR is the append-only commit/tree ledger. The independent handover belongs under Build & Test.
+
+| Authority at this revision | Reuse | Increment A delta and limits |
+| --- | --- | --- |
+| AGENTS.md, Taskfile.yml flattened tasks, requirements-dev.txt, package.json, package-lock.json, vite.config.js, playwright.config.ts | Task arguments, pytest-timeout, JSON Schema, Vitest source ownership, mocked/live separation | A1 adds developer-only tasks. A4 adds synthetic CI coverage. Keep all three lite-quality jobs, release dry run and supply-chain gates. |
+| scripts/dev/lite/{storage_terminal,storage_console,storage_productivity,storage_catalog}.py and .vscode/tasks.json | View, key selection, full-peak preflight and editor process tasks | Add separate assurance discovery. Storage editor test currently assumes exclusive ownership of the array. Preserve its exact inventory and add closure for the new namespace. |
+| runtime/api_fastapi/services/lite_harness.py under pocket-lab-final-structure, scripts/dev/lite/{harness.py,start-qualification.sh,security_assurance.py} | Synthetic profile and purpose, challenge proof, target, session lease and production refusal remain server-owned | A1 shows local switches only. POCKETLAB_ENV in Task is not POCKETLAB_ENVIRONMENT. No identity, bridge or device probe. QTC/QL-I setup and P5 authorization remain separate. |
+| security/assurance/{tools,scenarios,suites}.yaml, security/threat-model-scenarios.json, 0035_security_assurance.sql | Counts from toolchain, scenarios and profiles. Worker results, normalized findings and tool installation are distinct | No runner dispatch or inferred scanner readiness. Follow docs/validation/security-assurance and the qualification-maintenance and runtime-security-assurance guides. |
+| scripts/docs/enterprise/enterprise_completion.py change_advisor, knowledge/generate_codebase_map.py, tasks/Taskfile.{parity,ui,lite,docs,release}.yml | Advisor is prefix-based. Its prose describes wider information than its actual rules. One bootstrap suggestion is shell syntax | A2 shares the rules, maps only registered routes and follows prerequisite edges. Retain unknowns and mandatory checks. |
+| run-photo-backup-candidate-qualification.py, run-isolated-runtime-qualification.py, docs/validation/isolated-runtime-qualification.md | Detached worktree, test CA, loopback broker, owned processes and manifests. Evidence location depends on Python temp resolution | Advisory route only. Never assume the guide's example temp path, a physical device or an actual CI result. |
+| qualification_controller.py, run-coordinated-runtime-qualification.py, dev_storage_{admission,reservation,controller_recovery,r04_coordination,profiles}.py, release_source_package.py | Existing v2 manifest, managed prepare, P4 custody, P5 slot, R03 invocation and R04 claims | A3 targets this exact producer. Bind proposal separately from observed package/run. No new journal, production execution or #663 closure. |
+| scripts/docs/storage/{source,generate,views}.py, scripts/docs/graphviz, scripts/docs/knowledge, mkdocs.yml | Static Task discovery, verified diagram reuse, offline navigation and existing size limit | A4 adds source inputs and reference generation. Regeneration, drift, strict build, browser, redaction and 10,000,000-byte budget remain for Codex. |
+
+All implementation checkpoints are unvalidated. No fabricated receipts, operational assumptions or historical evidence changes.

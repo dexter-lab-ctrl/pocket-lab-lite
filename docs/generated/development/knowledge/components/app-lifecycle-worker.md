@@ -118,6 +118,7 @@ Owns install, repair, media import, backup, restore preview, update readiness/ap
 - verified_by: `tests/backend/test_lite_security_s8_recovery.py`
 - verified_by: `tests/backend/test_lite_termux_runtime_documentation.py`
 - verified_by: `tests/backend/test_lite_worker_recovery.py`
+- verified_by: `tests/dev/test_assurance_plan.py`
 - verified_by: `tests/docs/test_documentation_presentation_polish.py`
 - verified_by: `tests/docs/test_enterprise_completion.py`
 - verified_by: `tests/docs/test_living_knowledgebase.py`

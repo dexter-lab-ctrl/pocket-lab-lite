@@ -15,10 +15,10 @@ confidence: generated
 
 ## Inventory
 
-- Pages: **630**
+- Pages: **638**
 - Top-level hubs: **9**
 - Feature Journeys: **8**
-- Cross-links: **919**
+- Cross-links: **921**
 
 Every canonical page has one primary navigation owner. Other hubs may link contextually without duplicating the canonical destination.
 

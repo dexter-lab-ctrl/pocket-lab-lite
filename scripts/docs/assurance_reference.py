@@ -1,0 +1,195 @@
+"""Offline Build & Test reference. Only read source metadata and tracked inputs."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+import sys
+
+import jsonschema
+
+DOCS = Path(__file__).resolve().parent
+sys.path[:0] = [str(DOCS), str(DOCS / "graphviz"), str(DOCS.parent / "dev/lite")]
+
+from storage.generate import bounded, publish, sha, stable
+from storage.source import DEV, ROOT, Sources, clean, taskfiles
+from storage.views import diagram_assets, link, table
+from architecture_model import fingerprint
+from architecture_pages import _diagram
+from assurance_catalog import LANES, PREFIX, REGISTRIES, validate
+
+GENERATOR = "scripts/docs/assurance_reference.py"
+MODEL = "architecture/metadata/assurance.yml"
+DOC = "docs/generated/development/assurance/reference.md"
+MANIFEST = "contracts/generated/assurance/manifest.json"
+GUIDE = "docs/development/assurance/"
+COMMANDS = {
+    "": "Select a number or Q on a TTY. Pipes return help.",
+    "doctor": "--lane ID --base REF --candidate REF",
+    "status": "--candidate REF",
+    "history": "--candidate REF",
+    "help": "List all registered routes",
+    "completion": "--shell bash or zsh, stdout only",
+    "plan": "--base REF --candidate REF --intent development, qualification or release. Optional --export",
+    "plan:check": "Matching plan options and canonical plan on stdin",
+    "contract:describe": "--base REF --candidate REF --lane controller. Optional --export",
+    "contract:check": "Matching refs and controller proposal on stdin",
+    "regression": "Bounded synthetic fixtures only",
+}
+CASES = ("doctor", "plan", "contract")
+
+
+def architecture(src, model, render):
+    components = model["components"]
+    icons = {item["id"] for item in src.json("architecture/metadata/icon-sources.json")["icons"]}
+    src.read("architecture/metadata/icon-licenses.json")
+    lines = ["## Responsibilities {#responsibilities}"]
+    for key, (title, icon, zone, role, source) in sorted(components.items()):
+        if not re.fullmatch("[a-z-]+", key) or icon not in icons or zone not in ("local", "user"):
+            raise ValueError("Invalid assurance component")
+        src.read(source)
+        lines.extend([f"### {title} {{#component-{key}}}", f"{role}. {link(source)}"])
+    view = model["map"]
+    nodes = {n for left, _, right in view["edges"] for n in (left, right)}
+    if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {"doctor", "selection", "admission"}:
+        raise ValueError("Assurance topology drift")
+    assets = render("system", view, components, assurance=True)
+    lines.insert(1, _diagram("system", view["summary"], assurance=True))
+    lines.insert(2, table(["From", "Relationship", "To"], view["edges"]))
+    for key, flow in sorted(model["flows"].items()):
+        steps = ["flowchart TD", "    accTitle: " + flow["title"], "    accDescr: " + flow["summary"]]
+        if not flow["steps"]:
+            raise ValueError("Missing flow")
+        for a, label, b in flow["steps"]:
+            if not re.fullmatch("[A-Za-z]+", a + b) or not re.fullmatch("[a-zA-Z ]+", label):
+                raise ValueError("Invalid flow")
+            steps.append(f'    {a} -->|"{label}"| {b}')
+        lines.extend([f"## {flow['title']} {{#flow-{key}}}", flow["summary"],
+                      "```mermaid\n" + "\n".join(steps) + "\n```"])
+    return lines, assets
+
+
+def inventory(src):
+    tasks = taskfiles(src)
+    selected = {name: row for name, row in tasks.items() if name == PREFIX or name.startswith(PREFIX + ":")}
+    if set(selected) != {PREFIX + (":" + k if k else "") for k in COMMANDS}:
+        raise ValueError("Unreviewed assurance task")
+    sections = []
+    for name, row in sorted(selected.items()):
+        key = name[len(PREFIX):].lstrip(":")
+        example = "task " + name
+        if row["internal"] or row["deps"] or len(row["commands"]) != 1:
+            raise ValueError("Unreviewed assurance dependency")
+        if key == "regression":
+            effect = "Fixture tests and disposable scratch"
+            if "pytest" not in row["commands"][0] or "CLI_ARGS" in row["commands"][0]:
+                raise ValueError("Unexpected regression route")
+        else:
+            effect = "Read-only"
+            expected = "{{.PYTHON}} -B scripts/dev/lite/assurance.py " + (key or "console") + " --options={{shellQuote .CLI_ARGS}}"
+            if row["commands"] != [expected]:
+                raise ValueError("Unreviewed assurance wrapper")
+        sections.append([f"`{example}`", row["spec"]["desc"], COMMANDS[key], effect, link(row["source"])])
+    validate(LANES)
+    routes = []
+    for lane in LANES:
+        row = tasks[lane.task]
+        if row["internal"] or not (row["commands"] or row["deps"]):
+            raise ValueError("Unregistered lane")
+        routes.append([lane.id, link(row["source"], lane.task), lane.scope, ", ".join(lane.requires),
+                       ", ".join(lane.deps) or "—", ", ".join(lane.required) or "impact",
+                       lane.effect, lane.evidence, lane.producer or "—"])
+    return sections, routes
+
+
+def build(src, render=diagram_assets):
+    for path in (GENERATOR, "scripts/docs/storage/source.py", "scripts/docs/storage/generate.py",
+                 "scripts/docs/storage/views.py", "scripts/docs/graphviz/graphviz_renderer.py",
+                 "scripts/docs/graphviz/architecture_pages.py", "scripts/docs/enterprise/change_advisor.py",
+                 DEV + "assurance_catalog.py", DEV + "assurance_source.py", DEV + "storage_terminal.py",
+                 "tests/docs/test_assurance_reference.py", ".vscode/tasks.json"):
+        src.read(path)
+    nav = src.read("mkdocs.yml")
+    for path in sorted({p for p in src.tracked if p.startswith(GUIDE) and p.endswith(".md")} | {DOC}):
+        if nav.count(": " + path[5:] + "\n") != 1:
+            raise ValueError("Missing or duplicate assurance navigation")
+        if path != DOC:
+            clean(src.read(path))
+    model = src.yaml(MODEL)
+    clean(json.dumps(model))
+    topology, assets = architecture(src, model, render)
+    commands, routes = inventory(src)
+    sections = [
+        "[Start here](../../../development/assurance/index.md) · [Plan](../../../development/assurance/planning.md) · "
+        "[Controller](../../../development/assurance/contracts.md) · [Troubleshooting](../../../development/assurance/troubleshooting.md)",
+        "## Commands {#commands}",
+        "Use Task and the project venv. Append options after `--`. Read routes support `--details` and "
+        "`--format text|rich|json`. No console entry dispatches another task. Use `--export` for canonical stdout. "
+        "Exit 0 denotes an observation or matching comparison, 1 denotes blocked or partial Doctor prerequisites, "
+        "2 denotes rejected input or unavailable observation. Regression retains pytest exits.",
+        table(["Command", "Purpose", "Options or input", "Effect", "Owner"], commands),
+        "## Lane inventory {#lanes}",
+        "Definitions only. Device, live, unobserved and missing capabilities require independent evidence. "
+        "Only coordinated prepare accepts a proposal. Related tasks follow the dependency column.",
+        table(["ID", "Task", "Scope", "Requires", "Depends on", "Mandatory for", "Effect", "Evidence", "Preflight"], routes),
+    ]
+    counts = {}
+    for path, key in zip(REGISTRIES, ("toolchain", "scenarios", "profiles")):
+        data = src.yaml(path)
+        values = data[key]
+        names = sorted(values if isinstance(values, dict) else (r["id"] for r in values))
+        if not names or len(set(names)) != len(names) or any(not re.fullmatch("[A-Za-z0-9_.-]+", n) for n in names):
+            raise ValueError("Unreviewed registry")
+        counts[key] = len(names)
+        sections.append(f"{link(path, key)} · {len(names)} definitions · schema {data['schema_version']} · "
+                        + ", ".join(f"`{n}`" for n in names))
+    sections.extend(topology)
+    sections.extend(["## Decisions {#decisions}", table(["Doctor reason family", "Remedy"],
+                     sorted(src.literal(DEV + "assurance_doctor.py", "REMEDY").items())),
+                     "Doctor reason codes join the family and status with an underscore. "
+                     "REPLAN means current inputs disagree. CONTRACT_REJECTED requires a fresh proposal and preflight. "
+                     "OBSERVATION_UNAVAILABLE means no trustworthy projection was available.",
+                     table(["Change reason", "Additional lanes"],
+                           [(tag, lanes) for tag, _, lanes in src.literal(DEV + "assurance_plan.py", "RULES")]),
+                     "## Schemas and traceability {#contracts}",
+                     "Each v1 object is closed. Exact comparison binds source and policy. "
+                     "Plan observations are separate. Proposal values never replace actual controller receipts."])
+    for name in CASES:
+        path = "contracts/assurance/" + name + ".schema.json"
+        schema = src.json(path)
+        jsonschema.Draft202012Validator.check_schema(schema)
+        if schema.get("additionalProperties") is not False or schema["properties"]["execution_authorization"] != {"const": False}:
+            raise ValueError("Unreviewed contract")
+        test = "tests/dev/test_assurance_" + name + ".py"
+        src.read(test)
+        sections.extend([f"### {name.title()} {{#schema-{name}}}",
+                         " · ".join([link(path), link(DEV + "assurance_" + name + ".py"), link(test)]),
+                         table(["Required field", "Shape"], [(key, ", ".join(spec.get("properties", {}))
+                              or str(spec.get("const", spec.get("type", "enumeration"))))
+                              for key, spec in schema["properties"].items()])])
+    identity = fingerprint(src.digests)
+    header = ("---\ntitle: Qualification and assurance reference\ndescription: Local routes, prerequisites and evidence.\n"
+              "audience: development\npage_type: reference\nconfidence: source-derived\ngenerated: true\n"
+              f"generator: {GENERATOR}\nschema_revision: 1\nsource_fingerprint: {identity}\nvalidation_status: generated\n"
+              "---\n\n# Qualification and assurance reference")
+    outputs = {**assets, DOC: "\n\n".join([header, *sections]).rstrip() + "\n"}
+    outputs[MANIFEST] = stable(dict(schema_version=1, source_fingerprint=identity, inputs=src.digests,
+                                    counts=counts, outputs={p: sha(v) for p, v in outputs.items()}))
+    for text in outputs.values():
+        clean(text)
+    bounded(outputs)
+    return outputs
+
+
+def main():
+    if sys.argv[1:] not in (["generate"], ["check"]):
+        raise SystemExit("Expected generate or check")
+    raw = sys.stdin.buffer.read(4_000_001)
+    if len(raw) > 4_000_000 or not raw.endswith(b"\0"):
+        raise ValueError("Tracked source inventory unavailable")
+    outputs = build(Sources(raw[:-1].decode().split("\0")))
+    publish(ROOT, outputs, sys.argv[1] == "check", assurance=True)
+
+
+if __name__ == "__main__":
+    main()

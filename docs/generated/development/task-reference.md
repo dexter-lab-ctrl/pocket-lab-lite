@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
+source_fingerprint: 74b2ec5dab81b36d46ed65cff2e2801c1a13d0cefef822181c16b0e3dc382022
 schema_revision: 1
 validation_status: generated
 ---
@@ -41,6 +41,17 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:check:release`
 - `lite:contracts:check`
 - `lite:contracts:generate`
+- `lite:dev:assurance`
+- `lite:dev:assurance:completion`
+- `lite:dev:assurance:contract:check`
+- `lite:dev:assurance:contract:describe`
+- `lite:dev:assurance:doctor`
+- `lite:dev:assurance:help`
+- `lite:dev:assurance:history`
+- `lite:dev:assurance:plan`
+- `lite:dev:assurance:plan:check`
+- `lite:dev:assurance:regression`
+- `lite:dev:assurance:status`
 - `lite:dev:backend`
 - `lite:dev:down`
 - `lite:dev:frontend`
@@ -229,6 +240,8 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:architecture:generate`
 - `lite:docs:architecture:icons:check`
 - `lite:docs:architecture:validate`
+- `lite:docs:assurance:check`
+- `lite:docs:assurance:generate`
 - `lite:docs:backend-tests`
 - `lite:docs:bootstrap`
 - `lite:docs:capabilities`
@@ -600,6 +613,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:check` → `lite:contracts:check`
 - `lite:docs:check` → `lite:dev:scratch:prepare`
 - `lite:docs:check` → `lite:docs:architecture:check`
+- `lite:docs:check` → `lite:docs:assurance:check`
 - `lite:docs:check` → `lite:docs:backend-tests`
 - `lite:docs:check` → `lite:docs:codebase-map:check`
 - `lite:docs:check` → `lite:docs:development:check`
@@ -619,6 +633,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:enterprise:check` → `lite:docs:ia:check`
 - `lite:docs:generate` → `lite:contracts:generate`
 - `lite:docs:generate` → `lite:docs:architecture:generate`
+- `lite:docs:generate` → `lite:docs:assurance:generate`
 - `lite:docs:generate` → `lite:docs:codebase-map:generate`
 - `lite:docs:generate` → `lite:docs:development:generate`
 - `lite:docs:generate` → `lite:docs:diagrams:generate`

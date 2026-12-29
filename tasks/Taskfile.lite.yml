@@ -1,6 +1,75 @@
 version: '3'
 
 tasks:
+
+  lite:dev:assurance:regression:
+    desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
+    cmds:
+      - >-
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py
+        tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py
+
+  lite:dev:assurance:contract:describe:
+    desc: 'Describe an explicit controller proposal or another lane boundary'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:describe --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:contract:check:
+    desc: 'Compare an exported proposal from stdin with current requirements'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:check --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:plan:
+    desc: 'Explain a local base-to-candidate change without executing tests'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py plan --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:plan:check:
+    desc: 'Check a canonical exported plan from stdin against the selected refs'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py plan:check --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:
+    desc: 'Discover assurance routes without executing them'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py console --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:doctor:
+    desc: 'Observe local prerequisites for one qualification lane'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py doctor --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:status:
+    desc: 'Read current source and retained controller evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py status --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:history:
+    desc: 'Summarize a bounded window of existing controller manifests'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py history --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:help:
+    desc: 'List registered lanes, requirements, effects and evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py help --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:completion:
+    desc: 'Print Bash or Zsh task completion without installing it'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py completion --options={{shellQuote .CLI_ARGS}}'
   lite:ui:home:flow:unit:
     desc: Authoritative shared Home navigation and workflow state unit regressions
     cmds:

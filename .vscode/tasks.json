@@ -4,6 +4,38 @@
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
   "tasks": [
     {
+      "label": "Pocket Lab Lite · Assurance: Plan",
+      "detail": "Explain HEAD against its first parent without dispatch.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:plan"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Console",
+      "detail": "Discover assurance routes without executing them",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Doctor",
+      "detail": "Observe local prerequisites for one qualification lane",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:doctor"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Status",
+      "detail": "Read current source and retained controller evidence",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:status"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Storage: Alerts",
       "detail": "Read recorded Storage Watch conditions without dispatch.",
       "type": "process",

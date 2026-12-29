@@ -12,6 +12,17 @@
       "evidence": [
         "scripts/docs/enterprise/documentation_ia.py"
       ],
+      "id": "link:hub:build-test:page:development/assurance/index",
+      "label": "Qualification and assurance",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/build-test",
+      "target": "page:development/assurance/index",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
       "id": "link:hub:build-test:page:development/storage/index",
       "label": "Development Storage Framework",
       "relation_type": "contextual-link",
@@ -39,6 +50,17 @@
       "relation_type": "contextual-link",
       "source": "page:generated/enterprise/hubs/build-test",
       "target": "page:generated/development/api-contract",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
+      "id": "link:hub:build-test:page:generated/development/assurance/reference",
+      "label": "Assurance reference",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/build-test",
+      "target": "page:generated/development/assurance/reference",
       "target_type": "page"
     },
     {

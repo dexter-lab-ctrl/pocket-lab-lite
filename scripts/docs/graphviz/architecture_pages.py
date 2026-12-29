@@ -66,6 +66,7 @@ def _diagram(
     component: bool = False,
     nested_page: bool = False,
     storage: bool = False,
+    assurance: bool = False,
 ) -> str:
     if component:
         root = COMPONENT_DIAGRAM_ROOT
@@ -80,6 +81,10 @@ def _diagram(
     loading = "eager" if name == "complete-system" else "lazy"
     light = f"{root}/{folder}/{name}.light.svg"
     dark = f"{root}/{folder}/{name}.dark.svg"
+    if assurance:
+        light = f"../../../../assets/development-assurance/{name}/light.svg"
+        dark = f"../../../../assets/development-assurance/{name}/dark.svg"
+        width_class = " pl-architecture-diagram--wide pl-storage-map"
     if storage:
         # Raw HTML resolves from the built page directory, one deeper than Markdown.
         light = f"../../../../assets/development-storage/{name}/light.svg"

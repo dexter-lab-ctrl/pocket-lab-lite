@@ -1379,6 +1379,7 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py"
       ],
@@ -4652,6 +4653,7 @@
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_infrastructure_operations.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
         "pocket-lab-final-structure/runtime/supervisors/pocketlab_core_supervisor.py",
+        "scripts/dev/lite/assurance_doctor.py",
         "scripts/dev/lite/coordinated_runtime_promotion.py",
         "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
@@ -14201,6 +14203,7 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/dev_storage_browser.py",
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
@@ -14321,6 +14324,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
+        "scripts/dev/lite/assurance_contract.py",
+        "scripts/dev/lite/dev_storage_admission.py",
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_reservation.py"
@@ -16060,6 +16065,7 @@
       "runtime_readers": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
         "scripts/dev/lite/run-system-health-android-qualification.py",

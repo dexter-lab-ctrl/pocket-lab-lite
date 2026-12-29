@@ -22,7 +22,7 @@
     "derived",
     "human-review"
   ],
-  "cross_link_count": 919,
+  "cross_link_count": 921,
   "extensions": {
     "security_assurance_correlation": {
       "contract": "contracts/generated/documentation-enterprise/security-assurance-correlation.json",
@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 630,
+  "page_count": 638,
   "page_types": [
     "overview",
     "guide",
@@ -4829,6 +4829,178 @@
       "source_or_generator": "architecture/universal-app-platform.md",
       "title": "Universal App Platform",
       "url": "/architecture/universal-app-platform/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/architecture.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "architecture",
+      "generated": false,
+      "id": "page:development/assurance/architecture",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "architecture",
+      "path": "development/assurance/architecture.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/architecture.md",
+      "title": "What owns each decision",
+      "url": "/development/assurance/architecture/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/contracts.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/contracts",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/contracts.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/contracts.md",
+      "title": "Reproduce a coordinated preparation",
+      "url": "/development/assurance/contracts/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/contribute.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/contribute",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/contribute.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/contribute.md",
+      "title": "Extend qualification discovery",
+      "url": "/development/assurance/contribute/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/index.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/index",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/index.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "development/assurance/index.md",
+      "title": "Qualification and assurance",
+      "url": "/development/assurance/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/planning.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/planning",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/planning.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/planning.md",
+      "title": "Choose checks for a change",
+      "url": "/development/assurance/planning/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/qualification.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/qualification",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification.md",
+      "title": "Independent qualification handover",
+      "url": "/development/assurance/qualification/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/troubleshooting.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/troubleshooting",
+      "intents": [
+        "operate",
+        "diagnose"
+      ],
+      "page_type": "runbook",
+      "path": "development/assurance/troubleshooting.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/troubleshooting.md",
+      "title": "Resolve a blocked check",
+      "url": "/development/assurance/troubleshooting/"
     },
     {
       "additional_audiences": [],
@@ -7186,6 +7358,36 @@
       "source_or_generator": "scripts/docs/lite/generate_docs.py",
       "title": "Lite architecture as code",
       "url": "/generated/development/architecture/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/assurance_reference.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/assurance/reference",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/assurance/reference.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "scripts/docs/assurance_reference.py",
+      "title": "Qualification and assurance reference",
+      "url": "/generated/development/assurance/reference/"
     },
     {
       "additional_audiences": [
@@ -20949,7 +21151,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "1e72d1d4f24420729df8041cc646ae3ca27001db97602f45623d622740680b14",
+  "source_fingerprint": "64b5d91626ce967ab3ec5b8341c9413b5393c8b16e99119c8f46b7f383cb972c",
   "top_level": [
     "start-here",
     "use",

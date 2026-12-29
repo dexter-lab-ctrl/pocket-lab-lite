@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
+source_fingerprint: 74b2ec5dab81b36d46ed65cff2e2801c1a13d0cefef822181c16b0e3dc382022
 schema_revision: 1
 validation_status: generated
 ---
@@ -22,6 +22,7 @@ validation_status: generated
 CI uses the Lite task surface rather than reintroducing full-product workflows.
 
 - `lite-quality.yml: task lite:check:quick`
+- `lite-quality.yml: task lite:dev:assurance:regression`
 - `lite-quality.yml: task lite:dev:storage:p2:regression`
 - `lite-quality.yml: task lite:dev:storage:p3:regression`
 - `lite-quality.yml: task lite:dev:storage:p4:regression`
@@ -30,6 +31,7 @@ CI uses the Lite task surface rather than reintroducing full-product workflows.
 - `lite-quality.yml: task lite:dev:storage:regression`
 - `lite-quality.yml: task lite:dev:storage:terminal:regression`
 - `lite-quality.yml: task lite:dev:storage:watch:regression`
+- `lite-quality.yml: task lite:docs:assurance:check`
 - `lite-quality.yml: task lite:docs:check`
 - `lite-quality.yml: task lite:docs:generate`
 - `lite-quality.yml: task lite:docs:storage:check`

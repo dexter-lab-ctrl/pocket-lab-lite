@@ -1,5 +1,7 @@
 # Pocket Lab Qualification & Maintenance Harness
 
+[Check local prerequisites and plan a change](../development/assurance/index.md) before selecting a qualification route.
+
 Status: `IMPLEMENTED` for the local qualification surface; production
 maintenance activation is `DEFERRED`.
 

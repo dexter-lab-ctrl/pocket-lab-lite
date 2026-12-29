@@ -39,7 +39,9 @@ def details(label, body):
     return '??? info "' + label + '"\n\n' + "\n".join("    " + s if s else "" for s in body.splitlines()) + "\n"
 
 
-def diagram_assets(key, view, components):
+def diagram_assets(key, view, components, *, assurance=False):
+    art = "docs/assets/development-assurance/" if assurance else ART
+    domain = "development-assurance" if assurance else "development-storage"
     from graphviz_renderer import render_graph_pair
     from icon_registry import load_registry
 
@@ -55,21 +57,21 @@ def diagram_assets(key, view, components):
             nodes[cid] = dict(name=name, responsibility=role, icon=icon, security_boundary=zone,
                               category={"developer": "actor", "terminal": "ui", "allocation": "database",
                                         "policy": "decision", "watch": "database"}.get(cid, "process"),
-                              runtime_location=groups[zone], documentation_domain="development-storage")
+                              runtime_location=groups[zone], documentation_domain=domain)
         edges.append(dict(id=f"{key}-{i:02}", source=a, label=label, target=b,
                           kind="evidence" if a in {"trust", "allocation", "history"} else "control"))
     outputs, fallback = render_graph_pair(
-        graph_id="storage-" + key, title=view["title"], description=view["summary"],
+        graph_id=("assurance-" if assurance else "storage-") + key, title=view["title"], description=view["summary"],
         component_ids=sorted(nodes), connections=edges, icons=icons,
         model={"components": nodes, "boundaries": {k: {"name": v} for k, v in groups.items()}},
         existing_outputs={
-            f"{theme}.svg": ROOT / ART / key / f"{theme}.svg"
+            f"{theme}.svg": ROOT / art / key / f"{theme}.svg"
             for theme in ("light", "dark")
         },
     )
     if fallback:
         raise ValueError("Review unresolved diagram assets")
-    return {ART + key + "/" + name: text for name, text in outputs.items()}
+    return {art + key + "/" + name: text for name, text in outputs.items()}
 
 
 def architecture(src, model, render=diagram_assets):

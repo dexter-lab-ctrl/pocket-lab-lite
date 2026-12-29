@@ -687,6 +687,16 @@ def build_graph() -> tuple[Graph, dict[str, Any]]:
                           "confidence": "source-derived", "aliases": [],
                           "source_refs": [storage_path, source, "docs/development/storage/index.md"]})
         graph.add_relation("owns", "domain:documentation", gid, [storage_path])
+    model = "architecture/metadata/assurance.yml"
+    components = yaml.safe_load((ROOT / model).read_text(encoding="utf-8"))["components"]
+    for key in ("doctor", "planner", "policy"):
+        label, _, zone, role, source = components[key]
+        gid = "glossary:assurance-" + key
+        graph.add_entity({"id": gid, "type": "glossary", "name": "Qualification · " + label,
+                          "domain": "documentation", "description": role + " (" + zone + ").",
+                          "confidence": "source-derived", "aliases": [],
+                          "source_refs": [model, source, "docs/development/assurance/index.md"]})
+        graph.add_relation("owns", "domain:documentation", gid, [model])
     # Glossary and vocabulary.
     for item in meta.get("glossary", []):
         gid = f"glossary:{slug(item['term'])}"
@@ -1501,6 +1511,7 @@ def render_docs(graph: Graph, indexes: dict[str, Any], exports: dict[str, Any]) 
     outputs[DEV / "freshness.md"] = frontmatter("Knowledge freshness dashboard", "Pre-generated documentation freshness and evidence status dashboard.") + "# Freshness dashboard\n\n" + md_table(["Signal", "Value"], sorted(exports["freshness"].items()))
     knowledge_graph_page, knowledge_graph_explorer, knowledge_graph_svg = render_knowledge_graph_page(graph, indexes)
     outputs[ENTERPRISE_KB / "knowledge-graph.md"] = knowledge_graph_page + "\n[Development storage system map](../../development/storage/system.md)\n"
+    outputs[ENTERPRISE_KB / "knowledge-graph.md"] += "\n[Qualification routes](../../development/assurance/reference.md)\n"
     outputs[KNOWLEDGE_ASSETS / "knowledge-graph-explorer.json"] = knowledge_graph_explorer
     outputs[KNOWLEDGE_ASSETS / "knowledge-graph-ontology.svg"] = knowledge_graph_svg
 
@@ -1529,6 +1540,7 @@ def build_outputs() -> tuple[dict[Path, str], dict[str, Any]]:
     source_paths.extend(sorted(RUNTIME_CONTRACT_ROOT.glob("*.json")))
     source_paths.extend(sorted(RUNBOOK_ROOT.glob("*.yaml")))
     source_paths.extend(ROOT / rel for rel in context["tests"])
+    source_paths.extend([ROOT / "architecture/metadata/assurance.yml", ROOT / "docs/development/assurance/index.md"])
     source_paths.extend([ROOT / "architecture/metadata/development-storage.yml", ROOT / "docs/development/storage/index.md"])
     source_paths.append(ROOT / GENERATOR)
     source_paths.extend(sorted(SCHEMA_ROOT.glob("*.json")))

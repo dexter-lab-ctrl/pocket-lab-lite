@@ -229,10 +229,15 @@ def test_editor_tasks_are_explicit_and_portable():
     assert set(config["inputs"][0]["options"]) == set(app.producers())
     expected = {"maintenance:status", "doctor", "preflight", "maintenance:preview", "maintenance:observe",
                 "insights", "p5:r02:status", "history", "alerts"}
-    assert len(config["tasks"]) == len(expected)
+    assurance = {"lite:dev:assurance:plan", "lite:dev:assurance", "lite:dev:assurance:doctor", "lite:dev:assurance:status"}
+    assert len(config["tasks"]) == len(expected) + len(assurance)
     for spec in config["tasks"]:
         assert spec["type"] == "process" and spec["command"] == "task"
         assert not {"runOptions", "dependsOn", "isBackground"} & spec.keys()
+        if spec["args"][0] in assurance:
+            assert len(spec["args"]) == 1
+            assurance.remove(spec["args"][0])
+            continue
         suffix = spec["args"][0].removeprefix(catalog.BASE + ":")
         expected.remove(suffix)
         if suffix == "preflight":
@@ -241,6 +246,7 @@ def test_editor_tasks_are_explicit_and_portable():
             assert spec["args"][1:] == ["--", "--format", "text"]
         else:
             assert len(spec["args"]) == 1
+    assert not expected and not assurance
 
 
 @pytest.mark.parametrize("fmt", ["text", "rich", "json", None])

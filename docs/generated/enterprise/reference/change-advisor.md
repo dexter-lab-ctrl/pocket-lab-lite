@@ -9,6 +9,8 @@ confidence: generated
 
 # Change Impact Advisor
 
+[Plan qualification for a change](../../../development/assurance/planning.md)
+
 This advisor predicts consequences; it never mutates source/runtime. Inputs: source path graph, API/event contracts, test ownership, documentation graph, architecture/trust boundaries, security controls, release contract, runtime/promoted evidence metadata. Algorithm: bounded deterministic prefix/rule intersection; no ML and no runtime mutation.
 
 | Changed path | Potential impacts | Tests/tasks | Generated artifacts | Reviews | Security |
@@ -22,3 +24,6 @@ This advisor predicts consequences; it never mutates source/runtime. Inputs: sou
 | scripts/docs/ | generated docs, determinism, page anatomy, MkDocs | lite:docs:sync, lite:docs:check | Documentation Intelligence, Release Delta, Knowledgebase | documentation platform | risk-based |
 | security/ | static analysis, controls, threat model, supply-chain evidence | lite:docs:supply-chain:capture, lite:docs:check | Release Delta, Change Impact | security | risk-based |
 | .github/workflows/ | release provenance, Scorecard, token permissions, release evidence | lite:release:dry-run, lite:docs:check | Release Delta, Change Impact | release/security | required |
+| docs/ | navigation, strict build, browser | lite:docs:check, lite:test:docs | Documentation Intelligence, Release Delta, Knowledgebase | documentation platform | risk-based |
+| contracts/dev-storage/ | producer policy, admission | lite:dev:storage:regression, lite:dev:storage:p5:regression | Documentation Intelligence, Release Delta, Knowledgebase | developer storage | risk-based |
+| scripts/dev/lite/dev_storage_ | producer lifecycle, custody | lite:dev:storage:regression | Release Delta, Change Impact | developer storage | risk-based |

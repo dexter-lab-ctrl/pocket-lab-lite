@@ -177,6 +177,12 @@ jobs:
         run: |
           bash scripts/dev/lite/setup-documentation-tools.sh --install-missing
           bash scripts/dev/lite/setup-parity-tools.sh --install-missing
+      - name: Exercise offline assurance discovery, planning and controller contracts
+        timeout-minutes: 5
+        run: task lite:dev:assurance:regression
+      - name: Check tracked assurance reference before regeneration
+        timeout-minutes: 3
+        run: task lite:docs:assurance:check
       - name: Exercise isolated Storage Watch contracts without native delivery
         run: task lite:dev:storage:watch:regression
       - name: Exercise isolated storage productivity and insights contracts

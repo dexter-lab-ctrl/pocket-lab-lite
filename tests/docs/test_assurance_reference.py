@@ -1,0 +1,94 @@
+"""Static portal contracts. No CLI, renderer, browser, network or operator context."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts/docs"))
+import assurance_reference as docs
+from enterprise.documentation_ia_core import _owner, _generator_for
+from knowledge.generate_codebase_map import resolve_python_import
+from storage.generate import publish
+from storage.source import Sources, clean
+
+
+@pytest.fixture(scope="module")
+def tracked():
+    return set(subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0"))
+
+
+def fake(key, view, components, *, assurance):
+    assert assurance and key == "system" and view["summary"]
+    return {f"docs/assets/development-assurance/{key}/{theme}.svg": "fixture\n"
+            for theme in ("light", "dark")}
+
+
+def test_traceability_and_reproducibility(monkeypatch, tracked):
+    monkeypatch.setenv("HOSTNAME", "private-fixture-value")
+    a = docs.build(Sources(tracked), render=fake)
+    monkeypatch.setenv("HOSTNAME", "second-value")
+    b = docs.build(Sources(reversed(sorted(tracked))), render=fake)
+    assert a == b and "private-fixture-value" not in str(a)
+    body, manifest = a[docs.DOC], json.loads(a[docs.MANIFEST])
+    assert manifest["source_fingerprint"] in body and manifest["outputs"][docs.DOC] == docs.sha(body)
+    assert manifest["inputs"].keys() <= tracked
+    assert "light.svg" in body and "dark.svg" in body and 'alt="' in body
+    for key in ("selection", "doctor", "admission"):
+        assert body.count("{#flow-" + key + "}") == 1
+    for key in Sources(tracked).yaml(docs.MODEL)["components"]:
+        assert body.count("{#component-" + key + "}") == 1
+    assert _owner(docs.DOC[5:]) == "build-test"
+    assert _generator_for(docs.DOC[5:], True) == docs.GENERATOR
+    assert resolve_python_import("assurance_plan", tracked, "tests/dev/test_assurance_plan.py") == (
+        "scripts/dev/lite/assurance_plan.py")
+    assert "10_000_000" in (ROOT / "scripts/docs/knowledge/generate_codebase_map.py").read_text()
+
+
+def test_closed_graph_and_source_inputs(tracked):
+    source = Sources(tracked)
+    model = source.yaml(docs.MODEL)
+    model["map"]["edges"][0][-1] = "missing"
+    with pytest.raises(ValueError, match="topology"):
+        docs.architecture(source, model, fake)
+    with pytest.raises(ValueError):
+        docs.build(Sources(tracked - {"contracts/assurance/plan.schema.json"}), render=fake)
+    assert clean("pwa-offline-secret-retention") == "pwa-offline-secret-retention"
+    with pytest.raises(ValueError):
+        clean("secret: value123")
+    with pytest.raises(ValueError):
+        clean("Do not publish /home/example/raw")
+
+
+def test_bounded_publisher_and_drift(tmp_path):
+    files = {docs.DOC: "sample\n"}
+    publish(tmp_path, files, False, assurance=True)
+    publish(tmp_path, files, True, assurance=True)
+    with pytest.raises(ValueError, match="Stale"):
+        publish(tmp_path, {docs.DOC: "different\n"}, True, assurance=True)
+    with pytest.raises(ValueError, match="Unowned"):
+        publish(tmp_path, {"docs/other.md": "other\n"}, False, assurance=True)
+    orphan = tmp_path / Path(docs.DOC).parent / "orphan.md"
+    orphan.parent.mkdir(parents=True, exist_ok=True)
+    orphan.write_text("orphan\n")
+    with pytest.raises(ValueError, match="Unowned"):
+        publish(tmp_path, {"docs/other.md": "other\n"}, False, assurance=True)
+    assert (tmp_path / docs.DOC).read_text() == "sample\n"
+
+
+def test_existing_ci_obligations_and_effects(tracked):
+    commands, routes = docs.inventory(Sources(tracked))
+    assert len(commands) == len(docs.COMMANDS) and len(routes) == len(docs.LANES)
+    jobs = yaml.safe_load((ROOT / ".github/workflows/lite-quality.yml").read_text())["jobs"]
+    assert {"quick-and-docs", "isolated-devpc-qualification", "ui-performance-qualification"} <= jobs.keys()
+    steps = jobs["quick-and-docs"]["steps"]
+    runs = [s.get("run", "") for s in steps]
+    assert runs.index("task lite:dev:assurance:regression") < runs.index("task lite:docs:assurance:check")
+    assert any("task lite:docs:generate" in action for action in runs)
+    assert all("--assurance-contract-stdin" not in action for action in runs)
+    for step in steps:
+        if step.get("run") == "task lite:dev:assurance:regression":
+            assert step["timeout-minutes"] <= 5

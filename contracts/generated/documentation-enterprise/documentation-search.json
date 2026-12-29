@@ -153,6 +153,18 @@
     },
     {
       "aliases": [
+        "development/assurance/index.md",
+        "development/assurance/troubleshooting.md"
+      ],
+      "canonical": "qualification doctor",
+      "destinations": [
+        "development/assurance/index.md",
+        "development/assurance/troubleshooting.md"
+      ],
+      "intent_priority": "canonical-reference"
+    },
+    {
+      "aliases": [
         "release delta",
         "upgrade impact",
         "what changed"

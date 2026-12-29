@@ -189,6 +189,15 @@ nav:
   - Build & Test:
       - Overview: generated/enterprise/hubs/build-test.md
       - Developer onboarding: generated/development/index.md
+      - Qualification and Assurance:
+          - First five minutes: development/assurance/index.md
+          - Architecture and ownership: development/assurance/architecture.md
+          - Plan a change: development/assurance/planning.md
+          - Reproduce a preparation: development/assurance/contracts.md
+          - Resolve blocked checks: development/assurance/troubleshooting.md
+          - Routes, schemas and diagrams: generated/development/assurance/reference.md
+          - Contributor guide: development/assurance/contribute.md
+          - Independent qualification: development/assurance/qualification.md
       - Development Storage Framework:
           - Overview: development/storage/index.md
           - Getting Started:

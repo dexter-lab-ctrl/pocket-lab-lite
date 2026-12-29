@@ -1,0 +1,584 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_id",
+    "plan_id",
+    "source",
+    "trust",
+    "change_fingerprint",
+    "inputs",
+    "implementation",
+    "invocation",
+    "environment",
+    "resources",
+    "fixtures",
+    "scenario",
+    "seed",
+    "isolation",
+    "authority",
+    "outputs",
+    "compatibility",
+    "execution_authorization"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assurance-contract/v1"
+    },
+    "contract_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "candidate_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "candidate_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "checkout": {
+          "enum": [
+            "MATCH",
+            "MISMATCH",
+            "UNKNOWN"
+          ]
+        },
+        "workspace_state": {
+          "enum": [
+            "CLEAN",
+            "DIRTY",
+            "UNKNOWN"
+          ]
+        },
+        "untracked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ignored": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "shallow": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "candidate_commit",
+        "candidate_tree",
+        "base_commit",
+        "base_tree",
+        "checkout",
+        "workspace_state",
+        "untracked",
+        "ignored",
+        "shallow",
+        "repository"
+      ],
+      "additionalProperties": false
+    },
+    "trust": {
+      "const": "LOCAL_COMMITTED_UNATTESTED"
+    },
+    "change_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "impact": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "lanes": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "impact",
+        "lanes",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "implementation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "invocation": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "const": "coordinated-prepare/v1"
+        },
+        "lane": {
+          "const": "controller"
+        },
+        "task": {
+          "const": "lite:lifecycle:runtime:controller"
+        },
+        "operation": {
+          "const": "prepare"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "ttl_minutes": {
+          "const": 1440
+        },
+        "election": {
+          "const": "explicit"
+        }
+      },
+      "required": [
+        "route",
+        "lane",
+        "task",
+        "operation",
+        "requires",
+        "ttl_minutes",
+        "election"
+      ],
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "enum": [
+            "wsl2",
+            "linux"
+          ]
+        },
+        "architecture": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "python": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "node": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "npm": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "git": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "task": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "required": [
+            "python",
+            "node",
+            "npm",
+            "git",
+            "task"
+          ],
+          "additionalProperties": false
+        },
+        "binaries": {
+          "type": "object",
+          "properties": {
+            "nats": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "caddy": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "opa": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "npm": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "node": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "python": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "git": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "nats",
+            "caddy",
+            "opa",
+            "npm",
+            "node",
+            "python",
+            "git"
+          ],
+          "additionalProperties": false
+        },
+        "python_packages": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "installed_lock": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "locks": {
+          "type": "object",
+          "properties": {
+            "package.json": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "package-lock.json": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "requirements-dev.txt": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "pocket-lab-final-structure/runtime/requirements.txt": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "requirements-ci-openapi-constraints.txt": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "package.json",
+            "package-lock.json",
+            "requirements-dev.txt",
+            "pocket-lab-final-structure/runtime/requirements.txt",
+            "requirements-ci-openapi-constraints.txt"
+          ],
+          "additionalProperties": false
+        },
+        "browser_java_fonts": {
+          "const": "NOT_APPLICABLE"
+        },
+        "service_versions": {
+          "const": "CONTENT_DIGEST"
+        },
+        "locale_timezone": {
+          "const": "NOT_PINNED"
+        }
+      },
+      "required": [
+        "system",
+        "architecture",
+        "versions",
+        "binaries",
+        "python_packages",
+        "installed_lock",
+        "locks",
+        "browser_java_fonts",
+        "service_versions",
+        "locale_timezone"
+      ],
+      "additionalProperties": false
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "producer": {
+          "const": "qualification-controller"
+        },
+        "mode": {
+          "const": "full-peak"
+        },
+        "peak_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "peak_inodes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reserve_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "inode_floor_percent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "host_emergency_bytes": {
+          "type": [
+            "null",
+            "integer"
+          ],
+          "minimum": 0
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "maxItems": 128
+        },
+        "custody": {
+          "type": "object",
+          "properties": {
+            "controller-cleanup-summary": {
+              "const": "p4-small-completion-summary/v1"
+            }
+          },
+          "required": [
+            "controller-cleanup-summary"
+          ],
+          "additionalProperties": false
+        },
+        "fence": {
+          "type": "object",
+          "properties": {
+            "workspace": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "predecessor": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "coordinated": {
+              "type": "boolean"
+            },
+            "destinations": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "workspace",
+            "predecessor",
+            "coordinated",
+            "destinations"
+          ],
+          "additionalProperties": false
+        },
+        "reservation": {
+          "const": "ONLY_AT_ADMISSION"
+        }
+      },
+      "required": [
+        "producer",
+        "mode",
+        "peak_bytes",
+        "peak_inodes",
+        "reserve_bytes",
+        "inode_floor_percent",
+        "host_emergency_bytes",
+        "domains",
+        "custody",
+        "fence",
+        "reservation"
+      ],
+      "additionalProperties": false
+    },
+    "fixtures": {
+      "type": "object",
+      "properties": {
+        "scripts/dev/lite/qualification_pm2.py": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scripts/dev/lite/qualification_trust_bootstrap.py": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "scripts/dev/lite/qualification_pm2.py",
+        "scripts/dev/lite/qualification_trust_bootstrap.py",
+        "scripts/dev/lite/run-coordinated-runtime-qualification.py"
+      ],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "const": "coordinated-runtime"
+    },
+    "seed": {
+      "const": "NOT_APPLICABLE"
+    },
+    "isolation": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "const": "disposable-devpc"
+        },
+        "ports": {
+          "const": "controller-loopback"
+        },
+        "process_owner": {
+          "const": "controller-run"
+        },
+        "state": {
+          "const": "private"
+        },
+        "run_id": {
+          "const": "ALLOCATED_BY_CONTROLLER"
+        }
+      },
+      "required": [
+        "target",
+        "ports",
+        "process_owner",
+        "state",
+        "run_id"
+      ],
+      "additionalProperties": false
+    },
+    "authority": {
+      "type": "object",
+      "properties": {
+        "environment": {
+          "const": "qualification"
+        },
+        "purpose": {
+          "const": "security.assurance"
+        },
+        "profile": {
+          "const": "security-assurance-runner"
+        },
+        "approval": {
+          "const": "NOT_ISSUED"
+        },
+        "synthetic_owner": {
+          "const": false
+        },
+        "production": {
+          "const": false
+        }
+      },
+      "required": [
+        "environment",
+        "purpose",
+        "profile",
+        "approval",
+        "synthetic_owner",
+        "production"
+      ],
+      "additionalProperties": false
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "const": "pocketlab.coordinated-runtime-qualification/v2"
+        },
+        "package": {
+          "const": "UNKNOWN_UNTIL_VERIFIED"
+        },
+        "custody": {
+          "const": "private-controller"
+        },
+        "redaction": {
+          "const": "scripts/dev/lite/redaction_check.py"
+        },
+        "cleanup": {
+          "const": "R03-owner-terminal"
+        },
+        "terminal": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "manifest",
+        "package",
+        "custody",
+        "redaction",
+        "cleanup",
+        "terminal"
+      ],
+      "additionalProperties": false
+    },
+    "compatibility": {
+      "const": "EXACT_ONLY"
+    },
+    "execution_authorization": {
+      "const": false
+    }
+  },
+  "$defs": {}
+}

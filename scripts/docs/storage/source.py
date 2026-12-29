@@ -20,7 +20,7 @@ HOST = "lite:dev:qualification"
 GIT = "https://github.com/dexter-lab-ctrl/pocket-lab-lite"
 UNSAFE = re.compile(
     r"(?i)(?:/(?:home|Users|mnt|root|private|var/lib)/|[a-z]:[\\/](?:users|windows)\\|"
-    r"-----BEGIN |(?:password|secret|access[_-]?key|bearer|token)[ \t]*[:= ]*[ \t]*[\w./+-]{6,}|"
+    r"-----BEGIN |(?:password|secret|access[_-]?key|bearer|token)(?:[ \t]*[:=][ \t]*|[ \t]+)[\w./+-]{6,}|"
     r"github_pat_|gh[pousr]_[\w]{10,}|AKIA[A-Z0-9]{16}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
     r"<(?:script|iframe|object)\b|javascript:|!\[[^]]*\]\(https?://)"
 )
@@ -63,7 +63,7 @@ class Sources:
         if (name not in self.tracked or rel.is_absolute() or ".." in rel.parts
                 or str(rel) != name or "\\" in name or not name.startswith((
                     "Taskfile.yml", "tasks/", DEV, "scripts/docs/", "scripts/dev/",
-                    "tests/", CONTRACT, "contracts/metadata/", "architecture/metadata/", "architecture/icons/",
+                    "tests/", CONTRACT, "contracts/assurance/", "security/assurance/", "contracts/metadata/", "architecture/metadata/", "architecture/icons/",
                     "docs/development/", "mkdocs.yml", ".vscode/", "playwright."))):
             raise ValueError(f"Untracked or out of scope: {name}")
         path = self.root

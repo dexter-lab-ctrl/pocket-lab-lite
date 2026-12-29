@@ -192,6 +192,7 @@ def test_cross_link_and_search_contracts_are_static_deterministic_and_safe():
         "documentation generator",
         "identity passkey",
         "rules authorization",
+        "qualification doctor",
     } <= aliases
 
 

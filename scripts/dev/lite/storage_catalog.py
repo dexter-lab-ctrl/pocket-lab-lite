@@ -201,7 +201,12 @@ def render(view, result):
 
 def completion(root, shell):
     # Only literal, grammar-checked names can enter these templates.
-    names = sorted(tasks(root))
+    return completion_script(sorted(tasks(root)), shell)
+
+
+def completion_script(names, shell):
+    if not names or any(not re.fullmatch(r"lite:dev:(?:storage|assurance)(?::[a-z0-9-]+)*", n) for n in names):
+        raise ValueError("Invalid completion name")
     words = "\n    ".join(names)
     if shell == "bash":
         script = '''# Review and source in Bash. This replaces task completion for the session.

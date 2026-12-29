@@ -20,7 +20,9 @@ review:
   scripts/dev/lite/dev_storage_p5_retained_incomplete.py: 0ec3c51b5adbe66d43ca370c5ddb69b091d404bd
   scripts/dev/lite/dev_storage_r02_measurement.py: 20f013c048ba116724314582757dab860c08033c
   scripts/dev/lite/dev_storage_r04_coordination.py: fc64c512838e7e36600e0069b37a6e9456a1a2f7
-  scripts/dev/lite/dev_storage_reservation.py: 238c565bd8916970a75bff382e23ab5107197192
+  # Increment A adds an optional predecessor comparison under both existing locks.
+  # No peak, defaults, CLI options or terminal transitions change.
+  scripts/dev/lite/dev_storage_reservation.py: b9fe2dead9046046a79273d0591f6301eb6937a7
   scripts/dev/lite/storage_watch_db.py: 9bbb41058c35ab16ca25ade37955723ca1d61f43
 # Each component has a title, icon key, boundary, responsibility and source.
 components:

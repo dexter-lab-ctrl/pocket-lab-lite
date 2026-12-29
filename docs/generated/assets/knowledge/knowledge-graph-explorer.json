@@ -4894,6 +4894,45 @@
     },
     {
       "confidence": "source-derived",
+      "description": "Reads local prerequisites (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-doctor",
+      "name": "Qualification · Doctor",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_doctor.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Combines prerequisites and mandatory gates (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-planner",
+      "name": "Qualification · Planner",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_plan.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Compares exact expectations (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-policy",
+      "name": "Qualification · Run contract",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_contract.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
       "description": "Reconciles unique allocations (local).",
       "domain": "documentation",
       "id": "glossary:development-storage-allocation",
@@ -16819,6 +16858,39 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_contract.py",
+      "name": "tests/dev/test_assurance_contract.py",
+      "source_refs": [
+        "tests/dev/test_assurance_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_doctor.py",
+      "name": "tests/dev/test_assurance_doctor.py",
+      "source_refs": [
+        "tests/dev/test_assurance_doctor.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_plan.py",
+      "name": "tests/dev/test_assurance_plan.py",
+      "source_refs": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_scratch_policy.py",
       "name": "tests/dev/test_dev_scratch_policy.py",
       "source_refs": [
@@ -17956,6 +18028,17 @@
       "name": "tests/docs/storage-handbook.spec.ts",
       "source_refs": [
         "tests/docs/storage-handbook.spec.ts"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/docs/test_assurance_reference.py",
+      "name": "tests/docs/test_assurance_reference.py",
+      "source_refs": [
+        "tests/docs/test_assurance_reference.py"
       ],
       "type": "test"
     },
@@ -26705,6 +26788,20 @@
       "id": "rel:17fea8ea739cad42",
       "source": "domain:command",
       "target": "subject:pocketlab.events.command.retry_scheduled",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:180e0318c3d17654",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-planner",
       "type": "owns"
     },
     {
@@ -39089,6 +39186,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "id": "rel:4726f7dd250fd991",
+      "source": "component:worker",
+      "target": "test:tests/dev/test_assurance_plan.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-openapi.json"
       ],
       "id": "rel:47362364a3120932",
@@ -45442,6 +45553,20 @@
       "source": "reason:passkey_step_up_satisfied",
       "target": "test:tests/docs/test_living_knowledgebase.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:608e239434e55a7a",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-doctor",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -55811,6 +55936,20 @@
       "source": "component:nats-jetstream",
       "target": "troubleshooting:nats-unavailable",
       "type": "recovers_with"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "id": "rel:8a249e49eafa9297",
+      "source": "component:app-lifecycle-worker",
+      "target": "test:tests/dev/test_assurance_plan.py",
+      "type": "verified_by"
     },
     {
       "derivation": {
@@ -66499,6 +66638,20 @@
       "source": "component:last-known-good",
       "target": "test:tests/dev/test_p2_release_contracts.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:b5725dec74b4eba8",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-policy",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -82550,6 +82703,20 @@
       "id": "rel:f62cbe84d6ee0da2",
       "source": "reason:owner_claim_invalid",
       "target": "test:tests/docs/test_living_knowledgebase.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_contract.py"
+      ],
+      "id": "rel:f650f07a79618f51",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_contract.py",
       "type": "verified_by"
     },
     {

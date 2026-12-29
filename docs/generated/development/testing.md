@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
+source_fingerprint: 74b2ec5dab81b36d46ed65cff2e2801c1a13d0cefef822181c16b0e3dc382022
 schema_revision: 1
 validation_status: generated
 ---
@@ -27,3 +27,5 @@ The Lite test matrix separates deterministic component/API checks from live read
 - Mock integration: Playwright desktop/mobile through MSW and TanStack Query.
 - Live integration: read-only Playwright through Caddy/FastAPI when `LITE_E2E_LIVE=1`.
 - Device qualification: explicit Android/Termux and long-duration gates only.
+
+[Choose tests with Qualification Doctor and Plan](../../development/assurance/index.md)

@@ -8072,6 +8072,86 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py check"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:docs:assurance:check",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/docs/assurance_reference.py"
+      ],
+      "name": "lite:docs:assurance:check",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Reject qualification reference, diagram, Task and source drift",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py generate"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:docs:assurance:generate",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/docs/assurance_reference.py"
+      ],
+      "name": "lite:docs:assurance:generate",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Generate tracked qualification routes, source contracts and diagrams",
+      "related_tasks": [],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_development_documentation_platform.py tests/backend/test_lite_complete_documentation_platform.py tests/backend/test_lite_production_architecture_platform.py"
       ],
       "dependencies": [],
@@ -8202,6 +8282,7 @@
         "task lite:docs:parity:check",
         "task lite:docs:health:check",
         "task lite:docs:storage:check",
+        "task lite:docs:assurance:check",
         "task lite:docs:knowledge:check",
         "task lite:docs:codebase-map:check",
         "task lite:docs:intelligence:check",
@@ -8239,6 +8320,7 @@
         "lite:contracts:check",
         "lite:dev:scratch:prepare",
         "lite:docs:architecture:check",
+        "lite:docs:assurance:check",
         "lite:docs:backend-tests",
         "lite:docs:codebase-map:check",
         "lite:docs:development:check",
@@ -8891,6 +8973,7 @@
         "task lite:docs:health:generate",
         "task lite:docs:architecture:generate",
         "task lite:docs:storage:generate",
+        "task lite:docs:assurance:generate",
         "task lite:docs:knowledge:generate",
         "task lite:docs:intelligence:generate",
         "task lite:docs:development:generate",
@@ -8921,6 +9004,7 @@
       "related_tasks": [
         "lite:contracts:generate",
         "lite:docs:architecture:generate",
+        "lite:docs:assurance:generate",
         "lite:docs:codebase-map:generate",
         "lite:docs:development:generate",
         "lite:docs:diagrams:generate",
@@ -12335,6 +12419,460 @@
       "source": "tasks/Taskfile.lite.yml",
       "validation_outcome": "gate-defined",
       "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py console --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Discover assurance routes without executing them",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py completion --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:completion",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Print Bash or Zsh task completion without installing it",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:check --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:contract:check",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Compare an exported proposal from stdin with current requirements",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:describe --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:contract:describe",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Describe an explicit controller proposal or another lane boundary",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py doctor --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:doctor",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Observe local prerequisites for one qualification lane",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py help --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:help",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "List registered lanes, requirements, effects and evidence",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py history --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:history",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Summarize a bounded window of existing controller manifests",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py plan --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:plan",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Explain a local base-to-candidate change without executing tests",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py plan:check --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:plan:check",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Check a canonical exported plan from stdin against the selected refs",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Development loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_assurance_contract.py",
+        "tests/dev/test_assurance_doctor.py",
+        "tests/dev/test_assurance_plan.py",
+        "tests/docs/test_assurance_reference.py"
+      ],
+      "name": "lite:dev:assurance:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run bounded offline console, planner, proposal and documentation fixtures",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": false,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "{{.PYTHON}} -B scripts/dev/lite/assurance.py status --options={{shellQuote .CLI_ARGS}}"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "name": "lite:dev:assurance:status",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Read current source and retained controller evidence",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Development loop"
     },
     {
       "aliases": [],
