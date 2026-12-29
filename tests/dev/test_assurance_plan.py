@@ -132,3 +132,11 @@ def test_diff_limits_and_gaps(monkeypatch):
     result = app.build(ROOT, "missing", "HEAD", "qualification")
     assert {"HISTORY_INCOMPLETE", "MODEL_CHECKOUT_MISMATCH", "UNTRACKED", "REF_UNAVAILABLE"} <= set(result["uncertainties"])
     assert result["fallback"] and not result["execution_authorization"]
+
+
+def test_missing_advisor_retains_mandatory_gates(monkeypatch):
+    monkeypatch.setitem(sys.modules, "change_advisor", None)
+    rows, rules, _, _, issues = app.inputs(ROOT)
+    assert not rules and "ROUTE_OR_GRAPH_GAP" in issues
+    result, _ = app.select(rows, rules, [("M", ["src/leaf.ts"], "x")], "qualification", issues)
+    assert {"full", "isolated", "registry", "assurance"} <= {r["id"] for r in result if r["required"]}

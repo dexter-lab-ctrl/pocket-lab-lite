@@ -232,6 +232,8 @@ def _node_attrs(
         "tooltip": f"{component['name']}. {component['responsibility']}",
         "URL": (f"../../../generated/development/storage/system/#component-{component_id}"
                 if component.get("documentation_domain") == "development-storage"
+                else f"../../../generated/development/assurance/reference/#component-{component_id}"
+                if component.get("documentation_domain") == "development-assurance"
                 else component_doc_url(component_id)),
         "target": "_top",
         "margin": "0.10,0.08",

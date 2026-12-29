@@ -476,6 +476,16 @@ tasks:
       - 'test -n "{{.IDENTITY}}" && test -n "{{.ISSUER}}" || (echo "IDENTITY and ISSUER are required" >&2; exit 2)'
       - '{{.PYTHON}} scripts/docs/enterprise/release_provenance.py verify-release-set {{if .SIGNATURE_DIR}}--directory {{.SIGNATURE_DIR}}{{end}} --identity {{.IDENTITY}} --issuer {{.ISSUER}} {{if .PROMOTE}}--promote{{end}}'
 
+  lite:docs:assurance:generate:
+    desc: Generate tracked qualification routes, source contracts and diagrams
+    cmds:
+      - 'git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py generate'
+
+  lite:docs:assurance:check:
+    desc: Reject qualification reference, diagram, Task and source drift
+    cmds:
+      - 'git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py check'
+
   lite:docs:storage:generate:
     desc: Generate the offline Development Storage handbook, diagrams and source manifest
     cmds:
@@ -503,6 +513,7 @@ tasks:
       - task: lite:docs:health:generate
       - task: lite:docs:architecture:generate
       - task: lite:docs:storage:generate
+      - task: lite:docs:assurance:generate
       - task: lite:docs:knowledge:generate
       - task: lite:docs:intelligence:generate
       - task: lite:docs:development:generate
@@ -537,6 +548,7 @@ tasks:
       - task: lite:docs:parity:check
       - task: lite:docs:health:check
       - task: lite:docs:storage:check
+      - task: lite:docs:assurance:check
       - task: lite:docs:knowledge:check
       - task: lite:docs:codebase-map:check
       - task: lite:docs:intelligence:check

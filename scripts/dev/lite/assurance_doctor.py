@@ -58,8 +58,11 @@ def tool(root, name):
         return "DEFERRED", None
     if name == "registry":
         return ("VERIFIED" if counts(root) else "UNKNOWN"), None
-    if name in ("fonts", "browser"):
-        return "UNVALIDATED", None
+    if name == "fonts":
+        return ("UNVALIDATED" if shutil.which("fc-list") else "UNKNOWN"), None
+    if name == "browser":
+        return ("UNVALIDATED" if any(shutil.which(k) for k in
+                ("chromium", "chromium-browser", "google-chrome")) else "UNKNOWN"), None
     if name in ("pytest", "schemathesis"):
         try:
             value = importlib.metadata.version(name)
@@ -127,7 +130,7 @@ def capacity(root, producer=None):
     return result
 
 
-def summary(row, key, head):
+def summary(row, key, head, root=ROOT):
     if (row["schema"] != "pocketlab.coordinated-runtime-qualification/v2" or row["run_id"] != key
             or not SHA.fullmatch(row["candidate_sha"]) or row["production_execution"] is not False):
         raise ValueError("RECEIPT_UNKNOWN")
@@ -137,7 +140,7 @@ def summary(row, key, head):
     state = "UNVALIDATED"
     if row.get("p5_r03") and row.get("phase") != "cleaned":
         from dev_storage_controller_recovery import ControllerOwner
-        if ControllerOwner(ROOT).snapshot(row) != row:
+        if ControllerOwner(root).snapshot(row) != row:
             raise ValueError("CHANGED")
         state = "LEASE_READBACK"
     proof = row.get("assurance", {})
@@ -178,7 +181,7 @@ def history(root, head, limit=8):
                         require_private(run)
                         raw = read_bounded(run, MANIFEST, 512 * 1024, private=True)
                         from dev_storage_policy import decode
-                        runs.append(summary(decode(raw), key, head))
+                        runs.append(summary(decode(raw), key, head, root))
                 except READ_ERRORS:
                     incomplete = True
     except FileNotFoundError:
@@ -210,6 +213,14 @@ def doctor(root, lane, source, *, probe=tool, observe=capacity):
     for name in selected["requires"]:
         status, value = probe(root, name)
         check(name, "TARGET" if name == "authority" else "TOOL", status, "local-capability", True, value)
+    if lane == "controller":
+        check("contract-profile", "POSTURE", "BLOCKED" if local["owner"] or local["harness"]
+              else "VERIFIED", "local-switches")
+        fixtures = ("node_modules/.package-lock.json", "scripts/dev/lite/qualification_pm2.py",
+                    "scripts/dev/lite/qualification_trust_bootstrap.py")
+        check("fixture-inputs", "TOOL", "VERIFIED" if all(
+            (root / p).is_file() and not (root / p).is_symlink() for p in fixtures)
+            else "BLOCKED", "local-metadata")
     if lane == "physical":
         check("adb", "TOOL", "UNVALIDATED" if shutil.which("adb") else "DEFERRED", "optional-path", False)
     check("device", "TARGET", "DEFERRED" if lane == "physical" else "NOT_APPLICABLE",

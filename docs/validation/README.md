@@ -1,5 +1,7 @@
 # Pocket Lab Lite validation
 
+[Check local prerequisites and plan a change](../development/assurance/index.md) before selecting a qualification route.
+
 This directory contains validation entry points, the Qualification &
 Maintenance Harness documentation, and the Security Assurance Playbook.
 

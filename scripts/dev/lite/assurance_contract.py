@@ -149,7 +149,7 @@ def propose(root, base, candidate, *, admitted_fence=None):
                  scenario="coordinated-runtime", seed="NOT_APPLICABLE",
                  isolation=dict(target="disposable-devpc", ports="controller-loopback",
                                 process_owner="controller-run", state="private", run_id="ALLOCATED_BY_CONTROLLER"),
-                 authority=dict(purpose="qualification", profile="security-assurance-runner",
+                 authority=dict(environment="qualification", purpose="security.assurance", profile="security-assurance-runner",
                                 approval="NOT_ISSUED", synthetic_owner=False, production=False),
                  outputs=dict(manifest="pocketlab.coordinated-runtime-qualification/v2",
                               package="UNKNOWN_UNTIL_VERIFIED", custody="private-controller",
@@ -167,7 +167,7 @@ def verify(root, value, base, candidate):
     require(canonical(expected) == canonical(value), "CONTRACT_STALE")
     # Re-observe rather than carrying available bytes or an approval into the proposal.
     report = capacity(root, CONTROLLER)
-    require(report["status"] in ("VERIFIED", "PARTIAL") and report["reservation"] != "active"
+    require(report["status"] in ("VERIFIED", "PARTIAL") and report["reservation"] in ("none", "completed")
             and report["physical"] in ("VERIFIED", "NOT_APPLICABLE") and report["boundaries"]
             and all(code in {"P5_PHYSICAL_PREFERRED_TARGET", "P5_R04_WORKSPACE_NOT_ENROLLED"} for code in report["reasons"]),
             "ADMISSION_UNPROVEN")
@@ -209,6 +209,7 @@ def observe_run(root, run, value):
     from dev_storage_fs import absolute_dir, identity
     from dev_storage_reservation import gate, current, exact
     source = value["source"]
+    require(re.fullmatch("[a-f0-9]{24}", run["run_id"]))
     native = root / RUNS / run["run_id"]
     require(native.resolve() == native and str(native) == run["run_root"]
             and run["production_execution"] is False and run["p5_r03"] is True
@@ -219,7 +220,10 @@ def observe_run(root, run, value):
     with gate(root, shared=True) as (fd, workspace):
         slot = current(fd, workspace)
         exact(slot, CONTROLLER, run["p5_reservation_id"], run["run_id"])
-        require(workspace == value["resources"]["fence"]["workspace"])
+        require(workspace == value["resources"]["fence"]["workspace"]
+                and slot["source_head"] == source["candidate_commit"]
+                and slot["source_tree"] == source["candidate_tree"]
+                and slot["recovery"]["run_id"] == run["run_id"])
         coordination = (slot.get("coordination") or {}).get("transaction_id")
     binaries = {key: native / "bin" / name for key, name in BINARIES.items()}
     require({k: str(v) for k, v in binaries.items()} == run["binaries"])

@@ -6,6 +6,8 @@ audience: development
 
 # Development Storage Framework
 
+[Check local prerequisites and plan a change](../assurance/index.md) before selecting a qualification route.
+
 A documentation run leaves a report. A failed browser run can leave a trace. A source package needs space for intermediate files. This handbook helps you decide **what can start, what must stay and who can act** in a Pocket Lab Lite checkout.
 
 <div class="grid cards" markdown>

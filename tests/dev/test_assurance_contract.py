@@ -115,10 +115,10 @@ def test_replay_and_admission_race(proposal, monkeypatch):
 
 
 def test_controller_requests_existing_admission_exactly_once(proposal, monkeypatch, tmp_path):
-    commands = []
+    commands, directories = [], []
     monkeypatch.setattr(controller, "_runner", lambda: object())
     monkeypatch.setattr(controller, "_git", lambda root, *args: "" if "status" in args else HEAD)
-    monkeypatch.setattr(controller, "_ensure_private_run_root", lambda path: None)
+    monkeypatch.setattr(controller, "_ensure_private_run_root", directories.append)
     monkeypatch.setattr(admission, "tool_paths", lambda **kwargs: [tmp_path])
     def denied(root, producer, paths, **kwargs):
         commands.append((producer, kwargs))
@@ -128,6 +128,7 @@ def test_controller_requests_existing_admission_exactly_once(proposal, monkeypat
         kwargs = {"assurance_stream": BytesIO(canonical(proposal))} if opt_in else {}
         with pytest.raises(ValueError, match="existing refusal"):
             controller.prepare(**request(), **kwargs)
+        assert len(directories) == (0 if opt_in else 1)
     assert [key for key, _ in commands] == [app.CONTROLLER] * 2
     assert commands[0][1]["predecessor"] == D and commands[0][1]["recovery"]
     assert "predecessor" not in commands[1][1]
@@ -178,3 +179,84 @@ def test_bounded_file_access_and_preservation(tmp_path):
         with pytest.raises(ValueError):
             app.file_hash(p, 3)
     assert path.read_bytes() == b"1234"
+
+
+def test_profile_and_purpose_match_backend(proposal):
+    # Inspect constants without importing an application or bootstrapping a principal.
+    import ast
+    source = ROOT / "pocket-lab-final-structure/runtime/api_fastapi/services/lite_harness.py"
+    assignments = {node.targets[0].id: node.value.value for node in ast.parse(source.read_text()).body
+                   if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                   and isinstance(node.value, ast.Constant)}
+    scope = proposal["authority"]
+    assert scope["profile"] == controller.QUALIFICATION_ASSURANCE_PROFILE == assignments["HARNESS_BOOTSTRAP_PROFILE"]
+    assert scope["purpose"] == assignments["HARNESS_BOOTSTRAP_PURPOSE"]
+    assert scope["environment"] == assignments["HARNESS_RUNTIME_ENVIRONMENT"]
+    assert scope["approval"] == "NOT_ISSUED" and not scope["production"] and not scope["synthetic_owner"]
+
+
+def test_receipt_binds_prepared_bytes_and_retains_failed_evidence(proposal, monkeypatch, tmp_path):
+    from contextlib import nullcontext
+    root = tmp_path.resolve()
+    run_id = "7"*24
+    native = root / app.RUNS / run_id
+    (native / "bin").mkdir(parents=True, mode=0o700)
+    binaries = {key: native / "bin" / name for key, name in app.BINARIES.items()}
+    node = root / "node"
+    for key, path in {**binaries, "node": node}.items():
+        path.write_bytes(key.encode())
+        proposal["environment"]["binaries"][key] = digest(key.encode())
+    pm2 = native / "bin/pm2"
+    fixture = app.DEV + "qualification_pm2.py"
+    pm2.write_bytes((ROOT / fixture).read_bytes())
+    proposal.pop("contract_id")
+    proposal["contract_id"] = digest(proposal)
+    slot = dict(state="active", producer=app.CONTROLLER, producer_id=slots.canonical_producer(app.CONTROLLER),
+                reservation_id="8"*32, scope=digest(run_id), source_head=HEAD, source_tree="3"*40,
+                recovery={"run_id": run_id})
+    monkeypatch.setattr(slots, "gate", lambda root, *, shared: nullcontext((1, D)) if shared else pytest.fail())
+    monkeypatch.setattr(slots, "current", lambda *a: slot)
+    monkeypatch.setattr(app, "tool_paths", lambda: {"node": node})
+    run = dict(run_id=run_id, run_root=str(native), baseline_sha=BASE, candidate_sha=HEAD,
+               production_execution=False, p5_r03=True, p5_reservation_id=slot["reservation_id"],
+               p4_storage_owner_digest=D, ports={}, node=str(node), pm2={"path": str(pm2)},
+               paths=dict(evidence="evidence", manifest="qualification-run.json"),
+               binaries={k: str(v) for k, v in binaries.items()}, package={})
+    for key, sha in (("baseline", BASE), ("candidate", HEAD)):
+        run["package"][key] = {}
+        for kind, path in (("artifact", native / (key + "-package/backend-artifact") /
+                             ("pocketlab-lite-backend-" + sha + ".zip")),
+                           ("pwa", native / (key + "-assets/assets/dist.zip"))):
+            path.parent.mkdir(parents=True)
+            path.write_bytes((kind + sha).encode())
+            run["package"][key][kind] = dict(status="verified", source_commit=sha,
+                                             artifact_sha256=digest(path.read_bytes()))
+    receipt = app.observe_run(root, run, proposal)
+    assert len(receipt["packages"]) == 4 and receipt["contract_id"] == proposal["contract_id"]
+    assert not receipt["execution_authorization"] and receipt["reservation_digest"] == digest(slot["reservation_id"])
+    changed = native / "candidate-assets/assets/dist.zip"
+    changed.write_bytes(b"retained")
+    with pytest.raises(ValueError, match="PACKAGE_CHANGED"):
+        app.observe_run(root, run, proposal)
+    assert changed.read_bytes() == b"retained" and slot["state"] == "active"
+    slot["recovery"]["run_id"] = "9"*24
+    with pytest.raises(ValueError, match="CONTRACT_MISMATCH"):
+        app.observe_run(root, run, proposal)
+
+
+def test_private_manifest_atomic_replacement_preserves_prior(tmp_path, monkeypatch, proposal):
+    import json
+    import stat
+    path = tmp_path / "qualification-run.json"
+    first = {"assurance": {"contract_id": proposal["contract_id"]}}
+    controller._atomic_json(path, first)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    def interrupted(staged, destination):
+        assert destination == path and staged.parent == tmp_path
+        assert stat.S_IMODE(staged.stat().st_mode) == 0o600
+        raise OSError("fixture interruption")
+    monkeypatch.setattr(controller.os, "replace", interrupted)
+    with pytest.raises(OSError, match="interruption"):
+        controller._atomic_json(path, {"assurance": {}})
+    assert json.loads(path.read_bytes()) == first
+    assert list(tmp_path.iterdir()) == [path]

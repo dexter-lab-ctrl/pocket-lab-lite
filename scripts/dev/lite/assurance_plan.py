@@ -12,7 +12,7 @@ import sys
 import jsonschema
 
 from assurance_catalog import CI, LANES, REGISTRIES, ROOT, catalog, registry
-from assurance_doctor import READ_ERRORS, capacity
+from assurance_doctor import READ_ERRORS, capacity, tool
 from assurance_source import MAX_REPORT, canonical, decode, digest, git, read, workspace
 
 MODEL = "scripts/docs/enterprise/change_advisor.py"
@@ -31,8 +31,8 @@ RULES = (
     ("UI", r"^src/", "stories visual accessibility mocked"),
     ("API", r"api_fastapi/|openapi|endpoint|api[-_]schema", "api openapi breaking parity mocked events"),
     ("EVENT", r"nats|event|jetstream|worker|node_agent|/agents/|supervisor|asyncapi",
-     "events consumer isolated"),
-    ("MIGRATION", r"sqlite|migration|/db/schema|\.sql$|projection", "migration parity isolated"),
+     "events event-schema consumer isolated"),
+    ("MIGRATION", r"sqlite|migration|/db/schema|\.sql$|projection", "migration sqlite parity isolated"),
     ("SECURITY", r"auth|trust|identity|harness|lifecycle|security|policy|opa\b|\.rego$|bootstrap",
      "negative trust security"),
     ("DOCS", r"^docs/|^scripts/docs/|mkdocs|graphviz|^architecture/", "docs docs-browser"),
@@ -41,7 +41,7 @@ RULES = (
      "admission controller"),
     ("FOUNDATION", r"(^|/)(package.*\.json|requirements[^/]*|taskfile.*|.*lock.*|vite\.config.*)$"
                    r"|^\.github/|theme|tokens|shared/|release|packag|/assurance|change_advisor|^contracts/metadata",
-     "full registry package"),
+     "full registry package assurance"),
 )
 
 
@@ -95,9 +95,19 @@ def inputs(root):
     folder = str(ROOT / "scripts/docs/enterprise")
     if folder not in sys.path:
         sys.path.insert(0, folder)
-    from change_advisor import change_advisor
     issues, hashes = set(), {}
-    rules = change_advisor()["rules"]
+    try:
+        from change_advisor import change_advisor
+        rules = change_advisor()["rules"]
+        if (not isinstance(rules, list) or not rules or len(rules) > 512 or
+                any(not isinstance(r["path_prefix"], str) or not r["path_prefix"]
+                    or not isinstance(r["recommended_tests_tasks"], list)
+                    or not all(isinstance(t, str) for t in r["recommended_tests_tasks"])
+                    for r in rules)):
+            raise ValueError("ROUTE_OR_GRAPH_GAP")
+    except READ_ERRORS + (SyntaxError,):
+        rules = []
+        issues.add("ROUTE_OR_GRAPH_GAP")
     try:
         rows, task_hashes = catalog(root)
         registry(root)
@@ -273,7 +283,11 @@ def report(root, args, verify=False):
         return plan
     producers = sorted({r["producer"] for r in plan["lanes"]
                         if r["disposition"] != "not-applicable" and r["producer"]})
-    return {**plan, "observations": [capacity(root, p) for p in producers or [None]]}
+    required = sorted({name for row in plan["lanes"] if row["disposition"] != "not-applicable"
+                       for name in row["prerequisites"]})
+    capabilities = {name: tool(root, name)[0] for name in required}
+    return {**plan, "prerequisite_status": capabilities,
+            "observations": [capacity(root, p) for p in producers or [None]]}
 
 
 def render(view, report, details):
@@ -288,5 +302,8 @@ def render(view, report, details):
         required = "required " if row["required"] else ""
         view.line(f"{required}{row['disposition']} | task {row['route']} | {', '.join(row['reasons'])}")
         view.line("  Needs " + " ".join(row["prerequisites"]) + " | " + row["effect"])
+    for name, status in report.get("prerequisite_status", {}).items():
+        if details or status != "VERIFIED":
+            view.field(name, status)
     for cap in report.get("observations", []):
         view.line(f"{cap['producer'] or 'workspace'} | {cap['status']} | {' '.join(cap['reasons'])}")

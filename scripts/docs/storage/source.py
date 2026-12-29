@@ -63,7 +63,7 @@ class Sources:
         if (name not in self.tracked or rel.is_absolute() or ".." in rel.parts
                 or str(rel) != name or "\\" in name or not name.startswith((
                     "Taskfile.yml", "tasks/", DEV, "scripts/docs/", "scripts/dev/",
-                    "tests/", CONTRACT, "contracts/metadata/", "architecture/metadata/", "architecture/icons/",
+                    "tests/", CONTRACT, "contracts/assurance/", "security/assurance/", "contracts/metadata/", "architecture/metadata/", "architecture/icons/",
                     "docs/development/", "mkdocs.yml", ".vscode/", "playwright."))):
             raise ValueError(f"Untracked or out of scope: {name}")
         path = self.root

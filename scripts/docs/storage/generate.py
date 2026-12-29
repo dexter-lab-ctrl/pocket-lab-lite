@@ -223,10 +223,14 @@ def bounded(outputs):
         raise ValueError("Storage projection exceeds its own budget")
 
 
-def publish(root, outputs, check):
-    """Only these three dedicated directories are owned. No automatic deletion."""
+def publish(root, outputs, check, *, assurance=False):
+    """Keep the two projection domains disjoint. No automatic deletion."""
     expected = set(outputs)
-    for prefix in (DOC, ART, "contracts/generated/development-storage/"):
+    doc, art, contract = (("docs/generated/development/assurance/", "docs/assets/development-assurance/",
+                           "contracts/generated/assurance/") if assurance else
+                          (DOC, ART, "contracts/generated/development-storage/"))
+    manifest = contract + "manifest.json"
+    for prefix in (doc, art, contract):
         folder = root / prefix
         if any(p.is_symlink() for p in (folder, *folder.parents)):
             raise ValueError("Unsafe output path")
@@ -234,7 +238,7 @@ def publish(root, outputs, check):
             if entry.is_symlink() or (not entry.is_dir() and str(entry.relative_to(root)) not in expected):
                 raise ValueError("Orphan or unsafe storage output " + str(entry.relative_to(root)))
     for name, text in outputs.items():
-        if (not (name.startswith((DOC, ART)) or name == MANIFEST)
+        if (not (name.startswith((doc, art)) or name == manifest)
                 or ".." in Path(name).parts or Path(name).is_absolute()):
             raise ValueError("Unowned projection")
         target = root / name

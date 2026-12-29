@@ -40,7 +40,8 @@ def observe(root, producer):
 
 def test_lane_scope_and_schema(monkeypatch):
     monkeypatch.setenv("POCKETLAB_ENVIRONMENT", "development")
-    monkeypatch.delenv("POCKETLAB_HARNESS_DESTRUCTIVE", raising=False)
+    for key in ("HARNESS_ENABLED", "HARNESS_DESTRUCTIVE", "QUALIFICATION_OWNER"):
+        monkeypatch.delenv("POCKETLAB_" + key, raising=False)
     monkeypatch.setattr(app, "history", lambda *a: {"records": [], "state": "EMPTY"})
     def probe(root, name):
         return ("BLOCKED" if name == "node" else "DEFERRED" if name == "authority" else "VERIFIED"), None
@@ -146,3 +147,29 @@ def test_preflight_never_converts_uncertainty_to_permission(tmp_path, monkeypatc
     result = app.capacity(tmp_path, routes.CONTROLLER)
     assert result["status"] in ("BLOCKED", "UNKNOWN")
     assert result["accounting"] == "INCOMPLETE" and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+def test_completion_is_inert_and_preserves_storage(shell):
+    result = cli.observe("completion", cli.options(["completion", "--shell", shell]))
+    assert "lite:dev:storage:doctor" in result["script"]
+    assert "lite:dev:assurance:contract:check" in result["script"]
+    assert result["execution_authorization"] is False
+
+
+@pytest.mark.parametrize("color", [True, False])
+def test_narrow_optional_rich_fallback(monkeypatch, capsys, color):
+    from types import SimpleNamespace
+    monkeypatch.setattr(ui, "terminal", lambda: True)
+    monkeypatch.setattr(ui.shutil, "get_terminal_size", lambda *a: SimpleNamespace(columns=20))
+    if color:
+        monkeypatch.delenv("NO_COLOR", raising=False)
+        monkeypatch.setitem(sys.modules, "rich.console", None)
+    else:
+        monkeypatch.setenv("NO_COLOR", "1")
+    view = ui.View("rich")
+    assert view.rich is None and view.width == 20
+    cli.render(view, {"command": "status", "error": "OBSERVATION_UNAVAILABLE"}, False)
+    output = capsys.readouterr().out
+    assert "BLOCKED" in output and "\x1b" not in output
+    assert max(map(len, output.splitlines())) <= 20

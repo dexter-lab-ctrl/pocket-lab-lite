@@ -1516,7 +1516,8 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
             raise QualificationControllerError("run_root_not_empty", "The qualification run root must be a new empty directory.")
-    _ensure_private_run_root(root)
+    if binding is None:
+        _ensure_private_run_root(root)
     sibling = str(Path(__file__).resolve().parent)
     if sibling not in sys.path:
         sys.path.insert(0, sibling)
@@ -1530,6 +1531,15 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if binding is not None:
         from assurance_contract import claim
         claim(binding, reservation, run_id)
+        # The admission owner observes the nearest existing ancestor. Do not
+        # create a run directory for a rejected proposal or a lost slot race.
+        from dev_storage_fs import absolute_dir, relative_dir
+        with absolute_dir(repo) as parent, relative_dir(
+                parent, ".pocketlab-dev/qualification-runs", create=True, private=True) as runs:
+            os.mkdir(run_id, mode=0o700, dir_fd=runs)
+            os.fsync(runs)
+            with relative_dir(runs, run_id, private=True):
+                pass
     recovery_selected = recovery_selected and bool(reservation.get("reservation_id"))
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any

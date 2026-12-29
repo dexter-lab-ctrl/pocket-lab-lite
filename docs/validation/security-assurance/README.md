@@ -1,5 +1,7 @@
 # Pocket Lab Lite Security Assurance Playbook
 
+[Check local prerequisites and plan a change](../../development/assurance/index.md) before selecting a qualification route.
+
 Status: **IMPLEMENTED documentation for the merged Runtime Security Assurance
 Harness**. Commands and identifiers in this playbook are checked against the
 current registries, Taskfiles, CLI parsers, and FastAPI routers by

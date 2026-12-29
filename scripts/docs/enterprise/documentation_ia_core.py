@@ -167,6 +167,8 @@ HUBS: dict[str, dict[str, Any]] = {
         "intents": ["build", "test"],
         "description": "Repository setup, contracts, frontend/backend ownership, testing, parity, and contribution.",
         "links": [
+            ("Qualification and assurance", "development/assurance/index.md", "Diagnose prerequisites and plan qualification."),
+            ("Assurance reference", "generated/development/assurance/reference.md", "Routes, run contracts and source owners."),
             ("Development Storage Framework", "development/storage/index.md", "Start with capacity, producer safety and interrupted work."),
             ("Developer onboarding", "generated/development/index.md", "Development entry point and current engineering surface."),
             ("Repository structure", "generated/development/repository-setup.md", "WSL2 repository setup and layout."),
@@ -330,6 +332,7 @@ TRACE_ACTION_FEATURE = {
 }
 
 SEARCH_ALIASES = {
+    "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["disk pressure", "storage doctor", "storage watch", "preflight", "interrupted producer"],
     "device offline": ["agent stopped", "node disconnected", "device not reachable", "restart agent"],
     "add device": ["join device", "device invite", "enroll device", "bootstrap device"],
@@ -806,7 +809,7 @@ def _title_from_text(path: str, text: str) -> str:
 
 
 def _owner(path: str) -> str:
-    if path.startswith("development/storage/"):
+    if path.startswith(("development/storage/", "development/assurance/", "generated/development/assurance/")):
         return "build-test"
     exact = {
         "index.md": "start-here",
@@ -1008,6 +1011,8 @@ def _intents(path: str, page_type: str, owner: str) -> list[str]:
 def _generator_for(path: str, generated: bool) -> str:
     if not generated:
         return path
+    if path.startswith("generated/development/assurance/"):
+        return "scripts/docs/assurance_reference.py"
     if path.startswith("generated/development/storage/"):
         return "scripts/docs/storage/generate.py"
     if path.startswith(("generated/enterprise/hubs/", "generated/enterprise/journeys/", "generated/enterprise/documentation-platform/")):

@@ -1,5 +1,7 @@
 # Isolated runtime qualification lane
 
+[Check local prerequisites and plan a change](../development/assurance/index.md) before selecting a qualification route.
+
 The isolated runtime qualification lane validates one exact Pocket Lab Lite
 candidate commit in a disposable Dev-PC environment. It is a qualification
 environment, not a production deployment and not a replacement for the

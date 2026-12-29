@@ -1,0 +1,59 @@
+version: 1
+components:
+  developer: [Developer, semantic-user, user, Selects a change and reviews obligations, tasks/Taskfile.lite.yml]
+  terminal: [Assurance console, semantic-workflow, user, Displays fixed routes without dispatch, scripts/dev/lite/assurance.py]
+  doctor: [Doctor, semantic-health, local, Reads local prerequisites, scripts/dev/lite/assurance_doctor.py]
+  advisor: [Change Impact Advisor, brand-github, local, Owns path rules, scripts/docs/enterprise/change_advisor.py]
+  planner: [Planner, semantic-projection, local, Combines prerequisites and mandatory gates, scripts/dev/lite/assurance_plan.py]
+  policy: [Run contract, semantic-decision, local, Compares exact expectations, scripts/dev/lite/assurance_contract.py]
+  controller: [Coordinated controller, semantic-worker, local, Owns isolated execution, scripts/dev/lite/qualification_controller.py]
+  allocation: [Storage admission, semantic-durable-state, local, Reserves full demand under existing locks, scripts/dev/lite/dev_storage_reservation.py]
+  history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
+map:
+  title: Qualification responsibilities
+  summary: Local diagnostics feed developer decisions. Only an explicit controller request enters existing storage admission and produces run evidence.
+  edges:
+    - [developer, inspects, terminal]
+    - [terminal, queries, doctor]
+    - [terminal, requests, planner]
+    - [advisor, maps, planner]
+    - [planner, identifies, policy]
+    - [developer, separately requests, controller]
+    - [controller, compares, policy]
+    - [controller, requests, allocation]
+    - [controller, records, history]
+    - [history, informs, doctor]
+flows:
+  doctor:
+    title: Readiness for one lane
+    summary: Unknown mandatory observations keep a lane partial.
+    steps:
+      - [Lane, select requirements, Observe]
+      - [Observe, failed prerequisite, Blocked]
+      - [Observe, unknown or deferred, Partial]
+      - [Observe, all mandatory facts present, Observed]
+      - [Partial, inspect reason, Guide]
+      - [Blocked, inspect reason, Guide]
+  selection:
+    title: Explain a change
+    summary: Combine both sides of renames and retain every applicable gate.
+    steps:
+      - [Commits, local diff, Advisor]
+      - [Advisor, matching rules, Union]
+      - [Advisor, missing or broad, Fallback]
+      - [Fallback, retain full check, Union]
+      - [Union, close dependencies, OrderedPlan]
+      - [OrderedPlan, review only, Developer]
+  admission:
+    title: Prepare and preserve evidence
+    summary: Any identity mismatch stops the bound request. Cleanup belongs to the run owner.
+    steps:
+      - [Proposal, compare at prepare, Controller]
+      - [Controller, mismatch, Stop]
+      - [Controller, exact, Storage]
+      - [Storage, deny or uncertain, Stop]
+      - [Storage, reserved, Staging]
+      - [Staging, actual package identities, Manifest]
+      - [Manifest, independent grants and recheck, Runtime]
+      - [Runtime, owner evidence, Cleanup]
+      - [Runtime, interruption, Recovery]

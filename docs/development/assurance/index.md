@@ -4,6 +4,9 @@ Use the console to locate a task and its evidence. Doctor observes the prerequis
 A plan recommends work for a source change. A contract records the conditions under which the
 existing controller may be asked to prepare a disposable run.
 
+[Architecture](architecture.md) · [Plan a change](planning.md) · [Run contracts](contracts.md) ·
+[Reference](../../generated/development/assurance/reference.md) · [Troubleshooting](troubleshooting.md)
+
 ## First five minutes
 
 From the repository root use the project's development virtual environment and Task.
@@ -19,6 +22,7 @@ task lite:dev:assurance:history
 
 Choose a number or use the supported arrow keys and Enter. Q cancels. Each view returns to the menu.
 Pipes and CI get a summary. Select text or set NO_COLOR for plain output.
+Use `task lite:dev:assurance:completion -- --shell bash` or select `zsh`.
 The optional completion command prints a reviewed Bash or Zsh script for the current shell.
 The workspace editor tasks are process invocations and have no automatic trigger.
 

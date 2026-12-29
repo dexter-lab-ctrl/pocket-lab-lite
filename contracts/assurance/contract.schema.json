@@ -507,8 +507,11 @@
     "authority": {
       "type": "object",
       "properties": {
-        "purpose": {
+        "environment": {
           "const": "qualification"
+        },
+        "purpose": {
+          "const": "security.assurance"
         },
         "profile": {
           "const": "security-assurance-runner"
@@ -524,6 +527,7 @@
         }
       },
       "required": [
+        "environment",
         "purpose",
         "profile",
         "approval",
