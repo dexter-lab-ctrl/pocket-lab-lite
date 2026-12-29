@@ -47,6 +47,10 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.case:
+        from assurance_source import DIGEST
+        if not DIGEST.fullmatch(parsed.case):
+            parser.error("invalid case")
     if parsed.command.startswith("contract:"):
         if parsed.intent and parsed.intent != "qualification":
             parser.error("requires qualification")
@@ -115,6 +119,11 @@ def observe(command, args):
     return report
 
 
+def outcome_tone(status):
+    return {"FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
+            "NOT_ASSESSED": "muted", "OBSERVED": "info"}.get(status, ui.role(status))
+
+
 def render(view, report, details):
     if "script" in report:
         print(report["script"], end="")
@@ -142,7 +151,10 @@ def render(view, report, details):
                   f"eventual {health['eventual_pass']} | retries {health['retries']}")
         view.line(f"Page {report['page']} | {report['total']} selected observations")
         for row in report["rows"]:
-            view.field(f"{row['case']} / {row['attempt']}", row["status"])
+            view.field(f"{row['case']} / {row['attempt']}", row["status"], outcome_tone(row["status"]))
+            if row.get("fixture"):
+                fixture = row["fixture"]
+                view.line(f"{fixture['rule']} / seed {fixture['seed']} / {fixture['owner']}")
             view.line(f"  {row['native']} | {row['reason']} | {row['category']} | "
                       + (f"{row['duration_ms']} ms" if row["duration_ms"] is not None else "time unknown"))
         for item in report["recipes"]:
@@ -154,13 +166,22 @@ def render(view, report, details):
             for item in comparison["deltas"]:
                 view.field(item["case"], item["disposition"])
         if details:
-            view.line(canonical(report).decode())
+            view.line("Receipt | " + meta["receipt"])
+            view.line("Pins | " + canonical(meta["pins"]).decode())
+            view.line("Observed | " + canonical(meta["resources"]).decode())
+            if comparison and comparison["baseline"]:
+                prior = comparison["baseline"]
+                view.line(f"Prior {prior['run']} | {prior['commit']} / {prior['tree']}")
     if "timeline" in report:
         trace = report["timeline"]
         view.field("Diagnostic coverage", trace["completeness"])
-        view.line(canonical(trace["scope"]).decode())
+        scope = trace["scope"]
+        view.line(f"Run {scope['run']} / {scope['owner']} / {scope['target']}")
+        view.line(f"Case {scope['case']} / attempt {scope['attempt']}")
+        view.line(f"Source {scope['commit']} / {scope['tree']}")
+        view.line(f"Report {scope['receipt']} / trace {trace['identity']}")
         for n in trace["nodes"]:
-            view.field(f"{n['ordinal']:02}  {n['stage']}", n["status"])
+            view.field(f"{n['ordinal']:02}  {n['stage']}", n["status"], outcome_tone(n["status"]))
             view.line(f"  {n['wall_utc'] or 'time unknown'} | {n['relation']} | {n['basis'] or 'no edge'}"
                       f" | {n['reason']} | {' '.join(n['artifacts'])}")
             if details:

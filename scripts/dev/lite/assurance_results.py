@@ -72,7 +72,7 @@ def records(kind, case, status, *, attempt=1, duration=None, reason=None, exit_c
                 if state in BAD else None, artifacts=sorted(set(artifacts)), trace=trace)
 
 
-def junit(raw, kind):
+def junit(raw, kind, *, timelines=None):
     # Restrict the XML dialect before invoking the parser, including encodings and DTDs.
     require(0 < len(raw) <= MAX_BYTES and b"\0" not in raw)
     xml = raw.decode("utf-8-sig")
@@ -93,7 +93,9 @@ def junit(raw, kind):
         duration = float(test.get("time")) * 1000 if "time" in test.attrib else None
         props = test.findall("./properties/property[@name='pocketlab.assurance']")
         require(len(props) <= 1)
-        trace = detail = None
+        trace = detail = fixture = None
+        links = test.findall("./properties/property[@name='pocketlab.timeline']")
+        require(len(links) <= len(props))
         if props:
             # The XML verdict wins even when fixture teardown fails after capture.
             from assurance_invariants import GENERATOR, INVARIANTS, SEEDS
@@ -109,7 +111,17 @@ def junit(raw, kind):
             trace = item["result"]["trace"]
             detail = digest([item["rule"], item["seed"], item["steps"], item["definition"]])
             identity = digest([identity, scope.case])
-        yield records(kind, identity, status, duration=duration, reason=reason, trace=trace, detail=detail)
+            require(scope.attempt == 1 and scope.contract is None and scope.plan is None
+                    and scope.receipt == digest([scope.case, item["definition"]])
+                    and (item["definition"] is None or DIGEST.fullmatch(item["definition"])))
+            fixture = dict(rule=item["rule"], seed=item["seed"], owner=scope.owner, run=scope.run,
+                           commit=scope.commit, tree=scope.tree, definition=item["definition"])
+            if links and timelines is not None:
+                timelines.append((identity, scope, trace, links[0].attrib["value"]))
+        row = records(kind, identity, status, duration=duration, reason=reason, trace=trace, detail=detail)
+        if fixture is not None:
+            row["fixture"] = fixture
+        yield row
 
 
 def adapt(root, kind, key, raw):
@@ -146,13 +158,16 @@ def adapt(root, kind, key, raw):
                     environment=digest([env["system"], env["architecture"]]),
                     tools=digest(env), fixture=digest(value["fixtures"]),
                     definition=value["implementation"], profile=digest(value["authority"]),
-                    configuration=digest([value["invocation"], value["isolation"], value["scenario"]])))
+                    configuration=digest([value["invocation"], value["isolation"], value["scenario"],
+                                          value["source"]["base_commit"], value["inputs"]])))
                 meta["resources"]["packages"] = len(native["packages"])
+                meta["artifacts"] = digest(native["packages"])
+                meta["incomplete"] = len(native["packages"]) != 4
             add_case(kind, doc, "workload")
             for field in ("cutover", "recovery", "cleanup"):
                 if doc.get(field):
                     add_case(field, doc[field], "workload" if field == "cutover" else field)
-            meta["incomplete"] = not native["cleaned"]
+            meta["incomplete"] |= not native["cleaned"]
         elif kind == "isolated":
             isolated(doc, key)
             meta.update(run=key, commit=doc["candidate_sha"], target="disposable",
@@ -183,6 +198,8 @@ def adapt(root, kind, key, raw):
                 for item in suite["assertionResults"]:
                     case = digest([suite["name"].replace("\\", "/").split("/")[-1], item["fullName"]])
                     add(records(kind, case, item["status"], duration=item.get("duration")))
+            if not rows or doc.get("numTotalTests", len(rows)) != len(rows):
+                meta["incomplete"] = True
         elif kind == "validation":
             require(doc["schema_version"] == 2)
             meta.update(commit=doc["source_commit"], schema="validation/v2",
@@ -252,7 +269,7 @@ def aggregate(meta, rows):
                   eventual_pass=sum(c["last"] == "PASS" for c in cases.values()),
                   retry_signals=sum(c["retry_signal"] for c in cases.values()),
                   outcomes=dict(Counter(c["last"] for c in cases.values())),
-                  slowest=sorted(((r["duration_ms"], r["case"], r["attempt"]) for r in rows
+                  slowest=sorted(([r["duration_ms"], r["case"], r["attempt"]] for r in rows
                                   if r["duration_ms"] is not None), reverse=True)[:5])
     missing = [p for p in PINS if not meta["pins"].get(p)]
     if not meta["commit"] or not meta["tree"]:
@@ -281,6 +298,9 @@ def compare(now, prior, *, allow_source_change=False):
         reasons.append("same_evidence")
     if not allow_source_change and (left["commit"], left["tree"]) != (right["commit"], right["tree"]):
         reasons.append("source_change_requires_opt_in")
+    if (left.get("artifacts") != right.get("artifacts") and
+            (not allow_source_change or left["commit"] == right["commit"])):
+        reasons.append("artifact_change")
     result = dict(baseline=right, eligible=not reasons, reasons=sorted(set(reasons)), deltas=[])
     if reasons:
         return result
@@ -293,7 +313,7 @@ def compare(now, prior, *, allow_source_change=False):
             label = "NEW"
         elif b["last"] not in ("FAIL", "PASS"):
             label = "NO_BASELINE"
-        elif a["retry_signal"] or b["retry_signal"]:
+        elif a["attempts"] > 1 or b["attempts"] > 1:
             label = "RETRY_REVIEW"
         else:
             label = {("FAIL", "PASS"): "REGRESSED", ("PASS", "FAIL"): "RESOLVED",
@@ -310,7 +330,7 @@ def recipe(meta, row):
     fixed = {"playwright": "mocked", "vitest": "frontend", "pytest": "backend",
              "controller": "controller", "isolated": "isolated", "security": "security",
              "invariants": "invariants", "resilience": "resilience"}
-    lane = fixed.get(meta["owner"])
+    lane = fixed.get(row.get("fixture", {}).get("owner", meta["owner"]))
     if meta["owner"] == "playwright" and meta["target"] != "mocked":
         lane = None
     route = next((item for item in LANES if item.id == lane), None)
@@ -324,7 +344,6 @@ def recipe(meta, row):
 
 
 def view(root, args, command):
-    from assurance_catalog import PREFIX
     kind = args.report
     now = adapt(root, kind, args.run, read_owned(root, kind, args.run))
     selected = [r for r in now["rows"] if (not args.case or r["case"] == args.case)

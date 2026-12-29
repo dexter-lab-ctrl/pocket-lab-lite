@@ -47,8 +47,12 @@ def read_owned(root, kind, key):
         require(kind in FILES)
         directory, name = ".pocketlab-dev/validation", FILES[kind]
     with absolute_dir(root) as repo, relative_dir(repo, directory) as parent:
-        if private:
+        if private and kind != "security":
             require_private(parent)
+        else:
+            # Validation and security producers can use a 0755 directory.
+            parent_stat = os.fstat(parent)
+            require(parent_stat.st_uid == os.geteuid() and not parent_stat.st_mode & 0o022)
         with open_member(parent, name, private=private) as fd:
             before = os.fstat(fd)
             require(before.st_uid == os.geteuid() and not before.st_mode & 0o022 and
@@ -158,9 +162,20 @@ def browser_metadata(doc):
 
 
 def trace(root, kind, key, case, attempt):
-    require(kind in ("controller", "isolated", "playwright") and key)
+    require(kind in ("controller", "isolated", "playwright", "pytest") and key)
     raw = read_owned(root, kind, key)
     receipt = digest(raw)
+    if kind == "pytest":
+        from assurance_results import junit
+        from assurance_trace import restore_fixture
+        require(receipt == key and attempt == 1 and case)
+        links = []
+        for index, _ in enumerate(junit(raw, kind, timelines=links)):
+            require(index < MAX_ROWS)
+        matches = [entry for entry in links if entry[0] == case]
+        require(len(matches) == 1)
+        _, scope, identity, encoded = matches[0]
+        return restore_fixture(root, scope, identity, parse_json(encoded.encode()))
     doc = parse_json(raw)
     if kind == "playwright":
         require(case and key == receipt)
@@ -194,14 +209,15 @@ def trace(root, kind, key, case, attempt):
         if kind == "controller":
             for field, stage in (("cutover", "journal"), ("recovery", "recovery"), ("cleanup", "cleanup")):
                 if doc.get(field):
-                    observe(scope, stage, outcome(doc[field]["status"]), reason="CHECKPOINT")
+                    observe(scope, stage, outcome(doc[field]["status"]), reason="CHECKPOINT",
+                            **({"case": kind} if stage == "cleanup" else {}))
         else:
             for name, stage in (("owned_api_crash_recovery", "api"), ("owned_worker_crash_recovery", "worker"),
                                 ("owned_agent_crash_recovery", "supervisor"), ("nats_restart_reconnect", "recovery")):
                 if name in doc["scenarios"]:
                     observe(scope, stage, outcome(doc["scenarios"][name]["status"]), reason="CHECKPOINT")
             if doc.get("cleanup"):
-                observe(scope, "cleanup", cleanup_state(doc))
+                observe(scope, "cleanup", cleanup_state(doc), case=kind)
         return project()
 
 

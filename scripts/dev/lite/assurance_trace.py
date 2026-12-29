@@ -27,7 +27,7 @@ LAYERS = {
     "projection": ("prepared-read", "operation_id event_id generation"),
     "assertion": ("consumer", "generation case step"),
     "recovery": ("owner", "operation_id"),
-    "cleanup": ("owner", "operation_id"),
+    "cleanup": ("owner", "case operation_id"),
 }
 LINKS = {
     "browser": (("runner", "case"),),
@@ -99,12 +99,11 @@ class Capture:
     nodes: tuple = ()
     rejected: int = 0
     truncated: bool = False
-    interrupted: bool = False
 
 
 @contextmanager
 def capture(scope, stages=tuple(LAYERS)):
-    require(isinstance(scope, Scope) and stages and set(stages) <= LAYERS.keys())
+    require(isinstance(scope, Scope) and 0 < len(stages) <= len(LAYERS) and set(stages) <= LAYERS.keys())
     token = CURRENT.set(Capture(scope, tuple(dict.fromkeys(stages)), time.monotonic_ns()))
     try:
         yield scope
@@ -213,3 +212,28 @@ def snapshot(**kwargs):
         return project(**kwargs)
     except Exception:
         return None
+
+
+def restore_fixture(root, scope, identity, value):
+    """Rebuild a typed local pytest observation. Never render free-form property content."""
+    from assurance_plan import schema
+    schema(root, "trace", value)
+    require(value["scope"] == vars(scope) and identity == value["identity"])
+    require(value["stages"] == list(LAYERS) and scope.target == "fixture")
+    base = []
+    for ordinal, item in enumerate(value["nodes"]):
+        owner, fields = LAYERS[item["stage"]]
+        require(item["ordinal"] == ordinal and item["owner"] == owner)
+        require(set(item["refs"]) <= set(fields.split()))
+        stamp = item["wall_utc"]
+        if stamp is not None:
+            require(datetime.fromisoformat(stamp).astimezone(timezone.utc).isoformat(timespec="seconds") == stamp)
+        base.append({k: v for k, v in item.items() if k not in ("id", "parent", "relation", "basis")})
+    state = Capture(scope, tuple(LAYERS), time.monotonic_ns(), tuple(base), value["rejected"], value["truncated"])
+    token = CURRENT.set(state)
+    try:
+        expected = project(interrupted=value["interrupted"])
+        require(canonical(value) == canonical(expected))
+        return expected
+    finally:
+        CURRENT.reset(token)

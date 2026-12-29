@@ -134,3 +134,18 @@ def test_missing_ambiguous_and_interrupted():
     assert first["category"] == "RESOURCE"
     assert first["fingerprint"] != sample("a", "FAIL")["rows"][0]["fingerprint"]
     assert sample("a", "FAIL", reason="/private-1")["rows"] == sample("a", "FAIL", reason="/private-2")["rows"]
+
+
+def test_artifact_change_on_same_source_is_incomparable():
+    a, b = sample("a", "PASS"), sample("b", "FAIL")
+    b["meta"].update(commit=a["meta"]["commit"], tree=a["meta"]["tree"])
+    a["meta"]["artifacts"], b["meta"]["artifacts"] = digest(1), digest(2)
+    assert "artifact_change" in results.compare(a, b, allow_source_change=True)["reasons"]
+
+
+def test_empty_missing_and_wrong_receipt_fail_closed(monkeypatch, capsys):
+    with pytest.raises(ValueError):
+        results.adapt(ROOT, "playwright", digest("other"), browser())
+    monkeypatch.setattr(results, "read_owned", lambda *a: (_ for _ in ()).throw(FileNotFoundError()))
+    assert cli.main(["results", "--report", "playwright", "--format", "json"]) == 2
+    assert json.loads(capsys.readouterr().out)["error"] == "OBSERVATION_UNAVAILABLE"

@@ -389,6 +389,7 @@
           },
           "required": []
         },
+        "artifacts": {"type":"string","pattern":"^[a-f0-9]{64}$"},
         "resources": {
           "type": "object",
           "additionalProperties": false,
@@ -532,6 +533,7 @@
           },
           "maxItems": 3
         },
+        "fixture": {"type":"object","additionalProperties":false,"properties":{"rule":{"type":"string","pattern":"^INV-(0[1-9]|10)$"},"seed":{"enum":[682,683,1701]},"owner":{"enum":["invariants","resilience"]},"run":{"type":"string","pattern":"^[a-f0-9]{24}$"},"commit":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{40}$"},{"type":"null"}]},"tree":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{40}$"},{"type":"null"}]},"definition":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]}},"required":["rule","seed","owner","run","commit","tree","definition"]},
         "trace": {
           "anyOf": [
             {

@@ -46,7 +46,16 @@ def test_prefix_reduction_and_junit_link():
     ET.SubElement(case, "failure", type="AssertionError")
     ET.SubElement(ET.SubElement(case, "properties"), "property",
                   name="pocketlab.assurance", value=props["pocketlab.assurance"])
-    row, = results.junit(ET.tostring(suite), "pytest")
+    ET.SubElement(case.find("properties"), "property", name="pocketlab.timeline",
+                  value=props["pocketlab.timeline"])
+    links = []
+    row, = results.junit(ET.tostring(suite), "pytest", timelines=links)
+    _, scope, identity, encoded = links[0]
+    timeline = json.loads(encoded)
+    assert trace.restore_fixture(ROOT, scope, identity, timeline) == timeline
+    timeline["nodes"][0]["owner"] = "unreviewed"
+    with pytest.raises(ValueError):
+        trace.restore_fixture(ROOT, scope, identity, timeline)
     assert row["trace"] == info["result"]["trace"] and row["status"] == "FAIL"
 
 

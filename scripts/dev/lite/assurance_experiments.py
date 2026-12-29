@@ -79,7 +79,7 @@ def receipt(root, key, run, candidate):
     with capture(scope, ("runner", "recovery", "cleanup")):
         observe(scope, "runner", outcome(doc["status"]), case=scenario)
         observe(scope, "recovery", recovery, reason="CHECKPOINT")
-        observe(scope, "cleanup", cleanup, reason="CHECKPOINT")
+        observe(scope, "cleanup", cleanup, reason="CHECKPOINT", case=scenario)
         trace = project()
     row = records("isolated", scope.case, reported, stage="scenario", trace=trace["identity"])
     return dict(baseline="OBSERVED" if scoped else "UNKNOWN", workload=outcome(doc["status"]),

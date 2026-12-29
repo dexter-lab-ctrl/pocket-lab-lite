@@ -77,6 +77,8 @@ def example(rule, seed, steps, record_property, *, owner="invariants"):
                             failing_prefix=prefix if failed else [], definition=definition,
                             scope=vars(scope), result=result, execution_authorization=False)
                 record_property("pocketlab.assurance", canonical(info).decode())
+                if timeline is not None and len(canonical(timeline)) <= 120_000:
+                    record_property("pocketlab.timeline", canonical(timeline).decode())
                 if error is not None and hasattr(error, "add_note"):
                     error.add_note(canonical(info).decode())
             except Exception:
