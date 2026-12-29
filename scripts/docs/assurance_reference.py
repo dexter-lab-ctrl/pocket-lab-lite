@@ -24,6 +24,8 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "trace": "--report controller|isolated|playwright --run ID [--case DIGEST --attempt N]",
+    "trace:explain": "Same selectors as trace. No producer dispatch",
     "": "Select a number or Q on a TTY. Pipes return help.",
     "doctor": "--lane ID --base REF --candidate REF",
     "status": "--candidate REF",

@@ -2,6 +2,18 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:trace:
+    desc: 'Show one bounded receipt or browser attempt'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py trace --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:trace:explain:
+    desc: 'Explain absent or ambiguous receipt joins'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py trace:explain --options={{shellQuote .CLI_ARGS}}'
+
   lite:dev:assurance:regression:
     desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
     cmds:

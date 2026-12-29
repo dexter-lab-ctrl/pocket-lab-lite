@@ -10,7 +10,7 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -22,6 +22,11 @@ class Options(argparse.ArgumentParser):
 def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
+    from assurance_inputs import FORMATS
+    parser.add_argument("--report", choices=FORMATS, default="controller")
+    parser.add_argument("--run", default="")
+    parser.add_argument("--case")
+    parser.add_argument("--attempt", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--format", choices=ui.FORMATS)
     parser.add_argument("--intent", choices=("development", "qualification", "release"), default=None)
     parser.add_argument("--export", action="store_true")
@@ -55,6 +60,18 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in ("trace", "trace:explain"):
+        from assurance_inputs import trace
+        from assurance_plan import schema
+        if not args.run:
+            return dict(report, guidance="Select --report and --run from history or results. Browser needs --case.")
+        value = trace(ROOT, args.report, args.run, args.case, args.attempt)
+        schema(ROOT, "trace", value)
+        report.update(timeline=value)
+        if command == "trace:explain":
+            report.update(explanation="Only shared typed references form links. Missing stages are unobserved. "
+                          "Repeated parents are ambiguous. Artifact labels indicate private report references only.")
+        return report
     if command.startswith("contract:"):
         import assurance_contract
         from argparse import Namespace
@@ -86,6 +103,22 @@ def render(view, report, details):
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if "guidance" in report:
+        view.line(report["guidance"], "warn")
+    if "timeline" in report:
+        trace = report["timeline"]
+        view.field("Diagnostic coverage", trace["completeness"])
+        view.line(canonical(trace["scope"]).decode())
+        for n in trace["nodes"]:
+            view.field(f"{n['ordinal']:02}  {n['stage']}", n["status"])
+            view.line(f"  {n['wall_utc'] or 'time unknown'} | {n['relation']} | {n['basis'] or 'no edge'}"
+                      f" | {n['reason']} | {' '.join(n['artifacts'])}")
+            if details:
+                view.line(canonical(n).decode())
+        view.line("Unobserved | " + ", ".join(trace["missing"]), "warn")
+        view.line(f"Rejected {trace['rejected']} | truncated {trace['truncated']} | gaps {trace['gaps']}")
+        if "explanation" in report:
+            view.line(report["explanation"])
     if "error" in report:
         view.line("BLOCKED | " + report["error"], "danger")
     if "source" in report:
