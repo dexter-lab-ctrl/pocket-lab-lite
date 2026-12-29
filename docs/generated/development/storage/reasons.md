@@ -7,7 +7,7 @@ page_type: reference
 confidence: source-derived
 generator: scripts/docs/storage/generate.py
 schema_revision: 1
-source_fingerprint: 210814f7a77793842cc44d3f07f03d486ba05ac570ead7dcb800a97f543f7597
+source_fingerprint: f847901c1925150426bb47b46f3a632a7ece7ff8cd6ef472682060ca29f4d14a
 validation_status: generated
 ---
 
@@ -90,6 +90,7 @@ Use the severity in the actual finding. A code alone cannot establish freshness,
 | `P5_R03_CHILD_BINDING_INVALID` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for child binding invalid | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
 | `P5_R03_COMPONENT_PUBLICATION_UNPROVEN` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for component publication unproven | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
 | `P5_R03_CONTROLLER_ALREADY_FINALIZED` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for controller already finalized | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
+| `P5_R03_CONTROLLER_CONTRACT_CHANGED` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for controller contract changed | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
 | `P5_R03_CONTROLLER_INVOCATION_REQUIRED` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for controller invocation required | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
 | `P5_R03_CONTROLLER_NATIVE_OWNER_REQUIRED` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for controller native owner required | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |
 | `P5_R03_CONTROLLER_RESUMABLE_OR_UNRESOLVED` | [R03 status](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/dev-storage/p5-r03-recovery-status.schema.json) | Check the original slot for controller resumable or unresolved | [p5:r03:status](recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status) |

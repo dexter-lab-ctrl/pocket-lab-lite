@@ -56,6 +56,9 @@ def test_closed_graph_and_source_inputs(tracked):
         docs.architecture(source, model, fake)
     with pytest.raises(ValueError):
         docs.build(Sources(tracked - {"contracts/assurance/plan.schema.json"}), render=fake)
+    assert clean("pwa-offline-secret-retention") == "pwa-offline-secret-retention"
+    with pytest.raises(ValueError):
+        clean("secret: value123")
     with pytest.raises(ValueError):
         clean("Do not publish /home/example/raw")
 
@@ -66,6 +69,11 @@ def test_bounded_publisher_and_drift(tmp_path):
     publish(tmp_path, files, True, assurance=True)
     with pytest.raises(ValueError, match="Stale"):
         publish(tmp_path, {docs.DOC: "different\n"}, True, assurance=True)
+    with pytest.raises(ValueError, match="Unowned"):
+        publish(tmp_path, {"docs/other.md": "other\n"}, False, assurance=True)
+    orphan = tmp_path / Path(docs.DOC).parent / "orphan.md"
+    orphan.parent.mkdir(parents=True, exist_ok=True)
+    orphan.write_text("orphan\n")
     with pytest.raises(ValueError, match="Unowned"):
         publish(tmp_path, {"docs/other.md": "other\n"}, False, assurance=True)
     assert (tmp_path / docs.DOC).read_text() == "sample\n"

@@ -20,7 +20,7 @@ HOST = "lite:dev:qualification"
 GIT = "https://github.com/dexter-lab-ctrl/pocket-lab-lite"
 UNSAFE = re.compile(
     r"(?i)(?:/(?:home|Users|mnt|root|private|var/lib)/|[a-z]:[\\/](?:users|windows)\\|"
-    r"-----BEGIN |(?:password|secret|access[_-]?key|bearer|token)[ \t]*[:= ]*[ \t]*[\w./+-]{6,}|"
+    r"-----BEGIN |(?:password|secret|access[_-]?key|bearer|token)(?:[ \t]*[:=][ \t]*|[ \t]+)[\w./+-]{6,}|"
     r"github_pat_|gh[pousr]_[\w]{10,}|AKIA[A-Z0-9]{16}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|"
     r"<(?:script|iframe|object)\b|javascript:|!\[[^]]*\]\(https?://)"
 )

@@ -14916,6 +14916,48 @@
     {
       "aliases": [],
       "confidence": "source-derived",
+      "description": "Reads local prerequisites (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-doctor",
+      "name": "Qualification · Doctor",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_doctor.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Combines prerequisites and mandatory gates (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-planner",
+      "name": "Qualification · Planner",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_plan.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
+      "description": "Compares exact expectations (local).",
+      "domain": "documentation",
+      "id": "glossary:assurance-policy",
+      "name": "Qualification · Run contract",
+      "source_refs": [
+        "architecture/metadata/assurance.yml",
+        "docs/development/assurance/index.md",
+        "scripts/dev/lite/assurance_contract.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "aliases": [],
+      "confidence": "source-derived",
       "description": "Reconciles unique allocations (local).",
       "domain": "documentation",
       "id": "glossary:development-storage-allocation",
@@ -34599,6 +34641,36 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_contract.py",
+      "name": "tests/dev/test_assurance_contract.py",
+      "source_refs": [
+        "tests/dev/test_assurance_contract.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_doctor.py",
+      "name": "tests/dev/test_assurance_doctor.py",
+      "source_refs": [
+        "tests/dev/test_assurance_doctor.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_plan.py",
+      "name": "tests/dev/test_assurance_plan.py",
+      "source_refs": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_dev_scratch_policy.py",
       "name": "tests/dev/test_dev_scratch_policy.py",
       "source_refs": [
@@ -35633,6 +35705,16 @@
       "name": "tests/docs/storage-handbook.spec.ts",
       "source_refs": [
         "tests/docs/storage-handbook.spec.ts"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/docs/test_assurance_reference.py",
+      "name": "tests/docs/test_assurance_reference.py",
+      "source_refs": [
+        "tests/docs/test_assurance_reference.py"
       ],
       "type": "test"
     },
@@ -39272,6 +39354,9 @@
       ],
       "documentation": [
         "domain:documentation",
+        "glossary:assurance-doctor",
+        "glossary:assurance-planner",
+        "glossary:assurance-policy",
         "glossary:development-storage-allocation",
         "glossary:development-storage-checkout",
         "glossary:development-storage-coordination",
@@ -40378,6 +40463,9 @@
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/storage_watch_native_contract.py",
+        "test:tests/dev/test_assurance_contract.py",
+        "test:tests/dev/test_assurance_doctor.py",
+        "test:tests/dev/test_assurance_plan.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -40482,6 +40570,7 @@
         "test:tests/docs/readme-responsive.spec.ts",
         "test:tests/docs/release-inventory.spec.ts",
         "test:tests/docs/storage-handbook.spec.ts",
+        "test:tests/docs/test_assurance_reference.py",
         "test:tests/docs/test_codebase_map.py",
         "test:tests/docs/test_docs_runtime_network_fence.py",
         "test:tests/docs/test_documentation_ia.py",
@@ -41188,6 +41277,9 @@
         "domain:workflow"
       ],
       "glossary": [
+        "glossary:assurance-doctor",
+        "glossary:assurance-planner",
+        "glossary:assurance-policy",
         "glossary:development-storage-allocation",
         "glossary:development-storage-checkout",
         "glossary:development-storage-coordination",
@@ -42204,6 +42296,9 @@
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/storage_watch_native_contract.py",
+        "test:tests/dev/test_assurance_contract.py",
+        "test:tests/dev/test_assurance_doctor.py",
+        "test:tests/dev/test_assurance_plan.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -42308,6 +42403,7 @@
         "test:tests/docs/readme-responsive.spec.ts",
         "test:tests/docs/release-inventory.spec.ts",
         "test:tests/docs/storage-handbook.spec.ts",
+        "test:tests/docs/test_assurance_reference.py",
         "test:tests/docs/test_codebase_map.py",
         "test:tests/docs/test_docs_runtime_network_fence.py",
         "test:tests/docs/test_documentation_ia.py",
@@ -46247,6 +46343,24 @@
         {
           "source": "journey:restore-execution",
           "type": "uses"
+        }
+      ],
+      "glossary:assurance-doctor": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:assurance-planner": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
+        }
+      ],
+      "glossary:assurance-policy": [
+        {
+          "source": "domain:documentation",
+          "type": "owns"
         }
       ],
       "glossary:development-storage-allocation": [
@@ -57207,6 +57321,22 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_assurance_contract.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_assurance_plan.py": [
+        {
+          "source": "component:app-lifecycle-worker",
+          "type": "verified_by"
+        },
+        {
+          "source": "component:worker",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_dev_storage_p3_archive.py": [
         {
           "source": "reason:disabled",
@@ -67831,6 +67961,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_assurance_plan.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_documentation_presentation_polish.py",
           "type": "verified_by"
         },
@@ -71019,6 +71153,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_assurance_plan.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_documentation_presentation_polish.py",
           "type": "verified_by"
         },
@@ -72184,6 +72322,18 @@
         }
       ],
       "domain:documentation": [
+        {
+          "target": "glossary:assurance-doctor",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:assurance-planner",
+          "type": "owns"
+        },
+        {
+          "target": "glossary:assurance-policy",
+          "type": "owns"
+        },
         {
           "target": "glossary:development-storage-allocation",
           "type": "owns"
@@ -79814,6 +79964,10 @@
         },
         {
           "target": "test:tests/backend/test_lite_security_store_migration.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_assurance_contract.py",
           "type": "verified_by"
         },
         {
@@ -87624,6 +87778,15 @@
       "id": "rel:17fea8ea739cad42",
       "source": "domain:command",
       "target": "subject:pocketlab.events.command.retry_scheduled",
+      "type": "owns"
+    },
+    {
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:180e0318c3d17654",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-planner",
       "type": "owns"
     },
     {
@@ -95608,6 +95771,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "id": "rel:4726f7dd250fd991",
+      "source": "component:worker",
+      "target": "test:tests/dev/test_assurance_plan.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "contracts/generated/lite-openapi.json"
       ],
       "id": "rel:47362364a3120932",
@@ -99701,6 +99873,15 @@
       "source": "reason:passkey_step_up_satisfied",
       "target": "test:tests/docs/test_living_knowledgebase.py",
       "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:608e239434e55a7a",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-doctor",
+      "type": "owns"
     },
     {
       "evidence": [
@@ -106380,6 +106561,15 @@
       "source": "component:nats-jetstream",
       "target": "troubleshooting:nats-unavailable",
       "type": "recovers_with"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_assurance_plan.py"
+      ],
+      "id": "rel:8a249e49eafa9297",
+      "source": "component:app-lifecycle-worker",
+      "target": "test:tests/dev/test_assurance_plan.py",
+      "type": "verified_by"
     },
     {
       "evidence": [
@@ -113268,6 +113458,15 @@
       "source": "component:last-known-good",
       "target": "test:tests/dev/test_p2_release_contracts.py",
       "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "architecture/metadata/assurance.yml"
+      ],
+      "id": "rel:b5725dec74b4eba8",
+      "source": "domain:documentation",
+      "target": "glossary:assurance-policy",
+      "type": "owns"
     },
     {
       "evidence": [
@@ -123618,6 +123817,15 @@
     },
     {
       "evidence": [
+        "tests/dev/test_assurance_contract.py"
+      ],
+      "id": "rel:f650f07a79618f51",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_contract.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "tests/docs/test_documentation_presentation_polish.py"
       ],
       "id": "rel:f6697cecf199393c",
@@ -125130,16 +125338,16 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "dc4a6815b014331d335231e71a2684527b471e21fa39c60f3a4a5ff6edf5ce75",
+  "source_fingerprint": "1894a3aa615ce3f752088cc993c814821e9effc4de4479bc6c7d96d5e7967e0e",
   "statistics": {
-    "entity_count": 1752,
+    "entity_count": 1759,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
       "capability": 5,
       "component": 58,
       "domain": 52,
-      "glossary": 36,
+      "glossary": 39,
       "journey": 24,
       "limitation": 18,
       "reason-code": 327,
@@ -125149,14 +125357,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 457,
+      "test": 461,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4585,
-    "source_count": 495
+    "relation_count": 4591,
+    "source_count": 501
   }
 }

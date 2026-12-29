@@ -5207,6 +5207,7 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/qualification_controller.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "tasks/Taskfile.lite.yml",
@@ -21655,12 +21656,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/dev_storage_browser.py",
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p4_standard_qualify.py",
         "scripts/dev/lite/dev_storage_real_case.py",
-        "scripts/dev/lite/storage_terminal.py",
-        "scripts/dev/lite/storage_watch_native.py"
+        "scripts/dev/lite/storage_terminal.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -21804,12 +21805,12 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "scripts/dev/lite/assurance_contract.py",
+        "scripts/dev/lite/dev_storage_admission.py",
         "scripts/dev/lite/dev_storage_case_runner.py",
         "scripts/dev/lite/dev_storage_p5_recovery.py",
         "scripts/dev/lite/dev_storage_reservation.py",
-        "tests/dev/test_dev_storage_p5_admission.py",
-        "tests/dev/test_dev_storage_p5_r03.py",
-        "tests/dev/test_dev_storage_p5_r03_abandonment.py"
+        "tests/dev/test_dev_storage_p5_admission.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -24207,10 +24208,10 @@
       "source": [
         "pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lite/start-opa-runtime.sh",
         "pocket-lab-final-structure/runtime/api_fastapi/services/qualification_context.py",
+        "scripts/dev/lite/assurance_contract.py",
         "scripts/dev/lite/run-coordinated-runtime-qualification.py",
         "scripts/dev/lite/run-isolated-runtime-qualification.py",
-        "scripts/dev/lite/run-system-health-android-qualification.py",
-        "scripts/dev/lite/storage_productivity.py"
+        "scripts/dev/lite/run-system-health-android-qualification.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

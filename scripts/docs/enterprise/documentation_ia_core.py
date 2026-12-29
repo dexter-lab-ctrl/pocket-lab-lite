@@ -350,6 +350,7 @@ SEARCH_ALIASES = {
 }
 
 SEARCH_DESTINATIONS = {
+    "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["development/storage/index.md", "development/storage/troubleshooting.md"],
     "device offline": ["generated/enterprise/hubs/operate.md", "generated/production/troubleshooting.md", "generated/enterprise/journeys/devices.md"],
     "add device": ["generated/enterprise/journeys/devices.md", "generated/production/devices.md"],

@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
+source_fingerprint: 607e67fb2f56acd6a3699eedae69aa683bfc91eb5fa980f4b2b4dd9087285aa6
 schema_revision: 1
 validation_status: generated
 ---
@@ -151,6 +151,17 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:check:release`
 - `lite:contracts:check`
 - `lite:contracts:generate`
+- `lite:dev:assurance`
+- `lite:dev:assurance:completion`
+- `lite:dev:assurance:contract:check`
+- `lite:dev:assurance:contract:describe`
+- `lite:dev:assurance:doctor`
+- `lite:dev:assurance:help`
+- `lite:dev:assurance:history`
+- `lite:dev:assurance:plan`
+- `lite:dev:assurance:plan:check`
+- `lite:dev:assurance:regression`
+- `lite:dev:assurance:status`
 - `lite:dev:backend`
 - `lite:dev:down`
 - `lite:dev:frontend`
@@ -339,6 +350,8 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:docs:architecture:generate`
 - `lite:docs:architecture:icons:check`
 - `lite:docs:architecture:validate`
+- `lite:docs:assurance:check`
+- `lite:docs:assurance:generate`
 - `lite:docs:backend-tests`
 - `lite:docs:bootstrap`
 - `lite:docs:capabilities`

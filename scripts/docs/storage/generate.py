@@ -230,6 +230,10 @@ def publish(root, outputs, check, *, assurance=False):
                            "contracts/generated/assurance/") if assurance else
                           (DOC, ART, "contracts/generated/development-storage/"))
     manifest = contract + "manifest.json"
+    for name in sorted(expected):
+        if (not (name.startswith((doc, art)) or name == manifest)
+                or ".." in Path(name).parts or Path(name).is_absolute()):
+            raise ValueError("Unowned projection")
     for prefix in (doc, art, contract):
         folder = root / prefix
         if any(p.is_symlink() for p in (folder, *folder.parents)):
@@ -238,9 +242,6 @@ def publish(root, outputs, check, *, assurance=False):
             if entry.is_symlink() or (not entry.is_dir() and str(entry.relative_to(root)) not in expected):
                 raise ValueError("Orphan or unsafe storage output " + str(entry.relative_to(root)))
     for name, text in outputs.items():
-        if (not (name.startswith((doc, art)) or name == manifest)
-                or ".." in Path(name).parts or Path(name).is_absolute()):
-            raise ValueError("Unowned projection")
         target = root / name
         if target.is_symlink() or (target.exists() and (not target.is_file() or target.stat().st_nlink != 1)):
             raise ValueError("Unsafe projection target")

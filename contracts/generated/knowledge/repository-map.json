@@ -2,6 +2,14 @@
   "items": [
     {
       "entities": [
+        "glossary:assurance-doctor",
+        "glossary:assurance-planner",
+        "glossary:assurance-policy"
+      ],
+      "source": "architecture/metadata/assurance.yml"
+    },
+    {
+      "entities": [
         "glossary:development-storage-allocation",
         "glossary:development-storage-checkout",
         "glossary:development-storage-coordination",
@@ -1822,6 +1830,14 @@
     },
     {
       "entities": [
+        "glossary:assurance-doctor",
+        "glossary:assurance-planner",
+        "glossary:assurance-policy"
+      ],
+      "source": "docs/development/assurance/index.md"
+    },
+    {
+      "entities": [
         "glossary:development-storage-allocation",
         "glossary:development-storage-checkout",
         "glossary:development-storage-coordination",
@@ -3159,6 +3175,24 @@
         "runbook:release_rollback"
       ],
       "source": "runbooks/release_rollback.yaml"
+    },
+    {
+      "entities": [
+        "glossary:assurance-policy"
+      ],
+      "source": "scripts/dev/lite/assurance_contract.py"
+    },
+    {
+      "entities": [
+        "glossary:assurance-doctor"
+      ],
+      "source": "scripts/dev/lite/assurance_doctor.py"
+    },
+    {
+      "entities": [
+        "glossary:assurance-planner"
+      ],
+      "source": "scripts/dev/lite/assurance_plan.py"
     },
     {
       "entities": [
@@ -4764,6 +4798,24 @@
     },
     {
       "entities": [
+        "test:tests/dev/test_assurance_contract.py"
+      ],
+      "source": "tests/dev/test_assurance_contract.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_assurance_doctor.py"
+      ],
+      "source": "tests/dev/test_assurance_doctor.py"
+    },
+    {
+      "entities": [
+        "test:tests/dev/test_assurance_plan.py"
+      ],
+      "source": "tests/dev/test_assurance_plan.py"
+    },
+    {
+      "entities": [
         "test:tests/dev/test_dev_scratch_policy.py"
       ],
       "source": "tests/dev/test_dev_scratch_policy.py"
@@ -5385,6 +5437,12 @@
         "test:tests/docs/storage-handbook.spec.ts"
       ],
       "source": "tests/docs/storage-handbook.spec.ts"
+    },
+    {
+      "entities": [
+        "test:tests/docs/test_assurance_reference.py"
+      ],
+      "source": "tests/docs/test_assurance_reference.py"
     },
     {
       "entities": [
@@ -6209,6 +6267,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "dc4a6815b014331d335231e71a2684527b471e21fa39c60f3a4a5ff6edf5ce75"
+    "source_fingerprint": "1894a3aa615ce3f752088cc993c814821e9effc4de4479bc6c7d96d5e7967e0e"
   }
 }

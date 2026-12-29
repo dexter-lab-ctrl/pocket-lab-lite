@@ -15,8 +15,8 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 304 |
-| Documentation loop | 63 |
+| Development loop | 314 |
+| Documentation loop | 66 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
 | Security-analysis loop | 35 |
@@ -1374,6 +1374,74 @@ Verify synthetic Storage Watch schemas and namespace ownership
 
 **Example:** `task lite:docs:architecture:validate`
 
+## `lite:docs:assurance:check`
+
+**Purpose:** Reject qualification reference, diagram, Task and source drift
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py check`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/docs/assurance_reference.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:docs:assurance:check`
+
+## `lite:docs:assurance:generate`
+
+**Purpose:** Generate tracked qualification routes, source contracts and diagrams
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
+- `git ls-files -z | {{.PYTHON}} -B scripts/docs/assurance_reference.py generate`
+
+**Environment:** None source-discovered
+
+**Inputs:** scripts/docs/assurance_reference.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=True; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** None
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** not-a-validation-task
+
+**Example:** `task lite:docs:assurance:generate`
+
 ## `lite:docs:backend-tests`
 
 **Purpose:** Run backend Documentation Platform ownership, wiring, and architecture contract tests
@@ -1496,6 +1564,7 @@ Verify synthetic Storage Watch schemas and namespace ownership
 - `task lite:docs:parity:check`
 - `task lite:docs:health:check`
 - `task lite:docs:storage:check`
+- `task lite:docs:assurance:check`
 - `task lite:docs:knowledge:check`
 - `task lite:docs:codebase-map:check`
 - `task lite:docs:intelligence:check`
@@ -1521,7 +1590,7 @@ Verify synthetic Storage Watch schemas and namespace ownership
 
 **Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
 
-**Related tasks:** lite:contracts:check, lite:dev:scratch:prepare, lite:docs:architecture:check, lite:docs:backend-tests, lite:docs:codebase-map:check, lite:docs:development:check, lite:docs:diagrams:check, lite:docs:enterprise:check, lite:docs:health:check, lite:docs:intelligence:check, lite:docs:knowledge:check, lite:docs:parity:check, lite:docs:platform:check, lite:docs:production:check, lite:docs:runtime-network:check, lite:docs:runtime:check, lite:docs:security-assurance:check, lite:docs:storage:check, lite:docs:tools:check
+**Related tasks:** lite:contracts:check, lite:dev:scratch:prepare, lite:docs:architecture:check, lite:docs:assurance:check, lite:docs:backend-tests, lite:docs:codebase-map:check, lite:docs:development:check, lite:docs:diagrams:check, lite:docs:enterprise:check, lite:docs:health:check, lite:docs:intelligence:check, lite:docs:knowledge:check, lite:docs:parity:check, lite:docs:platform:check, lite:docs:production:check, lite:docs:runtime-network:check, lite:docs:runtime:check, lite:docs:security-assurance:check, lite:docs:storage:check, lite:docs:tools:check
 
 **Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
 
@@ -2062,6 +2131,7 @@ Verify synthetic Storage Watch schemas and namespace ownership
 - `task lite:docs:health:generate`
 - `task lite:docs:architecture:generate`
 - `task lite:docs:storage:generate`
+- `task lite:docs:assurance:generate`
 - `task lite:docs:knowledge:generate`
 - `task lite:docs:intelligence:generate`
 - `task lite:docs:development:generate`
@@ -2083,7 +2153,7 @@ Verify synthetic Storage Watch schemas and namespace ownership
 
 **Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
 
-**Related tasks:** lite:contracts:generate, lite:docs:architecture:generate, lite:docs:codebase-map:generate, lite:docs:development:generate, lite:docs:diagrams:generate, lite:docs:enterprise:generate, lite:docs:health:generate, lite:docs:intelligence:generate, lite:docs:knowledge:generate, lite:docs:parity:generate, lite:docs:platform:generate, lite:docs:production:generate, lite:docs:runtime:generate, lite:docs:storage:generate, lite:docs:tools:check
+**Related tasks:** lite:contracts:generate, lite:docs:architecture:generate, lite:docs:assurance:generate, lite:docs:codebase-map:generate, lite:docs:development:generate, lite:docs:diagrams:generate, lite:docs:enterprise:generate, lite:docs:health:generate, lite:docs:intelligence:generate, lite:docs:knowledge:generate, lite:docs:parity:generate, lite:docs:platform:generate, lite:docs:production:generate, lite:docs:runtime:generate, lite:docs:storage:generate, lite:docs:tools:check
 
 **Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
 
@@ -4898,6 +4968,72 @@ Validate the MkDocs portal with producer-owned per-run scratch on desktop and mo
 **Validation outcome:** gate-defined
 
 **Example:** `task lite:check:release`
+
+## `lite:dev:assurance`
+
+Discover assurance routes without executing them
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:completion`
+
+Print Bash or Zsh task completion without installing it
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:contract:check`
+
+Compare an exported proposal from stdin with current requirements
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:contract:describe`
+
+Describe an explicit controller proposal or another lane boundary
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:doctor`
+
+Observe local prerequisites for one qualification lane
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:help`
+
+List registered lanes, requirements, effects and evidence
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:history`
+
+Summarize a bounded window of existing controller manifests
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:plan`
+
+Explain a local base-to-candidate change without executing tests
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:plan:check`
+
+Check a canonical exported plan from stdin against the selected refs
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:regression`
+
+Run bounded offline console, planner, proposal and documentation fixtures
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:status`
+
+Read current source and retained controller evidence
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
 ## `lite:dev:backend`
 

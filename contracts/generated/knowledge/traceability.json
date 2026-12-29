@@ -3419,6 +3419,7 @@
         "test:tests/backend/test_lite_security_s8_recovery.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
         "test:tests/backend/test_lite_worker_recovery.py",
+        "test:tests/dev/test_assurance_plan.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py"
@@ -4218,6 +4219,7 @@
         "test:tests/backend/test_lite_security_s8_recovery.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
         "test:tests/backend/test_lite_worker_recovery.py",
+        "test:tests/dev/test_assurance_plan.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
         "test:tests/docs/test_living_knowledgebase.py"
@@ -5307,6 +5309,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "dc4a6815b014331d335231e71a2684527b471e21fa39c60f3a4a5ff6edf5ce75"
+    "source_fingerprint": "1894a3aa615ce3f752088cc993c814821e9effc4de4479bc6c7d96d5e7967e0e"
   }
 }

@@ -9,6 +9,8 @@ confidence: generated
 
 # Contribution & Review — developer onboarding
 
+[Maintain qualification routes](../../../development/assurance/contribute.md)
+
 ## Before coding
 Inspect ownership, contracts, current generated state and architecture boundaries.
 

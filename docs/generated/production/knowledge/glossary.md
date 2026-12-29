@@ -14,6 +14,9 @@ generator_version: 3
 
 | Term | Definition | Aliases | Domain |
 | --- | --- | --- | --- |
+| Qualification · Doctor | Reads local prerequisites (local). | — | documentation |
+| Qualification · Planner | Combines prerequisites and mandatory gates (local). | — | documentation |
+| Qualification · Run contract | Compares exact expectations (local). | — | documentation |
 | Development storage · R01 accounting | Reconciles unique allocations (local). | — | documentation |
 | Development storage · Git checkout | Supplies source and policy (local). | — | documentation |
 | Development storage · R04 coordination | Fences enrolled workspaces (local). | — | documentation |
