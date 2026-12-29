@@ -466,7 +466,7 @@ render();
     enhanceAudienceIdentity();
     enhanceKnowledgeGraph();
     const hash = location.hash;
-    if (hash) requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    if (hash) setTimeout(() => { location.hash = hash; document.getElementById(hash.slice(1))?.scrollIntoView(); }, 400);
   };
 
   if (typeof document$ !== 'undefined') document$.subscribe(enhance);
