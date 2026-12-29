@@ -10,8 +10,8 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "status", "history", "help")
-COMMANDS = ("console", *MENU, "completion")
+MENU = ("doctor", "plan", "status", "history", "help")
+COMMANDS = ("console", *MENU, "completion", "plan:check")
 
 
 class Options(argparse.ArgumentParser):
@@ -23,6 +23,8 @@ def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--format", choices=ui.FORMATS)
+    parser.add_argument("--intent", choices=("development", "qualification", "release"), default="development")
+    parser.add_argument("--export", action="store_true")
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--candidate", default="HEAD")
@@ -36,6 +38,10 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.export:
+        if parsed.command != "plan":
+            parser.error("invalid export")
+        parsed.format = "json"
     if not parsed.format:
         parsed.format = "rich" if ui.terminal() else "text"
     return parsed
@@ -44,6 +50,9 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in ("plan", "plan:check"):
+        import assurance_plan
+        return assurance_plan.report(ROOT, args, command == "plan:check")
     if command == "completion":
         from storage_catalog import completion_script, tasks
         routes = {x for x in inventory()[0] if x == PREFIX or x.startswith(PREFIX + ":")}
@@ -65,14 +74,17 @@ def render(view, report, details):
     if "script" in report:
         print(report["script"], end="")
         return
-    view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Doctor"))
+    view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Plan" if "plan_id" in report else "Doctor"))
     if "error" in report:
         view.line("BLOCKED | " + report["error"], "danger")
     if "source" in report:
         src = report["source"]
         view.line(f"Candidate {src['candidate_commit']} / {src['candidate_tree']}", "info")
         view.line(f"Base {src['base_commit']} | {src['workspace_state']} | checkout {src['checkout']}")
-    if "readiness" in report:
+    if "plan_id" in report:
+        import assurance_plan
+        assurance_plan.render(view, report, details)
+    elif "readiness" in report:
         view.field(report["lane"], report["readiness"])
         view.line("Local switches | " + canonical(report["posture"]).decode())
         for row in report["checks"]:
@@ -115,7 +127,8 @@ def display(command, args, view=None):
         if len(raw) > MAX_REPORT:
             raise ValueError("OUTPUT_LIMIT")
     except READ_ERRORS:
-        report = {"error": "OBSERVATION_UNAVAILABLE", "execution_authorization": False}
+        code = "REPLAN" if command == "plan:check" else "OBSERVATION_UNAVAILABLE"
+        report = {"error": code, "execution_authorization": False}
         raw = canonical(report)
     if args.format == "json":
         print(raw.decode())

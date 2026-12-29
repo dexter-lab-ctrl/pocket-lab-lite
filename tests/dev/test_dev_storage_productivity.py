@@ -229,7 +229,7 @@ def test_editor_tasks_are_explicit_and_portable():
     assert set(config["inputs"][0]["options"]) == set(app.producers())
     expected = {"maintenance:status", "doctor", "preflight", "maintenance:preview", "maintenance:observe",
                 "insights", "p5:r02:status", "history", "alerts"}
-    assurance = {"lite:dev:assurance", "lite:dev:assurance:doctor", "lite:dev:assurance:status"}
+    assurance = {"lite:dev:assurance:plan", "lite:dev:assurance", "lite:dev:assurance:doctor", "lite:dev:assurance:status"}
     assert len(config["tasks"]) == len(expected) + len(assurance)
     for spec in config["tasks"]:
         assert spec["type"] == "process" and spec["command"] == "task"

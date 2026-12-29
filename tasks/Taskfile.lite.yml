@@ -2,6 +2,18 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:plan:
+    desc: 'Explain a local base-to-candidate change without executing tests'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py plan --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:plan:check:
+    desc: 'Check a canonical exported plan from stdin against the selected refs'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py plan:check --options={{shellQuote .CLI_ARGS}}'
+
   lite:dev:assurance:
     desc: 'Discover assurance routes without executing them'
     silent: true

@@ -1019,19 +1019,8 @@ def validation_coverage(root:Path)->dict[str,Any]:
         rows.append({"name":name,"implementation_status":"implemented","gate_discoverable":present,"latest_verified_status":latest,"canonical_evidence":evidence,"source":"Taskfiles + recorded canonical contracts only","live_polling":False})
     return {"implementation_status":"implemented","status":"repository-evidence-only","checks":rows,"rule":"never poll CI; never claim current PASS without recorded canonical output"}
 
-def change_advisor()->dict[str,Any]:
-    rules=[
-      ("pocket-lab-final-structure/runtime/api_fastapi/",["OpenAPI","API/UI trace","Schemathesis","parity","reason codes","events","docs","release compatibility"],["lite:api:check","lite:api:schemathesis","lite:api:breaking-changes","lite:docs:check","lite:check"],["backend/API","security when auth/evidence changes"]),
-      ("src/",["frontend build","API usage","Playwright","accessibility","safe snapshots","documentation"],["lite:test:frontend","lite:test:e2e:mocked","lite:test:a11y","lite:docs:check"],["frontend","backend API owner for contract changes"]),
-      ("pocket-lab-final-structure/runtime/agents/",["device commands","heartbeats","supervisor recovery","fleet states","threat model"],["lite:check","lite:docs:check"],["device runtime","security"]),
-      ("pocket-lab-final-structure/runtime/workers/",["command execution","NATS consumers","evidence","runbooks","FMEA"],["lite:check","lite:docs:check"],["worker runtime","security"]),
-      ("pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/",["Android/Termux bootstrap","identity","Caddy/Tailscale","release","threat model"],["bash -n","lite:docs:check","lite:check"],["bootstrap/runtime","security"]),
-      ("contracts/",["generated contracts","knowledge","parity","release delta","documentation"],["lite:contracts:check","lite:docs:check"],["contract owner"]),
-      ("scripts/docs/",["generated docs","determinism","page anatomy","MkDocs"],["lite:docs:sync","lite:docs:check"],["documentation platform"]),
-      ("security/",["static analysis","controls","threat model","supply-chain evidence"],["lite:docs:supply-chain:capture","lite:docs:check"],["security"]),
-      (".github/workflows/",["release provenance","Scorecard","token permissions","release evidence"],["lite:release:dry-run","lite:docs:check"],["release/security"]),
-    ]
-    return {"implementation_status":"implemented","executes_changes":False,"inputs":["source path graph","API/event contracts","test ownership","documentation graph","architecture/trust boundaries","security controls","release contract","runtime/promoted evidence metadata"],"algorithm":"bounded deterministic prefix/rule intersection; no ML and no runtime mutation","rules":[{"path_prefix":p,"potential_impacts":i,"recommended_tests_tasks":t,"generated_artifacts":["Documentation Intelligence","Release Delta","Knowledgebase"] if "docs" in p or "contracts" in p else ["Release Delta","Change Impact"],"required_reviews":r,"security_review":"required" if "security" in " ".join(i).lower() or "bootstrap" in p or "workflows" in p else "risk-based"} for p,i,t,r in rules]}
+from change_advisor import change_advisor
+
 
 def upgrade_migration(root:Path,delta:dict[str,Any])->dict[str,Any]:
     baseline=(delta.get("from") or {}).get("tag") if isinstance(delta.get("from"),dict) else None

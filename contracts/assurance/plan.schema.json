@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "intent",
+    "source",
+    "inputs",
+    "comparison",
+    "change_fingerprint",
+    "changes",
+    "surfaces",
+    "lanes",
+    "ci_obligations",
+    "uncertainties",
+    "fallback",
+    "readiness",
+    "execution_authorization",
+    "plan_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assurance-plan/v1"
+    },
+    "intent": {
+      "enum": [
+        "development",
+        "qualification",
+        "release"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "candidate_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "candidate_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_commit": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "base_tree": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "checkout": {
+          "enum": [
+            "MATCH",
+            "MISMATCH",
+            "UNKNOWN"
+          ]
+        },
+        "workspace_state": {
+          "enum": [
+            "CLEAN",
+            "DIRTY",
+            "UNKNOWN"
+          ]
+        },
+        "untracked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ignored": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "shallow": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": "string",
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "candidate_commit",
+        "candidate_tree",
+        "base_commit",
+        "base_tree",
+        "checkout",
+        "workspace_state",
+        "untracked",
+        "ignored",
+        "shallow",
+        "repository"
+      ],
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "impact": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "lanes": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "impact",
+        "lanes",
+        "policy"
+      ],
+      "additionalProperties": false
+    },
+    "comparison": {
+      "const": "base-to-candidate"
+    },
+    "change_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "changes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "A": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "D": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "M": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "R": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "T": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        }
+      }
+    },
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "maxItems": 128
+    },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "route": {
+            "type": "string",
+            "pattern": "^lite(:[a-z0-9-]+)+$"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(tasks/)?Taskfile(\\.[a-z]+)?\\.yml$"
+          },
+          "disposition": {
+            "enum": [
+              "mandatory",
+              "recommended",
+              "fallback",
+              "deferred",
+              "blocked",
+              "not-applicable"
+            ]
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "maxItems": 128,
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "maxItems": 128,
+            "uniqueItems": true
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "maxItems": 128
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "effect": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "producer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "id",
+          "route",
+          "owner",
+          "disposition",
+          "required",
+          "reasons",
+          "dependencies",
+          "prerequisites",
+          "evidence",
+          "effect",
+          "producer"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 128,
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "ci_obligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "maxItems": 128,
+      "minItems": 3,
+      "uniqueItems": true
+    },
+    "uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "maxItems": 128
+    },
+    "fallback": {
+      "type": "boolean"
+    },
+    "readiness": {
+      "const": "advisory"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "$defs": {}
+}

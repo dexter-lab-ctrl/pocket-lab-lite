@@ -4,6 +4,14 @@
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
   "tasks": [
     {
+      "label": "Pocket Lab Lite · Assurance: Plan",
+      "detail": "Explain HEAD against its first parent without dispatch.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:plan"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Console",
       "detail": "Discover assurance routes without executing them",
       "type": "process",
