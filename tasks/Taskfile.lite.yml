@@ -14,6 +14,30 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/assurance.py trace:explain --options={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:assurance:results:
+    desc: 'Inspect existing local evidence and retry health'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py results --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:results:compare:
+    desc: 'Compare compatible pinned reports'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py results:compare --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:failures:
+    desc: 'Show failures without retrying'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py failures --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:reproduce:
+    desc: 'Explain fixed investigation routes without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py reproduce --options={{shellQuote .CLI_ARGS}}'
+
   lite:dev:assurance:regression:
     desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
     cmds:

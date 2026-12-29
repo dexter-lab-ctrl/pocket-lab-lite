@@ -10,7 +10,7 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -26,6 +26,9 @@ def options(args):
     parser.add_argument("--report", choices=FORMATS, default="controller")
     parser.add_argument("--run", default="")
     parser.add_argument("--case")
+    parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
+    parser.add_argument("--baseline-run")
+    parser.add_argument("--compare-source", action="store_true")
     parser.add_argument("--attempt", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--format", choices=ui.FORMATS)
     parser.add_argument("--intent", choices=("development", "qualification", "release"), default=None)
@@ -60,6 +63,16 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in ("results", "results:compare", "failures", "reproduce"):
+        import assurance_results
+        from assurance_inputs import FILES
+        from assurance_plan import schema
+        if not args.run and args.report not in FILES:
+            return dict(report, guidance="Use --report playwright or select --run from history. "
+                        "Formats include " + ", ".join(assurance_results.ADAPTERS))
+        result = assurance_results.view(ROOT, args, command)
+        schema(ROOT, "results", result)
+        return result
     if command in ("trace", "trace:explain"):
         from assurance_inputs import trace
         from assurance_plan import schema
@@ -105,6 +118,29 @@ def render(view, report, details):
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
     if "guidance" in report:
         view.line(report["guidance"], "warn")
+    if "health" in report:
+        meta = report["meta"]
+        view.field(meta["owner"], meta["completeness"])
+        view.line(f"Run {meta['run']} | checkout {meta['commit']} / {meta['tree']} | {meta['linkage']}")
+        view.line("Missing | " + ", ".join(meta["missing"]), "warn")
+        health = report["health"]
+        view.line(f"Cases {health['observed']} | first pass {health['first_pass']} | "
+                  f"eventual {health['eventual_pass']} | retries {health['retries']}")
+        view.line(f"Page {report['page']} | {report['total']} selected observations")
+        for row in report["rows"]:
+            view.field(f"{row['case']} / {row['attempt']}", row["status"])
+            view.line(f"  {row['native']} | {row['reason']} | {row['category']} | "
+                      + (f"{row['duration_ms']} ms" if row["duration_ms"] is not None else "time unknown"))
+        for item in report["recipes"]:
+            view.line(" ".join(item["advisory"]) + " | " + item["admission"], "info")
+        comparison = report["comparison"]
+        if comparison:
+            view.field("Comparison", "ELIGIBLE" if comparison["eligible"] else "INCOMPARABLE")
+            view.line(", ".join(comparison["reasons"]))
+            for item in comparison["deltas"]:
+                view.field(item["case"], item["disposition"])
+        if details:
+            view.line(canonical(report).decode())
     if "timeline" in report:
         trace = report["timeline"]
         view.field("Diagnostic coverage", trace["completeness"])
@@ -164,6 +200,8 @@ def render(view, report, details):
                 view.field(row["id"], row["task"] if row["registered"] else "UNREGISTERED")
                 view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"
                           f" | evidence {row['evidence']}")
+    if "readiness" in report or "history" in report or "plan_id" in report:
+        view.line("Inspect existing evidence | task " + PREFIX + ":results -- --report controller --run ID")
     view.line(DOCS + " | Advisory only. No task dispatched or authorized.", "info")
 
 

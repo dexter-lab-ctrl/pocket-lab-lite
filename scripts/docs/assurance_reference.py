@@ -24,6 +24,10 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "results": "--report FORMAT [--run ID] [--page N]",
+    "results:compare": "--report FORMAT --run ID --baseline-run ID [--compare-source]",
+    "failures": "Results selectors plus optional --case DIGEST",
+    "reproduce": "Failures selectors. Fresh admission required for effects",
     "trace": "--report controller|isolated|playwright --run ID [--case DIGEST --attempt N]",
     "trace:explain": "Same selectors as trace. No producer dispatch",
     "": "Select a number or Q on a TTY. Pipes return help.",
