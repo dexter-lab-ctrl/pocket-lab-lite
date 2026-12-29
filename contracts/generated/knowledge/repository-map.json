@@ -2,6 +2,31 @@
   "items": [
     {
       "entities": [
+        "glossary:development-storage-allocation",
+        "glossary:development-storage-checkout",
+        "glossary:development-storage-coordination",
+        "glossary:development-storage-desktop",
+        "glossary:development-storage-destination",
+        "glossary:development-storage-developer",
+        "glossary:development-storage-guest",
+        "glossary:development-storage-history",
+        "glossary:development-storage-insights",
+        "glossary:development-storage-lifecycle",
+        "glossary:development-storage-maintenance",
+        "glossary:development-storage-peaks",
+        "glossary:development-storage-physical",
+        "glossary:development-storage-policy",
+        "glossary:development-storage-producers",
+        "glossary:development-storage-recovery",
+        "glossary:development-storage-schedule",
+        "glossary:development-storage-terminal",
+        "glossary:development-storage-trust",
+        "glossary:development-storage-watch"
+      ],
+      "source": "architecture/metadata/development-storage.yml"
+    },
+    {
+      "entities": [
         "adr:adr-agent-supervisor-execution",
         "adr:adr-backend-generated-bootstrap",
         "adr:adr-durable-sqlite-authority",
@@ -1797,6 +1822,31 @@
     },
     {
       "entities": [
+        "glossary:development-storage-allocation",
+        "glossary:development-storage-checkout",
+        "glossary:development-storage-coordination",
+        "glossary:development-storage-desktop",
+        "glossary:development-storage-destination",
+        "glossary:development-storage-developer",
+        "glossary:development-storage-guest",
+        "glossary:development-storage-history",
+        "glossary:development-storage-insights",
+        "glossary:development-storage-lifecycle",
+        "glossary:development-storage-maintenance",
+        "glossary:development-storage-peaks",
+        "glossary:development-storage-physical",
+        "glossary:development-storage-policy",
+        "glossary:development-storage-producers",
+        "glossary:development-storage-recovery",
+        "glossary:development-storage-schedule",
+        "glossary:development-storage-terminal",
+        "glossary:development-storage-trust",
+        "glossary:development-storage-watch"
+      ],
+      "source": "docs/development/storage/index.md"
+    },
+    {
+      "entities": [
         "component:lan"
       ],
       "source": "docs/generated/production/caddy-access.md"
@@ -3109,6 +3159,114 @@
         "runbook:release_rollback"
       ],
       "source": "runbooks/release_rollback.yaml"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-allocation"
+      ],
+      "source": "scripts/dev/lite/dev_storage_accounting_sqlite.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-guest"
+      ],
+      "source": "scripts/dev/lite/dev_storage_capacity.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-lifecycle"
+      ],
+      "source": "scripts/dev/lite/dev_storage_execution.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-maintenance"
+      ],
+      "source": "scripts/dev/lite/dev_storage_maintenance.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-recovery"
+      ],
+      "source": "scripts/dev/lite/dev_storage_p5_recovery.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-policy"
+      ],
+      "source": "scripts/dev/lite/dev_storage_policy.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-physical"
+      ],
+      "source": "scripts/dev/lite/dev_storage_pressure.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-destination"
+      ],
+      "source": "scripts/dev/lite/dev_storage_provider.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-peaks"
+      ],
+      "source": "scripts/dev/lite/dev_storage_r02_measurement.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-coordination"
+      ],
+      "source": "scripts/dev/lite/dev_storage_r04_coordination.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-producers"
+      ],
+      "source": "scripts/dev/lite/dev_storage_references.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-schedule"
+      ],
+      "source": "scripts/dev/lite/dev_storage_schedule.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-history"
+      ],
+      "source": "scripts/dev/lite/docs_scratch_lifecycle.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-trust"
+      ],
+      "source": "scripts/dev/lite/qualification_trust_capsule.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-desktop"
+      ],
+      "source": "scripts/dev/lite/storage-watch/windows/Program.cs"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-terminal"
+      ],
+      "source": "scripts/dev/lite/storage_catalog.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-insights"
+      ],
+      "source": "scripts/dev/lite/storage_insights.py"
+    },
+    {
+      "entities": [
+        "glossary:development-storage-watch"
+      ],
+      "source": "scripts/dev/lite/storage_watch_db.py"
     },
     {
       "entities": [
@@ -5224,6 +5382,12 @@
     },
     {
       "entities": [
+        "test:tests/docs/storage-handbook.spec.ts"
+      ],
+      "source": "tests/docs/storage-handbook.spec.ts"
+    },
+    {
+      "entities": [
         "test:tests/docs/test_codebase_map.py"
       ],
       "source": "tests/docs/test_codebase_map.py"
@@ -5323,6 +5487,12 @@
         "test:tests/docs/test_security_assurance_report_readability.py"
       ],
       "source": "tests/docs/test_security_assurance_report_readability.py"
+    },
+    {
+      "entities": [
+        "test:tests/docs/test_storage_handbook.py"
+      ],
+      "source": "tests/docs/test_storage_handbook.py"
     },
     {
       "entities": [
@@ -6039,6 +6209,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "53a62f659d66ded364fd0528bd9f032c425664ec072ff8d885af07a33d82a385"
+    "source_fingerprint": "15bfaa094c5bf0eb4e2d630dad6bd49b2f1adf14852e337c9ef00bfbe7de5fb1"
   }
 }

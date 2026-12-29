@@ -1,0 +1,72 @@
+digraph storage_context {
+  graph [
+    rankdir="TB",
+    splines="spline",
+    compound="true",
+    newrank="true",
+    nodesep="0.34",
+    ranksep="0.58",
+    ratio="compress",
+    pad="0.20",
+    margin="0",
+    outputorder="edgesfirst",
+    bgcolor="#0f172a",
+    fontcolor="#f8fafc",
+    fontname="Arial",
+    label="Where development data goes",
+    labelloc="t",
+    fontsize="20"
+  ];
+  node [
+    fontname="Arial",
+    fontsize="10",
+    color="#94a3b8",
+    fontcolor="#f8fafc",
+    margin="0.12,0.08"
+  ];
+  edge [
+    fontname="Arial",
+    fontsize="8",
+    color="#94a3b8",
+    fontcolor="#cbd5e1",
+    arrowsize="0.72",
+    penwidth="1.15"
+  ];
+  subgraph "cluster_external" {
+    label="External boundary";
+    style="rounded,dashed,filled";
+    color="#64748b";
+    fillcolor="#111827";
+    fontcolor="#f8fafc";
+    penwidth="1.0";
+    "destination" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__destination" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Optional destination</B></FONT><BR/><FONT POINT-SIZE="9">Requires separate admission</FONT><BR/><FONT POINT-SIZE="8"><I>External boundary</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#14532d", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="Optional destination. Requires separate admission", URL="../../../generated/development/storage/system/#component-destination", target="_top", margin="0.10,0.08"];
+  }
+  subgraph "cluster_local" {
+    label="Local checkout";
+    style="rounded,dashed,filled";
+    color="#64748b";
+    fillcolor="#111827";
+    fontcolor="#f8fafc";
+    penwidth="1.0";
+    "checkout" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__checkout" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Git checkout</B></FONT><BR/><FONT POINT-SIZE="9">Supplies source and policy</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#14532d", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="Git checkout. Supplies source and policy", URL="../../../generated/development/storage/system/#component-checkout", target="_top", margin="0.10,0.08"];
+    "guest" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__guest" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Linux workspace</B></FONT><BR/><FONT POINT-SIZE="9">Holds private files and inodes</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#14532d", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="Linux workspace. Holds private files and inodes", URL="../../../generated/development/storage/system/#component-guest", target="_top", margin="0.10,0.08"];
+    "lifecycle" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__lifecycle" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>P3 lifecycle</B></FONT><BR/><FONT POINT-SIZE="9">Binds approval to one effect</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#14532d", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="P3 lifecycle. Binds approval to one effect", URL="../../../generated/development/storage/system/#component-lifecycle", target="_top", margin="0.10,0.08"];
+    "producers" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__producers" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>P4 producers</B></FONT><BR/><FONT POINT-SIZE="9">Own work and references</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#14532d", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="P4 producers. Own work and references", URL="../../../generated/development/storage/system/#component-producers", target="_top", margin="0.10,0.08"];
+  }
+  subgraph "cluster_user" {
+    label="Current user";
+    style="rounded,dashed,filled";
+    color="#64748b";
+    fillcolor="#111827";
+    fontcolor="#f8fafc";
+    penwidth="1.0";
+    "developer" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__developer" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Developer</B></FONT><BR/><FONT POINT-SIZE="9">Chooses scope and reviews outcomes</FONT><BR/><FONT POINT-SIZE="8"><I>Current user</I></FONT></TD></TR></TABLE>>, shape="ellipse", style="rounded,filled", fillcolor="#164e63", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="Developer. Chooses scope and reviews outcomes", URL="../../../generated/development/storage/system/#component-developer", target="_top", margin="0.16,0.11"];
+    "terminal" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__terminal" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Task and IDE</B></FONT><BR/><FONT POINT-SIZE="9">Routes explicit commands</FONT><BR/><FONT POINT-SIZE="8"><I>Current user</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#0c4a6e", color="#94a3b8", fontcolor="#f8fafc", penwidth="1.25", tooltip="Task and IDE. Routes explicit commands", URL="../../../generated/development/storage/system/#component-terminal", target="_top", margin="0.10,0.08"];
+  }
+  "developer" -> "terminal" [label="selects", tooltip="selects", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+  "terminal" -> "producers" [label="invokes", tooltip="invokes", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+  "checkout" -> "producers" [label="supplies inputs", tooltip="supplies inputs", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+  "producers" -> "guest" [label="own outputs", tooltip="own outputs", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+  "terminal" -> "lifecycle" [label="requests review", tooltip="requests review", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+  "lifecycle" -> "destination" [label="approved preservation", tooltip="approved preservation", style="solid", arrowhead="normal", color="#cbd5e1", fontcolor="#cbd5e1", penwidth="1.15", arrowsize="0.72"];
+}

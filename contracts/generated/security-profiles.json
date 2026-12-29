@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "be6f44c2ff8af90546093b40f08a825e6f4cf71f04774e2b8b7ab16d2405101c",
+    "aggregate_fingerprint": "cd9945e4a5a99149f9f15714e6fbe434c326c7fa747a236b24ca1c55076babcb",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -14,7 +14,7 @@
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security.py": "c774c3f1b969c9521ad77bbab077f0aad5387c561e7f05f6199ac334eca56169",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_policy.py": "d10297041ab44e41be3991a06c68cab24832fe86cd985141f1f286c04cd7ba70",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "generated"
   },

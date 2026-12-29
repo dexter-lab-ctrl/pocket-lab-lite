@@ -29103,24 +29103,26 @@
     },
     {
       "affected_components": [
+        "documentation",
         "repository tooling"
       ],
       "affects_release": false,
-      "affects_runtime": true,
+      "affects_runtime": false,
       "default": "source-defined/unvalidated",
       "name": "POCKETLAB_STORAGE_ACTION",
-      "owner": "repository tooling",
-      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "scripts/docs/storage/commands.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -30325,47 +30327,51 @@
     },
     {
       "affected_components": [
+        "documentation",
         "repository tooling"
       ],
       "affects_release": false,
-      "affects_runtime": true,
+      "affects_runtime": false,
       "default": "source-defined/unvalidated",
       "name": "POCKETLAB_WATCH_HELPER",
-      "owner": "repository tooling",
-      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "scripts/dev/lite/storage_watch_native.py"
+        "scripts/dev/lite/storage_watch_native.py",
+        "scripts/docs/storage/commands.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
     {
       "affected_components": [
+        "documentation",
         "repository tooling"
       ],
       "affects_release": false,
-      "affects_runtime": true,
+      "affects_runtime": false,
       "default": "source-defined/unvalidated",
       "name": "POCKETLAB_WATCH_SHA256",
-      "owner": "repository tooling",
-      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
       "related_troubleshooting": [
         "Development Troubleshooting",
         "Production Troubleshooting"
       ],
       "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
-      "restart_required": "source-dependent",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
-        "scripts/dev/lite/storage_watch_native.py"
+        "scripts/dev/lite/storage_watch_native.py",
+        "scripts/docs/storage/commands.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

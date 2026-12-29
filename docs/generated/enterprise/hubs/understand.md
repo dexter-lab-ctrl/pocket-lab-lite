@@ -12,6 +12,7 @@ confidence: generated
 <div class="pl-page-lede"><strong>Architecture, runtime topology, knowledge, data flows, and decisions.</strong><p>Choose by task or question. Canonical technical pages are linked, not duplicated.</p></div>
 
 <div class="pl-card-grid">
+<article class="pl-card"><span class="pl-card-kicker">Development storage map</span><p>Local development tooling and its authority boundaries.</p><a class="pl-intent-link" href="../../../development/storage/system/">Open Development storage map</a></article>
 <article class="pl-card"><span class="pl-card-kicker">System architecture</span><p>Architecture overview derived from canonical architecture metadata.</p><a class="pl-intent-link" href="../../../production/architecture/">Open System architecture</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Complete system map</span><p>End-to-end system map and ownership boundaries.</p><a class="pl-intent-link" href="../../../production/architecture/complete-system/">Open Complete system map</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Components</span><p>Generated component catalog; specialist component pages remain discoverable here.</p><a class="pl-intent-link" href="../../../production/architecture/component-catalog/">Open Components</a></article>

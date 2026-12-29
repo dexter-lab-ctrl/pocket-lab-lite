@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "111907a742875c5016c46681b83bd0e746db735b19abb09ac0b0189dcbe50cf2",
+    "aggregate_fingerprint": "af6296ff4c54d37489580c8abbef3f8ef704a6ebf2164db12b2e3cb2996457c2",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -194,7 +194,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/workflow_engine.py": "8b38469e72f0e45e0acadcdb7021566866a34e3554e3ba8dec5162d13195350f",
       "pocket-lab-final-structure/runtime/api_fastapi/services/workflow_projection_process.py": "4c04d20f82755df4a13c98a441b190ba94223a8251942608aab210ea544c8825",
       "pocket-lab-final-structure/runtime/api_fastapi/services/workload_admission.py": "4e9e4400b0b3a16e98e388aa4ce169124b3fb437cfbf33b59c322b42a8a87585",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "generated"
   },

@@ -4894,6 +4894,266 @@
     },
     {
       "confidence": "source-derived",
+      "description": "Reconciles unique allocations (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-allocation",
+      "name": "Development storage · R01 accounting",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_accounting_sqlite.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Supplies source and policy (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-checkout",
+      "name": "Development storage · Git checkout",
+      "source_refs": [
+        "Taskfile.yml",
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Fences enrolled workspaces (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-coordination",
+      "name": "Development storage · R04 coordination",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_r04_coordination.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Accepts an opt-in message (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-desktop",
+      "name": "Development storage · Desktop helper",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage-watch/windows/Program.cs"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Requires separate admission (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-destination",
+      "name": "Development storage · Optional destination",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_provider.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Chooses scope and reviews outcomes (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-developer",
+      "name": "Development storage · Developer",
+      "source_refs": [
+        "Taskfile.yml",
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Holds private files and inodes (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-guest",
+      "name": "Development storage · Linux workspace",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_capacity.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Investigation and producer hygiene (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-history",
+      "name": "Development storage · P0 to P1B",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/docs_scratch_lifecycle.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Compares bounded history (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-insights",
+      "name": "Development storage · Insights JSON",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_insights.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Binds approval to one effect (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-lifecycle",
+      "name": "Development storage · P3 lifecycle",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_execution.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Observes within budget (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-maintenance",
+      "name": "Development storage · P5 maintenance",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_maintenance.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Samples stage demand (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-peaks",
+      "name": "Development storage · R02 peak",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_r02_measurement.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Has independent free space (external).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-physical",
+      "name": "Development storage · Backing volume",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_pressure.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Classifies and protects (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-policy",
+      "name": "Development storage · P2 policy",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_policy.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Own work and references (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-producers",
+      "name": "Development storage · P4 producers",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_references.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Checks original terminal proof (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-recovery",
+      "name": "Development storage · R03 recovery",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_p5_recovery.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Requests Observe only (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-schedule",
+      "name": "Development storage · R05 timer",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/dev_storage_schedule.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Routes explicit commands (user).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-terminal",
+      "name": "Development storage · Task and IDE",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_catalog.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Binds protected work to approval (protected).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-trust",
+      "name": "Development storage · Qualification custody",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/qualification_trust_capsule.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "Records alerts and delivery state (local).",
+      "domain": "documentation",
+      "id": "glossary:development-storage-watch",
+      "name": "Development storage · Watch SQLite",
+      "source_refs": [
+        "architecture/metadata/development-storage.yml",
+        "docs/development/storage/index.md",
+        "scripts/dev/lite/storage_watch_db.py"
+      ],
+      "type": "glossary"
+    },
+    {
+      "confidence": "source-derived",
       "description": "The server-side canonical state that survives process restarts and is authoritative over derived projections.",
       "domain": "architecture",
       "id": "glossary:durable-authority",
@@ -17692,6 +17952,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/docs/storage-handbook.spec.ts",
+      "name": "tests/docs/storage-handbook.spec.ts",
+      "source_refs": [
+        "tests/docs/storage-handbook.spec.ts"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/docs/test_codebase_map.py",
       "name": "tests/docs/test_codebase_map.py",
       "source_refs": [
@@ -17872,6 +18143,17 @@
       "name": "tests/docs/test_security_assurance_report_readability.py",
       "source_refs": [
         "tests/docs/test_security_assurance_report_readability.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/docs/test_storage_handbook.py",
+      "name": "tests/docs/test_storage_handbook.py",
+      "source_refs": [
+        "tests/docs/test_storage_handbook.py"
       ],
       "type": "test"
     },
@@ -22103,6 +22385,20 @@
       "id": "rel:075dbd8146b87243",
       "source": "domain:identity",
       "target": "reason:qualification_machine_authority_unproved",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:0763f97a8ab9b136",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-destination",
       "type": "owns"
     },
     {
@@ -29328,6 +29624,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:23c4ae998ee86036",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-insights",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_complete_documentation_platform.py"
       ],
       "id": "rel:23cdac2fdfafd05d",
@@ -30142,6 +30452,20 @@
       "source": "journey:device-reconnect",
       "target": "component:agent-recovery",
       "type": "uses"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:261bf7255cf63be3",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-developer",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -37309,6 +37633,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:41af9d4ea41d9524",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-trust",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_ux_maturity_contract.py"
       ],
       "id": "rel:41b77318340a5e1b",
@@ -41488,6 +41826,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:5238aaa6fcfa8e71",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-maintenance",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-sqlite-schema.json"
       ],
       "id": "rel:5241b316f9443ef4",
@@ -42095,6 +42447,20 @@
       "id": "rel:54dfaea90c9b60fa",
       "source": "reason:disabled",
       "target": "test:tests/backend/test_lite_qualification_owner.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/docs/test_storage_handbook.py"
+      ],
+      "id": "rel:54e3a8906536ccf2",
+      "source": "journey:documentation-generation",
+      "target": "test:tests/docs/test_storage_handbook.py",
       "type": "verified_by"
     },
     {
@@ -45182,6 +45548,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:61397d888b4c2ff1",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-watch",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_complete_documentation_platform.py"
       ],
       "id": "rel:61444d43a6f3350a",
@@ -47184,6 +47564,20 @@
       "id": "rel:69c196e4cacbfc89",
       "source": "domain:owner-operations",
       "target": "api:post:/api/lite/owner-operations/client-pairings/challenge",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:69c73a8da11472ed",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-desktop",
       "type": "owns"
     },
     {
@@ -51153,6 +51547,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:77fa78966af1ab96",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-history",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-asyncapi.json"
       ],
       "id": "rel:78382bc104f63b1d",
@@ -51909,6 +52317,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:7be14e8eebd9584a",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-checkout",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_development_documentation_platform.py"
       ],
       "id": "rel:7bec89988aa802b1",
@@ -52559,6 +52981,20 @@
       "id": "rel:7e227a2c40af9602",
       "source": "reason:shutdown",
       "target": "test:tests/backend/test_lite_dispatch_admission_logging.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/docs/test_storage_handbook.py"
+      ],
+      "id": "rel:7e2a0be81449da8e",
+      "source": "domain:validation",
+      "target": "test:tests/docs/test_storage_handbook.py",
       "type": "verified_by"
     },
     {
@@ -53551,6 +53987,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:8282fba9905d1235",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-guest",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/parity/test_api_contract_fences.py"
       ],
       "id": "rel:82836c0544e0aee8",
@@ -54361,6 +54811,20 @@
       "source": "reason:qualification_machine_authority_unproved",
       "target": "test:tests/docs/test_living_knowledgebase.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:865ca7da9af7a421",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-terminal",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -57542,6 +58006,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:92c836a0b34c904f",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-policy",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "pocket-lab-final-structure/runtime/api_fastapi/routers/lite.py",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/lite_identity_p1.py",
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_identity_auth.py",
@@ -58023,6 +58501,20 @@
       "source": "component:checkpoints-retention",
       "target": "test:tests/docs/test_documentation_presentation_polish.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:95395169bb123d89",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-allocation",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -64642,6 +65134,20 @@
       "source": "component:agent-recovery",
       "target": "test:tests/docs/test_enterprise_completion.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:aff0cb277ca89179",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-peaks",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -73012,6 +73518,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:d29547af7c41adcf",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-physical",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_fleet_multi_role_authorization.py"
       ],
       "id": "rel:d2bfdc83bb12302f",
@@ -73284,6 +73804,20 @@
       "source": "api:get:/api/lite/devices/{device_id}",
       "target": "table:device_role_assignments",
       "type": "reads"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:d3aaa61a812d203a",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-producers",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -74069,6 +74603,20 @@
       "source": "domain:security",
       "target": "test:tests/docs/documentation-ia.spec.ts",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:d6bc381735c37120",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-lifecycle",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -77177,6 +77725,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:e395310d3446cdb9",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-recovery",
+      "type": "owns"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/docs/test_living_knowledgebase.py"
       ],
       "id": "rel:e39e3a3386eb8b21",
@@ -78664,6 +79226,20 @@
       "source": "api:get:/api/lite/system-health/intelligence",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
       "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:e8b62e40c2d25474",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-schedule",
+      "type": "owns"
     },
     {
       "derivation": {
@@ -80876,6 +81452,20 @@
       "source": "journey:change-password",
       "target": "api:post:/api/lite/identity/owner-claim/passkey/options",
       "type": "calls"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "architecture/metadata/development-storage.yml"
+      ],
+      "id": "rel:f1feafeb186c6319",
+      "source": "domain:documentation",
+      "target": "glossary:development-storage-coordination",
+      "type": "owns"
     },
     {
       "derivation": {

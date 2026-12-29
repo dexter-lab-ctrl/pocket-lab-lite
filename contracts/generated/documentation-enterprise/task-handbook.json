@@ -85,11 +85,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_credentials.py revoke {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:credentials:revoke",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -98,9 +98,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_credentials.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:credentials:revoke",
       "outputs": [],
       "promotes_evidence": false,
@@ -110,13 +108,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_credentials_c_revoke",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -125,11 +125,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_credentials.py rotate {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:credentials:rotate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -138,9 +138,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_credentials.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:credentials:rotate",
       "outputs": [],
       "promotes_evidence": false,
@@ -150,13 +148,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_credentials_c_rotate",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -165,11 +165,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py bootstrap {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:fresh-bootstrap",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -178,9 +178,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-r01-live-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:fresh-bootstrap",
       "outputs": [],
       "promotes_evidence": false,
@@ -197,6 +195,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_fresh-bootstrap",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -205,11 +205,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py establish {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:fresh-establish",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -218,9 +218,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-r01-live-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:fresh-establish",
       "outputs": [],
       "promotes_evidence": false,
@@ -230,13 +228,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_fresh-establish",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -245,11 +245,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py fresh-qualify {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:fresh-qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -258,9 +258,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-r01-live-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:fresh-qualify",
       "outputs": [],
       "promotes_evidence": false,
@@ -270,13 +268,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_fresh-qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -285,11 +285,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B /opt/pocketlab-qualification/bootstrap/source/scripts/dev/lite/qualification_p5_authorization.py authorize --owner-public-key \"{{.OWNER_PUBLIC_KEY}}\" --private-key \"{{.OWNER_PRIVATE_KEY}}\" --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:authorize",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -315,6 +315,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_authorize",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -323,11 +325,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py fresh-prepare --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:fresh-prepare",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -336,9 +338,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-p5-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:p5:fresh-prepare",
       "outputs": [],
       "promotes_evidence": false,
@@ -348,13 +348,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_fresh-prepare",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -363,11 +365,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py prepare --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:prepare",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -376,9 +378,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-p5-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:p5:prepare",
       "outputs": [],
       "promotes_evidence": false,
@@ -388,13 +388,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_prepare",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -403,11 +405,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py qualify --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -416,9 +418,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-p5-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:p5:qualify",
       "outputs": [],
       "promotes_evidence": false,
@@ -428,13 +428,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -443,11 +445,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py resume --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:resume",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -456,9 +458,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-p5-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:p5:resume",
       "outputs": [],
       "promotes_evidence": false,
@@ -468,13 +468,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_resume",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -483,11 +485,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-p5-qualification.py status --json"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:p5:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -496,9 +498,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-p5-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:p5:status",
       "outputs": [],
       "promotes_evidence": false,
@@ -508,13 +508,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_p5_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -523,11 +525,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_host_admin.py request-reconcile {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:admin-request",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -536,9 +538,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_host_admin.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:admin-request",
       "outputs": [],
       "promotes_evidence": false,
@@ -548,13 +548,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_admin-request",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -563,11 +565,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:enrollment:prepare",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -576,9 +578,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_host_enrollment.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:enrollment:prepare",
       "outputs": [],
       "promotes_evidence": false,
@@ -588,13 +588,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_enrollment_c_prepare",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -603,11 +605,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py prepare-review-package {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:enrollment:review-package",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -616,9 +618,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_host_enrollment.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:enrollment:review-package",
       "outputs": [],
       "promotes_evidence": false,
@@ -628,13 +628,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_enrollment_c_review-package",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -643,11 +645,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=scripts/dev/lite {{.PYTHON}} scripts/dev/lite/qualification_host_enrollment.py status {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:enrollment:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -656,9 +658,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_host_enrollment.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:enrollment:status",
       "outputs": [],
       "promotes_evidence": false,
@@ -668,13 +668,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_enrollment_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -683,11 +685,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=scripts/dev/lite sudo -n env -i PATH=/usr/bin:/bin LANG=C LC_ALL=C PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/dev/lite/qualification_host_enrollment.py prepare-upgrade-review-package {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:enrollment:upgrade-review-package",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -696,9 +698,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_host_enrollment.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:enrollment:upgrade-review-package",
       "outputs": [],
       "promotes_evidence": false,
@@ -708,13 +708,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_enrollment_c_upgrade-review-package",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -723,13 +725,13 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "set -eu\ntool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'\nindex='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/history-retention-index.json'\nif ! sudo -n test -r \"$tool\"; then\n  echo \"QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed.\" >&2\n  exit 2\nfi\nif sudo -n test -e \"$index\"; then\n  if ! state=\"$(sudo -n cat \"$index\" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"status\", \"\"))')\"; then\n    echo \"QTC cold-storage stopped: retention index is unreadable: $index. No files were changed.\" >&2\n    exit 2\n  fi\n  if [ \"$state\" = 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then\n    if ! run_path=\"$(sudo -n cat \"$index\" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"run_path\", \"\"))')\"; then\n      echo \"QTC cold-storage stopped: completed retention index has an unreadable run path: $index. No files were changed.\" >&2\n      exit 2\n    fi\n    case \"$run_path\" in\n      /mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification/qtc-history-retention-*) ;;\n      *)\n        echo \"QTC cold-storage stopped: completed retention index points outside the fixed NAS archive root. No files were changed.\" >&2\n        exit 2\n        ;;\n    esac\n    if [ -z \"$run_path\" ] || ! sudo -n test -f \"$run_path/run-manifest.json\"; then\n      echo \"QTC cold-storage stopped: retention index says complete but its NAS run manifest is missing. No files were changed.\" >&2\n      exit 2\n    fi\n    if ! run_status=\"$(sudo -n cat \"$run_path/run-manifest.json\" | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin).get(\"status\", \"\"))')\"; then\n      echo \"QTC cold-storage stopped: completed NAS run manifest is unreadable. No files were changed.\" >&2\n      exit 2\n    fi\n    if [ \"$run_status\" != 'ARCHIVED_VERIFIED_AND_REMOVED' ]; then\n      echo \"QTC cold-storage stopped: retention index says complete but the NAS run is not final ($run_status). No files were changed.\" >&2\n      exit 2\n    fi\n    echo \"QTC cold-storage already complete: verified historical archive is recorded at $run_path; no files were changed.\"\n    exit 0\n  fi\nfi\nsudo -n /bin/sh -c '\n  set -eu\n  umask 077\n  exec /usr/bin/env -i \\\n    PATH=/usr/bin:/bin \\\n    LANG=C \\\n    LC_ALL=C \\\n    PYTHONNOUSERSITE=1 \\\n    PYTHONDONTWRITEBYTECODE=1 \\\n    /usr/bin/python3 -B \\\n    /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \\\n    archive\n'\n"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [
         "lite:dev:qualification:qtc:history:mount-check"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:history:archive",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -757,6 +759,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_history_c_archive",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -765,11 +769,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "set -eu\nmount_path='/mnt/pocketlab-nas'\narchive_root='/mnt/pocketlab-nas/Pocket-Lab-Lite-Dev/archives/qualification'\nmount_info=\"$(findmnt -rn -T \"$archive_root\" -o TARGET,FSTYPE 2>/dev/null || true)\"\nif [ \"$mount_info\" != \"$mount_path cifs\" ] && [ \"$mount_info\" != \"$mount_path smb3\" ]; then\n  echo \"QTC cold-storage stopped: expected CIFS mount $mount_path is not present (findmnt: ${mount_info:-none}). No files were changed.\" >&2\n  exit 2\nfi\nif [ ! -d \"$archive_root\" ]; then\n  echo \"QTC cold-storage stopped: fixed NAS archive root is unavailable: $archive_root. No files were changed.\" >&2\n  exit 2\nfi\n"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:history:mount-check",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -788,13 +792,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_history_c_mount-check",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -803,13 +809,13 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "set -eu\ntool='/opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py'\nif ! sudo -n test -r \"$tool\"; then\n  echo \"QTC cold-storage stopped: protected retention helper is unavailable: $tool. No files were changed.\" >&2\n  exit 2\nfi\nsudo -n /bin/sh -c '\n  set -eu\n  umask 077\n  exec /usr/bin/env -i \\\n    PATH=/usr/bin:/bin \\\n    LANG=C \\\n    LC_ALL=C \\\n    PYTHONNOUSERSITE=1 \\\n    PYTHONDONTWRITEBYTECODE=1 \\\n    /usr/bin/python3 -B \\\n    /opt/pocketlab-qualification/bootstrap/publisher-upgrade/retention-tool/qtc_history_retention.py \\\n    preflight\n'\n"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [
         "lite:dev:qualification:qtc:history:mount-check"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:history:preflight",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -837,6 +843,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_history_c_preflight",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -845,11 +853,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_trust_capsule.py discover {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:qtc:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -858,9 +866,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_trust_capsule.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:qtc:status",
       "outputs": [],
       "promotes_evidence": false,
@@ -870,13 +876,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_qtc_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -885,11 +893,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:authority",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -898,9 +906,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_authority.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:authority",
       "outputs": [],
       "promotes_evidence": false,
@@ -910,13 +916,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_authority",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -925,11 +933,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_external.py -k c3"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:c3",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -938,9 +946,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_external.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:c3",
       "outputs": [],
       "promotes_evidence": false,
@@ -950,13 +956,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_c3",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -965,11 +973,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k cli"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:cli",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -978,9 +986,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:cli",
       "outputs": [],
       "promotes_evidence": false,
@@ -990,13 +996,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_cli",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1005,11 +1013,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k orchestration"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:orchestration",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1018,9 +1026,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:orchestration",
       "outputs": [],
       "promotes_evidence": false,
@@ -1030,13 +1036,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_orchestration",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1045,11 +1053,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_producers.py"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:producers",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1058,9 +1066,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_producers.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:producers",
       "outputs": [],
       "promotes_evidence": false,
@@ -1070,13 +1076,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_producers",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1085,11 +1093,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=scripts/dev/lite:tests/dev PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qtc_source.py tests/dev/test_dev_storage_qtc_enrollment.py tests/dev/test_dev_storage_qtc_ote.py tests/dev/test_dev_storage_qtc_containment.py tests/dev/test_dev_storage_qtc_owner_package.py tests/dev/test_dev_storage_qtc_readiness.py"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:qtc",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1098,14 +1106,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qtc_containment.py",
-        "tests/dev/test_dev_storage_qtc_enrollment.py",
-        "tests/dev/test_dev_storage_qtc_ote.py",
-        "tests/dev/test_dev_storage_qtc_owner_package.py",
-        "tests/dev/test_dev_storage_qtc_readiness.py",
-        "tests/dev/test_dev_storage_qtc_source.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:qtc",
       "outputs": [],
       "promotes_evidence": false,
@@ -1115,13 +1116,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_qtc",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1130,11 +1133,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k recovery"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:recovery",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1143,9 +1146,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:recovery",
       "outputs": [],
       "promotes_evidence": false,
@@ -1155,13 +1156,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_recovery",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -1170,11 +1173,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k runtime"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:runtime",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1183,9 +1186,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:runtime",
       "outputs": [],
       "promotes_evidence": false,
@@ -1195,13 +1196,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_runtime",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -1210,11 +1213,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_authority.py tests/dev/test_dev_storage_qli_runtime_readback.py -k \"signer or readback\""
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:signer",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1223,10 +1226,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_authority.py",
-        "tests/dev/test_dev_storage_qli_runtime_readback.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:signer",
       "outputs": [],
       "promotes_evidence": false,
@@ -1236,13 +1236,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_signer",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -1251,11 +1253,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_qli_orchestration.py -k storage"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:regression:storage",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1264,9 +1266,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "tests/dev/test_dev_storage_qli_orchestration.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:regression:storage",
       "outputs": [],
       "promotes_evidence": false,
@@ -1276,13 +1276,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_regression_c_storage",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1291,11 +1293,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py activate {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:runtime:machine-activate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1304,9 +1306,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_machine_controller.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:runtime:machine-activate",
       "outputs": [],
       "promotes_evidence": false,
@@ -1316,13 +1316,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_runtime_c_machine-activate",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -1331,11 +1333,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py prepare {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:runtime:machine-prepare",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1344,9 +1346,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_machine_controller.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:runtime:machine-prepare",
       "outputs": [],
       "promotes_evidence": false,
@@ -1356,13 +1356,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_runtime_c_machine-prepare",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -1371,11 +1373,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_machine_controller.py revoke {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:runtime:machine-revoke",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1384,9 +1386,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_machine_controller.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:runtime:machine-revoke",
       "outputs": [],
       "promotes_evidence": false,
@@ -1396,13 +1396,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_runtime_c_machine-revoke",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -1411,11 +1413,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/run-r01-live-qualification.py setup {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:setup",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1424,9 +1426,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/run-r01-live-qualification.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:setup",
       "outputs": [],
       "promotes_evidence": false,
@@ -1436,13 +1436,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_setup",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1451,11 +1453,11 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/qualification_os_prerequisites.py install {{.CLI_ARGS}}"
+        "Protected wrapper. See Taskfile source."
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:qualification:setup:os",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1464,9 +1466,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/qualification_os_prerequisites.py"
-      ],
+      "inputs": [],
       "name": "lite:dev:qualification:setup:os",
       "outputs": [],
       "promotes_evidence": false,
@@ -1483,6 +1483,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Privileged setup or custody",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_qualification_c_setup_c_os",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1535,7 +1537,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:scratch:prepare",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1556,13 +1558,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_dev_c_scratch_c_prepare",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1575,7 +1579,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1596,13 +1600,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Inspection with explicit refresh",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1615,7 +1621,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:alerts",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1643,6 +1649,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_alerts",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1655,7 +1663,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:alerts:acknowledge",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1676,13 +1684,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local acknowledgement",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_alerts_c_acknowledge",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Documentation loop"
     },
@@ -1695,7 +1705,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:completion",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1723,6 +1733,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_completion",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1735,7 +1747,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:doctor",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1763,6 +1775,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_doctor",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1778,7 +1792,7 @@
         "POCKETLAB_STORAGE_ARTIFACT_ID",
         "POCKETLAB_STORAGE_MANIFEST"
       ],
-      "example_invocation": "task lite:dev:storage:explain",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1806,6 +1820,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_explain",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1818,7 +1834,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:help",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1846,6 +1862,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_help",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1858,7 +1876,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:history",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1886,6 +1904,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_history",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1898,7 +1918,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:insights",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1926,6 +1946,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_insights",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1938,7 +1960,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:inventory",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1966,6 +1988,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_inventory",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -1978,7 +2002,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:assisted",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -1999,13 +2023,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Evidence refresh",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_assisted",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2018,7 +2044,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:automatic",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2039,13 +2065,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Evidence refresh",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_automatic",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2058,7 +2086,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:observe",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2079,13 +2107,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Evidence refresh",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_observe",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2098,7 +2128,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:pause",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2119,13 +2149,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_pause",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2138,7 +2170,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:preview",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2166,6 +2198,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_preview",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2178,7 +2212,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:resume",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2199,13 +2233,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_resume",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2218,7 +2254,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:schedule:disable",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2239,13 +2275,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_schedule_c_disable",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2258,7 +2296,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:schedule:enable",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2279,13 +2317,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_schedule_c_enable",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2298,7 +2338,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:schedule:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2326,6 +2366,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_schedule_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2338,7 +2380,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:maintenance:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2366,6 +2408,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_maintenance_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2378,7 +2422,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:notifications:disable",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2399,13 +2443,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_notifications_c_disable",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2418,7 +2464,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:notifications:enable",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2439,13 +2485,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Local configuration",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_notifications_c_enable",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2458,7 +2506,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:notifications:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2486,6 +2534,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_notifications_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2498,7 +2548,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:notifications:test",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2519,13 +2569,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Desktop delivery",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_notifications_c_test",
       "validation_outcome": "gate-defined",
       "workflow_group": "Development loop"
     },
@@ -2539,9 +2591,14 @@
         "task lite:dev:storage:release:syft",
         "task lite:dev:storage:release:zip"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:storage:policy:regression",
+        "lite:dev:storage:policy:validate",
+        "lite:dev:storage:release:syft",
+        "lite:dev:storage:release:zip"
+      ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p2:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -2565,13 +2622,15 @@
       "requires_termux": false,
       "requires_wsl2": true,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": true,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p2_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -2586,7 +2645,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:admission",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2609,13 +2668,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_admission",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2630,7 +2691,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:archive",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2653,13 +2714,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_archive",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2675,7 +2738,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:capacity",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2699,13 +2762,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_capacity",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2720,7 +2785,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:directory-restore",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2750,6 +2815,8 @@
         "runtime_mutation": true
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_directory-restore",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -2764,7 +2831,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:general-archive",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2787,13 +2854,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_general-archive",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2808,7 +2877,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:history",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2831,13 +2900,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_history",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2852,7 +2923,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:inventory",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2875,13 +2946,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_inventory",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2896,7 +2969,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:provider",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2919,13 +2992,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_provider",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -2940,7 +3015,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:recovery",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -2963,13 +3038,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_recovery",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -2984,7 +3061,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3013,13 +3090,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -3035,7 +3114,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p3:validate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3070,13 +3149,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_p3_c_validate",
       "validation_outcome": "gate-defined",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -3089,7 +3170,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:browser:managed",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3110,13 +3191,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Producer work",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_p4_c_browser_c_managed",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3131,7 +3214,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c1:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3158,13 +3241,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c1_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3179,7 +3264,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c2:authority:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3205,13 +3290,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_authority_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3233,7 +3320,7 @@
         "POCKETLAB_P4_C2_C3_QUIESCENCE_RECORD",
         "POCKETLAB_P4_C2_C3_REVIEW_ROOT"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c2:c3:handoff",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3255,13 +3342,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_c3_c_handoff",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3276,7 +3365,7 @@
       "environment": [
         "POCKETLAB_P4_ENFORCEMENT_WORKSPACE"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c2:enforcement:discover",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3297,13 +3386,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_enforcement_c_discover",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3318,7 +3409,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c2:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3348,13 +3439,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3370,7 +3463,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c2:source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3412,13 +3505,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3434,7 +3529,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c2:standard",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3474,13 +3569,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c2_c_standard",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3518,7 +3615,7 @@
         "POCKETLAB_P4_C3_REVIEWER_PUBLIC_KEY",
         "POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c3:authority",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3545,13 +3642,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_authority",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3579,7 +3678,7 @@
         "POCKETLAB_P4_C3_SOURCE_TREE",
         "POCKETLAB_P4_C3_WORKSPACE_IDENTITY"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c3:current-source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3603,13 +3702,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_current-source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3623,7 +3724,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c3:custodian",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3645,13 +3746,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_custodian",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3666,7 +3769,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c3:historical",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3689,13 +3792,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_historical",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3711,7 +3816,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c3:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3737,13 +3842,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3758,7 +3865,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c3:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3786,13 +3893,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3830,7 +3939,7 @@
         "POCKETLAB_P4_C3_REVIEWER_UID",
         "POCKETLAB_P4_C3_SERVICE_PUBLIC_KEY"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c3:reviewer",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3854,13 +3963,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c3_c_reviewer",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3873,7 +3984,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c4-c6:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3894,13 +4005,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c4-c6_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -3915,7 +4028,7 @@
       "environment": [
         "POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c4-c6:standard:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3936,13 +4049,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c4-c6_c_standard_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -3957,7 +4072,7 @@
       "environment": [
         "POCKETLAB_P4_STAGE2C_EVIDENCE_ROOT"
       ],
-      "example_invocation": "task lite:dev:storage:p4:c4-c6:standard:replay",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -3978,13 +4093,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c4-c6_c_standard_c_replay",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -3997,7 +4114,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c4:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4018,13 +4135,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c4_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4037,7 +4156,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c4:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4059,13 +4178,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c4_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4078,7 +4199,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c5:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4099,13 +4220,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c5_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4118,7 +4241,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c5:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4141,13 +4264,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c5_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Documentation loop"
     },
@@ -4160,7 +4285,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c6:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4181,13 +4306,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c6_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4200,7 +4327,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:c6:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4223,13 +4350,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_c6_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4245,7 +4374,7 @@
         "POCKETLAB_P4_CACHE_INTENT",
         "POCKETLAB_P4_TOOL_ID"
       ],
-      "example_invocation": "task lite:dev:storage:p4:cache:regenerate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4266,13 +4395,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Producer work",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_p4_c_cache_c_regenerate",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4287,7 +4418,7 @@
       "environment": [
         "POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"
       ],
-      "example_invocation": "task lite:dev:storage:p4:q8-003:standard:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4308,13 +4439,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_q8-003_c_standard_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4329,7 +4462,7 @@
       "environment": [
         "POCKETLAB_P4_Q8_003_EVIDENCE_ROOT"
       ],
-      "example_invocation": "task lite:dev:storage:p4:q8-003:standard:replay",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4350,13 +4483,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_q8-003_c_standard_c_replay",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4375,7 +4510,7 @@
         "POCKETLAB_P4_REVIEW",
         "POCKETLAB_P4_SIGNED_DIR"
       ],
-      "example_invocation": "task lite:dev:storage:p4:qualification:assemble",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4396,13 +4531,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_assemble",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4421,7 +4558,7 @@
         "POCKETLAB_P4_PREVIOUS_RECEIPT",
         "POCKETLAB_P4_REVIEW"
       ],
-      "example_invocation": "task lite:dev:storage:p4:qualification:case",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4442,13 +4579,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_case",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4467,7 +4606,7 @@
         "POCKETLAB_P4_EXPECTED_TREE",
         "POCKETLAB_P4_EXPECTED_WORKSPACE"
       ],
-      "example_invocation": "task lite:dev:storage:p4:qualification:preflight",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4488,13 +4627,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_preflight",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "API-validation loop"
     },
@@ -4513,7 +4654,7 @@
         "POCKETLAB_P4_PREVIOUS_RECEIPT",
         "POCKETLAB_P4_REVIEW"
       ],
-      "example_invocation": "task lite:dev:storage:p4:qualification:real-case",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4534,13 +4675,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_real-case",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4559,7 +4702,7 @@
         "POCKETLAB_P4_INDEPENDENT_KEY",
         "POCKETLAB_P4_REVIEW"
       ],
-      "example_invocation": "task lite:dev:storage:p4:qualification:sign-case",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4580,13 +4723,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_sign-case",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4602,7 +4747,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:qualification:static",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4630,13 +4775,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_qualification_c_static",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Security-analysis loop"
     },
@@ -4651,7 +4798,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4694,13 +4841,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4715,7 +4864,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:source:managed",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4738,13 +4887,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Producer work",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_p4_c_source_c_managed",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4757,7 +4908,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p4:standard:preflight",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4778,13 +4929,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/assurance.md#task-lite_c_dev_c_storage_c_p4_c_standard_c_preflight",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4797,7 +4950,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:accounting",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4819,13 +4972,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_accounting",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4838,7 +4993,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:admission",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4859,13 +5014,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_admission",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4878,7 +5035,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:policy",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4899,13 +5056,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_policy",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4919,7 +5078,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:authority",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4945,13 +5104,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_authority",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -4964,7 +5125,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:authority-matrix",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -4985,13 +5146,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_authority-matrix",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5004,7 +5167,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:deterministic",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5027,13 +5190,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_deterministic",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5046,7 +5211,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:durability",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5068,13 +5233,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_durability",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5087,7 +5254,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:qualify",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5108,13 +5275,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_qualify",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5127,7 +5296,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5164,13 +5333,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Runtime-evidence loop"
     },
@@ -5183,7 +5354,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:resume",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5204,13 +5375,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_resume",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5223,7 +5396,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:run-status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5244,13 +5417,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_run-status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5263,7 +5438,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:source-status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5284,13 +5459,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_source-status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5303,7 +5480,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:live:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5324,13 +5501,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_live_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5343,7 +5522,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:native",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5366,13 +5545,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_native",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5384,9 +5565,11 @@
         "task lite:dev:storage:p5:r01:package-c:source",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_c.py"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:storage:p5:r01:package-c:source"
+      ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-c",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5409,13 +5592,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-c",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5428,7 +5613,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-c:source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5449,13 +5634,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-c_c_source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5467,9 +5654,11 @@
         "task lite:dev:storage:p5:r01:package-d:source",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_d.py"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:storage:p5:r01:package-d:source"
+      ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-d",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5492,13 +5681,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-d",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5511,7 +5702,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-d:source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5532,13 +5723,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-d_c_source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5550,9 +5743,11 @@
         "task lite:dev:storage:p5:r01:package-e:source",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_dev_storage_r01_package_e.py"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:storage:p5:r01:package-e:source"
+      ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-e",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5575,13 +5770,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-e",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5594,7 +5791,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-e:source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5615,13 +5812,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-e_c_source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5633,9 +5832,11 @@
         "task lite:dev:storage:p5:r01:package-f:source",
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/dev/test_r01_source_reconciliation.py"
       ],
-      "dependencies": [],
+      "dependencies": [
+        "lite:dev:storage:p5:r01:package-f:source"
+      ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-f",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5658,13 +5859,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-f",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5677,7 +5880,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-f:source",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5698,13 +5901,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-f_c_source",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5718,7 +5923,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:package-q:handover",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5739,13 +5944,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_package-q_c_handover",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Documentation loop"
     },
@@ -5758,7 +5965,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:performance",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5779,13 +5986,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_performance",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5798,7 +6007,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:source-census",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5819,13 +6028,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_source-census",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5838,7 +6049,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:stress",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5859,13 +6070,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_stress",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5878,7 +6091,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r01:validate-result",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5899,13 +6112,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r01_c_validate-result",
       "validation_outcome": "gate-defined",
       "workflow_group": "Development loop"
     },
@@ -5918,7 +6133,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r02:admission",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5940,13 +6155,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r02_c_admission",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5959,7 +6176,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r02:measurement",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -5980,13 +6197,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r02_c_measurement",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -5999,7 +6218,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r02:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6027,6 +6246,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/operations.md#task-lite_c_dev_c_storage_c_p5_c_r02_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6039,7 +6260,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:proposal",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6067,6 +6288,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_abandonment_c_proposal",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6079,7 +6302,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6100,13 +6323,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_abandonment_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6119,7 +6344,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:abandonment:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6147,6 +6372,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_abandonment_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6159,7 +6386,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:phase-b",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6180,13 +6407,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_phase-b",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6199,7 +6428,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:producer-qualification",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6221,13 +6450,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_producer-qualification",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6240,7 +6471,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:reconcile",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6261,13 +6492,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Recovery mutation",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_reconcile",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -6280,7 +6513,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6303,13 +6536,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6322,7 +6557,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:residual",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6343,13 +6578,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_residual",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6362,7 +6599,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:execute",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6383,13 +6620,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Approval-bound effect",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_retained-incomplete_c_execute",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6402,7 +6641,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:proposal",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6430,6 +6669,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_retained-incomplete_c_proposal",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6442,7 +6683,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6464,13 +6705,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_retained-incomplete_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6483,7 +6726,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:retained-incomplete:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6511,6 +6754,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_retained-incomplete_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6523,7 +6768,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r03:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6551,6 +6796,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r03_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Recovery-diagnostics loop"
     },
@@ -6563,7 +6810,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r04:enroll",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6584,13 +6831,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Workspace enrollment",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r04_c_enroll",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6603,7 +6852,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r04:reconcile",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6624,13 +6873,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Recovery mutation",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r04_c_reconcile",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6643,7 +6894,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r04:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6664,13 +6915,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r04_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6683,7 +6936,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r04:status",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6711,6 +6964,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_p5_c_r04_c_status",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6723,7 +6978,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:r05",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6744,13 +6999,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_r05",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6763,7 +7020,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6793,13 +7050,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6812,7 +7071,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:scheduler",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6833,13 +7092,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_scheduler",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6852,7 +7113,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:p5:validate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6873,13 +7134,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/qualification.md#task-lite_c_dev_c_storage_c_p5_c_validate",
       "validation_outcome": "gate-defined",
       "workflow_group": "Development loop"
     },
@@ -6896,7 +7159,7 @@
         "POCKETLAB_STORAGE_ARTIFACT_ID",
         "POCKETLAB_STORAGE_MANIFEST"
       ],
-      "example_invocation": "task lite:dev:storage:plan",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6924,6 +7187,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_plan",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6939,7 +7204,7 @@
         "POCKETLAB_STORAGE_AT",
         "POCKETLAB_STORAGE_FACTS"
       ],
-      "example_invocation": "task lite:dev:storage:policy:evaluate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -6967,6 +7232,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_policy_c_evaluate",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -6983,7 +7250,7 @@
         "POCKETLAB_STORAGE_AT",
         "POCKETLAB_STORAGE_FACTS"
       ],
-      "example_invocation": "task lite:dev:storage:policy:explain",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7011,6 +7278,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_policy_c_explain",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7025,7 +7294,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:policy:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7049,13 +7318,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_policy_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7068,7 +7339,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:policy:validate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7096,6 +7367,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/recovery.md#task-lite_c_dev_c_storage_c_policy_c_validate",
       "validation_outcome": "gate-defined",
       "workflow_group": "Development loop"
     },
@@ -7108,7 +7381,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:preflight",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7136,6 +7409,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_preflight",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7148,7 +7423,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:productivity:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7169,13 +7444,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_productivity_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7188,7 +7465,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7210,13 +7487,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -7231,7 +7510,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:release:syft",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -7254,13 +7533,15 @@
       "requires_termux": false,
       "requires_wsl2": true,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": true,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_release_c_syft",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -7278,7 +7559,7 @@
       "environment": [
         "POCKETLAB_P2_REAL_SYFT"
       ],
-      "example_invocation": "task lite:dev:storage:release:syft:actual",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -7301,13 +7582,15 @@
       "requires_termux": false,
       "requires_wsl2": true,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": true,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Protected qualification",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_release_c_syft_c_actual",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -7323,7 +7606,7 @@
         "lite:dev:scratch:prepare"
       ],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:release:zip",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7347,13 +7630,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_release_c_zip",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },
@@ -7366,7 +7651,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:terminal:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7387,13 +7672,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_terminal_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7406,7 +7693,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:terminal:summary",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7434,6 +7721,8 @@
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Read-only inspection",
+      "storage_reference": "../../development/storage/everyday.md#task-lite_c_dev_c_storage_c_terminal_c_summary",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7446,7 +7735,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:watch:regression",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7467,13 +7756,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_watch_c_regression",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -7486,7 +7777,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:dev:storage:watch:validate",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -7507,13 +7798,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "Taskfile.yml",
+      "storage_effect": "Isolated validation",
+      "storage_reference": "../../development/storage/baseline.md#task-lite_c_dev_c_storage_c_watch_c_validate",
       "validation_outcome": "gate-defined",
       "workflow_group": "Development loop"
     },
@@ -7908,6 +8201,7 @@
         "task lite:docs:runtime:check",
         "task lite:docs:parity:check",
         "task lite:docs:health:check",
+        "task lite:docs:storage:check",
         "task lite:docs:knowledge:check",
         "task lite:docs:codebase-map:check",
         "task lite:docs:intelligence:check",
@@ -7959,6 +8253,7 @@
         "lite:docs:runtime-network:check",
         "lite:docs:runtime:check",
         "lite:docs:security-assurance:check",
+        "lite:docs:storage:check",
         "lite:docs:tools:check"
       ],
       "repository_mutation": true,
@@ -8595,6 +8890,7 @@
         "task lite:docs:parity:generate",
         "task lite:docs:health:generate",
         "task lite:docs:architecture:generate",
+        "task lite:docs:storage:generate",
         "task lite:docs:knowledge:generate",
         "task lite:docs:intelligence:generate",
         "task lite:docs:development:generate",
@@ -8636,6 +8932,7 @@
         "lite:docs:platform:generate",
         "lite:docs:production:generate",
         "lite:docs:runtime:generate",
+        "lite:docs:storage:generate",
         "lite:docs:tools:check"
       ],
       "repository_mutation": true,
@@ -10471,6 +10768,129 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "git ls-files -z | {{.PYTHON}} -B scripts/docs/storage/generate.py check",
+        "task lite:docs:storage:tests"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:docs:storage:check",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "name": "lite:docs:storage:check",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Verify storage sources, effect review, navigation, owned assets and drift",
+      "related_tasks": [
+        "lite:docs:storage:tests"
+      ],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "git ls-files -z | {{.PYTHON}} -B scripts/docs/storage/generate.py generate"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:docs:storage:generate",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "name": "lite:docs:storage:generate",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Generate the offline Development Storage handbook, diagrams and source manifest",
+      "related_tasks": [],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -p no:cacheprovider -q tests/docs/test_storage_handbook.py"
+      ],
+      "dependencies": [],
+      "environment": [],
+      "example_invocation": "task lite:docs:storage:tests",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/docs/test_storage_handbook.py"
+      ],
+      "name": "lite:docs:storage:tests",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Run isolated source and fixture tests for the Development Storage handbook",
+      "related_tasks": [],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "bash scripts/dev/lite/dev-scratch.sh run security-tools -- {{.PYTHON}} scripts/docs/enterprise/supply_chain_automation.py capture {{if .RUN_DIR}}--run-dir {{.RUN_DIR}}{{end}} {{if .INCLUDE_GIT_HISTORY}}--include-git-history{{end}} {{if .SCANNER}}--only {{.SCANNER}}{{end}} {{if .ENABLE_SCANCODE}}--enable-scancode{{end}}"
       ],
       "dependencies": [
@@ -11345,7 +11765,7 @@
         "lite:playwright:preflight"
       ],
       "environment": [],
-      "example_invocation": "task lite:test:docs",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -11369,13 +11789,15 @@
       "requires_termux": false,
       "requires_wsl2": true,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": true,
         "repository_mutation": false,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.docs.yml",
+      "storage_effect": "Producer work",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_test_c_docs",
       "validation_outcome": "gate-defined",
       "workflow_group": "Documentation loop"
     },
@@ -13312,7 +13734,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:playwright:preflight",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -13333,13 +13755,15 @@
       "requires_termux": false,
       "requires_wsl2": true,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": true,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.lite.yml",
+      "storage_effect": "Evidence refresh",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_playwright_c_preflight",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Development loop"
     },
@@ -17982,7 +18406,7 @@
       ],
       "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:release:dry-run",
+      "example_invocation": "Review the storage reference before use",
       "expected_runtime_class": "bounded",
       "failure_modes": [
         "dependency task failure",
@@ -18004,13 +18428,15 @@
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
-      "safe_local": true,
+      "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
         "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.release.yml",
+      "storage_effect": "Producer work",
+      "storage_reference": "../../development/storage/adjacent.md#task-lite_c_release_c_dry-run",
       "validation_outcome": "not-a-validation-task",
       "workflow_group": "Release loop"
     },

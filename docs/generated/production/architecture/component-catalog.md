@@ -16,7 +16,7 @@ validation_status: generated
 
 # Component catalog
 
-This catalog is generated from the canonical architecture model. Component names remain authoritative; icons are supplementary and locally owned.
+This catalog is generated from the canonical architecture model. For local producer responsibilities see the [Development Storage component map](../../development/storage/system.md).
 
 <div class="pl-architecture-table" markdown>
 

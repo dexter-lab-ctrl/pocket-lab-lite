@@ -111,6 +111,22 @@
       "runbook_present": "complete",
       "threat_model_present": "complete",
       "troubleshooting": "complete"
+    },
+    {
+      "api_documented": "not-applicable",
+      "architecture_documented": "complete",
+      "domain": "development-storage",
+      "events_documented": "not-applicable",
+      "evidence_coverage": "partial",
+      "implementation_status": "implemented",
+      "operational_health_modeled": "not-applicable",
+      "ownership": "complete",
+      "privacy_map": "partial",
+      "quality": "partial",
+      "release_impact": "not-applicable",
+      "runbook_present": "complete",
+      "threat_model_present": "partial",
+      "troubleshooting": "complete"
     }
   ]
 }

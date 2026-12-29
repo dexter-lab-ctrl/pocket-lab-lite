@@ -403,9 +403,9 @@
   "fingerprints": {
     "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
     "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-    "documentation": "9e5b05dc7df7c87094821622d2c7eae324fb3b211ec1702c2fcc662231a6d667",
+    "documentation": "85bb0bc6dfc46cbf61cc4ad731bef1604392d1d1b5646d92def440eff0c31d8d",
     "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
-    "operational_health": "61d122885e81fe1a399684623ad3b05d551db56ceb35983d02ed9cd0a6036572"
+    "operational_health": "fa8627e3fe86c8bb7e410b95fd1031c508f6053bdafab82246d16dad4fb7c83e"
   },
   "frontend_version": "1.0.0",
   "implementation_status": "implemented",

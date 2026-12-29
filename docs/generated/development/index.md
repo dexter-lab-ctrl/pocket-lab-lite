@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: f7199b3cf8339d639010086dc6af51510ae81ca3c791f094335bc18ec4265623
+source_fingerprint: d2f4053062669e7aad90c671a6ddc26fc55ac08bf7e3ee939a6af006550ff98c
 schema_revision: 1
 validation_status: generated
 ---
@@ -20,6 +20,8 @@ validation_status: generated
 </div>
 
 Everything in this section is generated for Ubuntu/WSL2 maintainers. Development tooling is not a production dependency and is not included in `dist.zip`.
+
+[Check development storage before a large run](../../development/storage/index.md)
 
 ## Fast path
 

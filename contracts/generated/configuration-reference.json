@@ -19829,7 +19829,8 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "scripts"
       ],
       "deprecated_aliases": [],
       "name": "POCKETLAB_STORAGE_ACTION",
@@ -19837,7 +19838,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "Taskfile.yml"
+        "Taskfile.yml",
+        "scripts/docs/storage/commands.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20777,7 +20779,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "scripts/dev/lite/storage_watch_native.py"
+        "scripts/dev/lite/storage_watch_native.py",
+        "scripts/docs/storage/commands.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -20795,7 +20798,8 @@
       "required": false,
       "restart_required": "component-dependent",
       "runtime_readers": [
-        "scripts/dev/lite/storage_watch_native.py"
+        "scripts/dev/lite/storage_watch_native.py",
+        "scripts/docs/storage/commands.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -22518,7 +22522,7 @@
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "053296d1955f37b39aaddd434d41a4716e32346a0176c148cc6fe02323698203",
+    "aggregate_fingerprint": "ffd18a032206af4d0f8e2e1f68b92f2eb2aea75fdb69b6fb0f565af1ce547eca",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -22884,7 +22888,7 @@
       "scripts/dev/up.sh": "b51c1a636f904b872d7b9b8e178c6f409c7b61c7d1de55f9052083a451e975f3",
       "scripts/dev/wait-http.sh": "2572f60cf011844a547a35dcee2af15a02476381c21466c3ba848c0516afb9b5",
       "scripts/docs/generate_allure_report.sh": "672bd18a01342d14ae7e14c85b7670bfd704e12100863b8f30ccaeda97d98474",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08",
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e",
       "scripts/docs/runtime/capture_termux_runtime.sh": "24e00f8cd4caa9908760078ace070dbf69bb25efd0864ae26794b68429e4a4f2",
       "scripts/docs/runtime/check_termux_ssh.sh": "918b13750417e28cea4e9b461ab03a973aca5db4f1edcdefbbc2ca85c4cebdf5",
       "scripts/docs/runtime/setup_termux_ssh.sh": "0a744407bfa2026fa0d1809000bb09fc36a4f71d8e57e934532bcbf4261d287d",

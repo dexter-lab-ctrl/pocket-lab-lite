@@ -4416,7 +4416,7 @@
     ]
   },
   "metadata": {
-    "aggregate_fingerprint": "4143c3a873fcd0d775e47bb442a26d184ca01a2a9a066cab698137ed2b90f2a4",
+    "aggregate_fingerprint": "a159f135a3668c27d23915803bb62b16b464634af351221a00bfce1f9f807787",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -4429,7 +4429,7 @@
       "contracts/generated/lite-openapi.json": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
       "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08",
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e",
       "src/lib/liteApi.js": "adbfe699ad452c023c840ab79cda66285c1a384439aa6f53f49cd38d81d1a7f2",
       "src/lite/LiteActionProgress.jsx": "880d1bf891c3f76ef42e4565c01b0d2a39a9660a6f2d0ac9f909f0fce458f5a5",
       "src/lite/LiteApp.jsx": "809ff822ef1b6aa8d570f985a824240f5052d67a964d2cf71f8878ba33010b62",

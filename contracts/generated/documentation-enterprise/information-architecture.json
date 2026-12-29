@@ -22,7 +22,7 @@
     "derived",
     "human-review"
   ],
-  "cross_link_count": 915,
+  "cross_link_count": 919,
   "extensions": {
     "security_assurance_correlation": {
       "contract": "contracts/generated/documentation-enterprise/security-assurance-correlation.json",
@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 599,
+  "page_count": 630,
   "page_types": [
     "overview",
     "guide",
@@ -6601,6 +6601,372 @@
       "source_or_generator": "development/premium-rules-center.md",
       "title": "Premium Rules Center — qualification record",
       "url": "/development/premium-rules-center/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/capacity.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/capacity",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/capacity.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/capacity.md",
+      "title": "Monitor capacity and Observe",
+      "url": "/development/storage/capacity/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/contribute.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/contribute",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "handbook",
+      "path": "development/storage/contribute.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/contribute.md",
+      "title": "Maintain the living handbook",
+      "url": "/development/storage/contribute/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/everyday.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/everyday",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/everyday.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/everyday.md",
+      "title": "Everyday development workflow",
+      "url": "/development/storage/everyday/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/first.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/first",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/first.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/first.md",
+      "title": "Your first five minutes",
+      "url": "/development/storage/first/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/index.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/index",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "overview",
+      "path": "development/storage/index.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "development/storage/index.md",
+      "title": "Development Storage Framework",
+      "url": "/development/storage/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/insights.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/insights",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/insights.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/insights.md",
+      "title": "Read seven-day insights",
+      "url": "/development/storage/insights/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/notifications.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/notifications",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/notifications.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/notifications.md",
+      "title": "Configure optional desktop notifications",
+      "url": "/development/storage/notifications/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/platforms.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/platforms",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/platforms.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/platforms.md",
+      "title": "Platforms and prerequisites",
+      "url": "/development/storage/platforms/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/preserve.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/preserve",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/preserve.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/preserve.md",
+      "title": "Review and preserve an artifact",
+      "url": "/development/storage/preserve/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/produce.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/produce",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/produce.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/produce.md",
+      "title": "Run a managed producer safely",
+      "url": "/development/storage/produce/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/recover.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/recover",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/recover.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/recover.md",
+      "title": "Investigate interrupted work",
+      "url": "/development/storage/recover/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/terminal.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/terminal",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/terminal.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/terminal.md",
+      "title": "Console, Doctor and preflight",
+      "url": "/development/storage/terminal/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/tools.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/tools",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/tools.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/tools.md",
+      "title": "Shell completions and VS Code",
+      "url": "/development/storage/tools/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/troubleshooting.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/troubleshooting",
+      "intents": [
+        "operate",
+        "diagnose"
+      ],
+      "page_type": "runbook",
+      "path": "development/storage/troubleshooting.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/troubleshooting.md",
+      "title": "Troubleshoot development storage",
+      "url": "/development/storage/troubleshooting/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/storage/watch.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/storage/watch",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "development/storage/watch.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/storage/watch.md",
+      "title": "Storage Watch",
+      "url": "/development/storage/watch/"
     },
     {
       "additional_audiences": [],
@@ -10083,6 +10449,434 @@
       "source_or_generator": "scripts/docs/lite/generate_docs.py",
       "title": "SQLite and prepared projections",
       "url": "/generated/development/sqlite-projections/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/adjacent",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/adjacent.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Protected host and adjacent tasks",
+      "url": "/generated/development/storage/adjacent/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/assurance",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/assurance.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Producer assurance",
+      "url": "/generated/development/storage/assurance/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/baseline",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/baseline.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Hygiene and policy qualification",
+      "url": "/generated/development/storage/baseline/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/configuration",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/configuration.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Storage configuration and schemas",
+      "url": "/generated/development/storage/configuration/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "data",
+      "generated": true,
+      "id": "page:generated/development/storage/data",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/data.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "SQLite, journals and evidence",
+      "url": "/generated/development/storage/data/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "reference"
+      ],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/everyday",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/everyday.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/reference"
+      ],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Everyday storage commands",
+      "url": "/generated/development/storage/everyday/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "security-assurance"
+      ],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/evidence",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/evidence.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/security-assurance"
+      ],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Development storage qualification and assurance",
+      "url": "/generated/development/storage/evidence/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/lifecycle",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/lifecycle.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Policy and lifecycle",
+      "url": "/generated/development/storage/lifecycle/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/maintenance",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/maintenance.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "P5 maintenance and R01\\u2013R05",
+      "url": "/generated/development/storage/maintenance/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/operations",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/operations.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Maintenance and producer commands",
+      "url": "/generated/development/storage/operations/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/producers",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/producers.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Producer integration and authority",
+      "url": "/generated/development/storage/producers/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/qualification",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/qualification.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Maintenance qualification",
+      "url": "/generated/development/storage/qualification/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/reasons",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/reasons.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Development storage reason codes",
+      "url": "/generated/development/storage/reasons/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "recovery",
+      "generated": true,
+      "id": "page:generated/development/storage/recovery",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/recovery.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Policy, lifecycle and recovery",
+      "url": "/generated/development/storage/recovery/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "understand"
+      ],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/system",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/system.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/understand"
+      ],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Development storage system map",
+      "url": "/generated/development/storage/system/"
+    },
+    {
+      "additional_audiences": [
+        "tester"
+      ],
+      "authority": "derived",
+      "canonical_source_references": [
+        "scripts/docs/storage/generate.py"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": true,
+      "id": "page:generated/development/storage/trust",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "reference",
+      "path": "generated/development/storage/trust.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "scripts/docs/storage/generate.py",
+      "title": "Trust and deployment",
+      "url": "/generated/development/storage/trust/"
     },
     {
       "additional_audiences": [
@@ -20155,7 +20949,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "f34b15081d74d7db765275c58acedf43251c82721f7a9c163633428754a61de5",
+  "source_fingerprint": "1e72d1d4f24420729df8041cc646ae3ca27001db97602f45623d622740680b14",
   "top_level": [
     "start-here",
     "use",

@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "87ea948c6525990e6344f2593ed41e4ee41e5b414261b83a981b2b013612b978",
+    "aggregate_fingerprint": "cc2cce630107a7161966cfd9071746282c0d8b18dbc91d9ff38647d94c892437",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -11,7 +11,7 @@
     "source_commit": "uncommitted",
     "source_fingerprints": {
       "contracts/generated/releases/manifests/lite-2026.08.19.2/pocketlab-lite-release.json": "29b7b33c8b9f9153dd6b5008ee25a3c54876d627e0034961342f87a7fdd6994c",
-      "scripts/docs/lite/generate_platform_catalogs.py": "03d45e1757f6eff0622b0bac8d53108a7229b00c2c746bf158a746224499fd08"
+      "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "generated"
   },

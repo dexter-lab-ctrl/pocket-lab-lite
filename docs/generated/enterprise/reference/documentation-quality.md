@@ -18,3 +18,4 @@ confidence: generated
 | recovery | complete | complete | complete | complete | complete | complete | complete | complete | complete | complete | complete |
 | identity | complete | partial | complete | complete | complete | complete | complete | complete | complete | complete | partial |
 | rules | complete | partial | complete | complete | complete | complete | complete | complete | complete | complete | partial |
+| development-storage | complete | not-applicable | not-applicable | complete | partial | not-applicable | partial | complete | not-applicable | complete | partial |

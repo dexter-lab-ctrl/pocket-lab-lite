@@ -1,0 +1,66 @@
+digraph storage_authority {
+  graph [
+    rankdir="LR",
+    splines="polyline",
+    compound="true",
+    newrank="true",
+    nodesep="0.40",
+    ranksep="0.72",
+    ratio="compress",
+    pad="0.20",
+    margin="0",
+    outputorder="edgesfirst",
+    bgcolor="#ffffff",
+    fontcolor="#172033",
+    fontname="Arial",
+    label="Who can authorize an effect",
+    labelloc="t",
+    fontsize="20"
+  ];
+  node [
+    fontname="Arial",
+    fontsize="10",
+    color="#64748b",
+    fontcolor="#172033",
+    margin="0.12,0.08"
+  ];
+  edge [
+    fontname="Arial",
+    fontsize="8",
+    color="#64748b",
+    fontcolor="#475569",
+    arrowsize="0.72",
+    penwidth="1.15"
+  ];
+  subgraph "cluster_local" {
+    label="Local checkout";
+    style="rounded,dashed,filled";
+    color="#94a3b8";
+    fillcolor="#f8fafc";
+    fontcolor="#172033";
+    penwidth="1.0";
+    "allocation" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__allocation" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>R01 accounting</B></FONT><BR/><FONT POINT-SIZE="9">Reconciles unique allocations</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="cylinder", style="rounded,filled", fillcolor="#fef3c7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="R01 accounting. Reconciles unique allocations", URL="../../../generated/development/storage/system/#component-allocation", target="_top", margin="0.10,0.08"];
+    "coordination" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__coordination" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>R04 coordination</B></FONT><BR/><FONT POINT-SIZE="9">Fences enrolled workspaces</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="R04 coordination. Fences enrolled workspaces", URL="../../../generated/development/storage/system/#component-coordination", target="_top", margin="0.10,0.08"];
+    "lifecycle" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__lifecycle" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>P3 lifecycle</B></FONT><BR/><FONT POINT-SIZE="9">Binds approval to one effect</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="P3 lifecycle. Binds approval to one effect", URL="../../../generated/development/storage/system/#component-lifecycle", target="_top", margin="0.10,0.08"];
+    "maintenance" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__maintenance" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>P5 maintenance</B></FONT><BR/><FONT POINT-SIZE="9">Observes within budget</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="P5 maintenance. Observes within budget", URL="../../../generated/development/storage/system/#component-maintenance", target="_top", margin="0.10,0.08"];
+    "peaks" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__peaks" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>R02 peak</B></FONT><BR/><FONT POINT-SIZE="9">Samples stage demand</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="R02 peak. Samples stage demand", URL="../../../generated/development/storage/system/#component-peaks", target="_top", margin="0.10,0.08"];
+    "producers" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__producers" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>P4 producers</B></FONT><BR/><FONT POINT-SIZE="9">Own work and references</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="P4 producers. Own work and references", URL="../../../generated/development/storage/system/#component-producers", target="_top", margin="0.10,0.08"];
+    "recovery" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__recovery" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>R03 recovery</B></FONT><BR/><FONT POINT-SIZE="9">Checks original terminal proof</FONT><BR/><FONT POINT-SIZE="8"><I>Local checkout</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="R03 recovery. Checks original terminal proof", URL="../../../generated/development/storage/system/#component-recovery", target="_top", margin="0.10,0.08"];
+  }
+  subgraph "cluster_protected" {
+    label="Protected host";
+    style="rounded,dashed,filled";
+    color="#94a3b8";
+    fillcolor="#f8fafc";
+    fontcolor="#172033";
+    penwidth="1.0";
+    "trust" [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="6"><TR><TD FIXEDSIZE="TRUE" WIDTH="58" HEIGHT="64" ALIGN="CENTER" VALIGN="MIDDLE" BORDER="1" BGCOLOR="#FFFFFF" HREF="#PLICON__trust" TITLE="Architecture icon anchor"><FONT POINT-SIZE="1">&#160;</FONT></TD><TD WIDTH="188" ALIGN="LEFT" BALIGN="LEFT" VALIGN="MIDDLE"><FONT POINT-SIZE="13"><B>Qualification custody</B></FONT><BR/><FONT POINT-SIZE="9">Binds protected work to approval</FONT><BR/><FONT POINT-SIZE="8"><I>Protected host</I></FONT></TD></TR></TABLE>>, shape="box", style="rounded,filled", fillcolor="#dcfce7", color="#64748b", fontcolor="#172033", penwidth="1.25", tooltip="Qualification custody. Binds protected work to approval", URL="../../../generated/development/storage/system/#component-trust", target="_top", margin="0.10,0.08"];
+  }
+  "producers" -> "coordination" [label="shared admission", tooltip="shared admission", style="solid", arrowhead="normal", color="#475569", fontcolor="#475569", penwidth="1.15", arrowsize="0.72"];
+  "producers" -> "peaks" [label="stage samples", tooltip="stage samples", style="solid", arrowhead="normal", color="#475569", fontcolor="#475569", penwidth="1.15", arrowsize="0.72"];
+  "producers" -> "lifecycle" [label="consumer closure and leases", tooltip="consumer closure and leases", style="solid", arrowhead="normal", color="#475569", fontcolor="#475569", penwidth="1.15", arrowsize="0.72"];
+  "trust" -> "lifecycle" [label="profile evidence", tooltip="profile evidence", style="dotted", arrowhead="normal", color="#7c3aed", fontcolor="#7c3aed", penwidth="1.15", arrowsize="0.72"];
+  "lifecycle" -> "recovery" [label="demands original proof", tooltip="demands original proof", style="solid", arrowhead="normal", color="#475569", fontcolor="#475569", penwidth="1.15", arrowsize="0.72"];
+  "allocation" -> "maintenance" [label="coverage facts", tooltip="coverage facts", style="dotted", arrowhead="normal", color="#7c3aed", fontcolor="#7c3aed", penwidth="1.15", arrowsize="0.72"];
+  "producers" -> "maintenance" [label="dirty scopes", tooltip="dirty scopes", style="solid", arrowhead="normal", color="#475569", fontcolor="#475569", penwidth="1.15", arrowsize="0.72"];
+}

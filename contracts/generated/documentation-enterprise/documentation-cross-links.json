@@ -12,6 +12,17 @@
       "evidence": [
         "scripts/docs/enterprise/documentation_ia.py"
       ],
+      "id": "link:hub:build-test:page:development/storage/index",
+      "label": "Development Storage Framework",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/build-test",
+      "target": "page:development/storage/index",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
       "id": "link:hub:build-test:page:generated/development/accessibility-visual",
       "label": "Accessibility / visual",
       "relation_type": "contextual-link",
@@ -303,6 +314,17 @@
       "relation_type": "contextual-link",
       "source": "page:generated/enterprise/hubs/reference",
       "target": "page:generated/development/reason-codes",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
+      "id": "link:hub:reference:page:generated/development/storage/everyday",
+      "label": "Development storage commands",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/reference",
+      "target": "page:generated/development/storage/everyday",
       "target_type": "page"
     },
     {
@@ -626,6 +648,17 @@
       "evidence": [
         "scripts/docs/enterprise/documentation_ia.py"
       ],
+      "id": "link:hub:security-assurance:page:generated/development/storage/evidence",
+      "label": "Storage qualification",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/security-assurance",
+      "target": "page:generated/development/storage/evidence",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
       "id": "link:hub:security-assurance:page:generated/enterprise/reference/data-lifecycle",
       "label": "Data lifecycle & privacy",
       "relation_type": "contextual-link",
@@ -829,6 +862,17 @@
       "relation_type": "contextual-link",
       "source": "page:generated/enterprise/hubs/understand",
       "target": "page:generated/development/knowledge/events-nats",
+      "target_type": "page"
+    },
+    {
+      "evidence": [
+        "scripts/docs/enterprise/documentation_ia.py"
+      ],
+      "id": "link:hub:understand:page:generated/development/storage/system",
+      "label": "Development storage map",
+      "relation_type": "contextual-link",
+      "source": "page:generated/enterprise/hubs/understand",
+      "target": "page:generated/development/storage/system",
       "target_type": "page"
     },
     {

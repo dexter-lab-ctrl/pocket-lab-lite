@@ -349,3 +349,7 @@ validation_status: generated
 | `webauthn_user_verification_required` | identity | Structured server-owned Identity/Rules outcome; inspect the owning API response for the bounded action-specific message. | yes | no | 403 | warning | contracts/metadata/documentation-platform.json identity_rules_reason_codes |
 | `worker_failed` | security | The worker reported a terminal failure. | yes | yes | 200 | high | structured reason/failure fields in Lite backend or contracts metadata |
 | `worker_start_timeout` | security | The worker did not start the accepted work within the recovery window. | yes | yes | 503 | warning | structured reason/failure fields in Lite backend or contracts metadata |
+
+## Developer tools
+
+[Development storage diagnostics](storage/reasons.md) belong to the local CLI and have no HTTP mapping.
