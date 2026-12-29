@@ -421,13 +421,13 @@
     "docs/generated/production/architecture/security.md"
   ],
   "generator": "scripts/docs/graphviz/generate_lite_architecture.py",
-  "generator_sha256": "c93e4d75b0fdad084ff59b11e3d8b3cf5186c51ad5b0e2051370f0187a850aea",
+  "generator_sha256": "ded420f24086e4fddbdb637a7100412ac87d828d74b6c706a642f2e451c86c2a",
   "generator_source_fingerprints": {
     "scripts/docs/graphviz/architecture_model.py": "e0be5293e08b43c7a4da2099a1a7ecbf72c66e4978edac28d4c63e9c487ec83d",
     "scripts/docs/graphviz/architecture_pages.py": "71058cef5e318be311b459f9b569bd5ac31dc6906c6d0e5f6ced72dc3d313e59",
     "scripts/docs/graphviz/architecture_source_verifier.py": "55befee2cee5033d2121564a95545b46225bb6094abbacfebbfd6ca4c88f1107",
     "scripts/docs/graphviz/generate_lite_architecture.py": "f481391ef95a2ea3b22fe6619f15e202a2c2701ce512ecb7382a49ad3073c7ef",
-    "scripts/docs/graphviz/graphviz_renderer.py": "fb452d095c94656f254630d84270c1f7fec858b8ad8998f7c1d5bac674b50675",
+    "scripts/docs/graphviz/graphviz_renderer.py": "f64cd56feaf749544893deee7163fb53877eabac5b11f79e3264ac558a9d281d",
     "scripts/docs/graphviz/icon_registry.py": "db589f144daee98468434b523b04899a11eb17d1fc709a8e4359522ee159a4e1"
   },
   "generator_version": 2,
@@ -437,7 +437,7 @@
   "repository_source_fingerprint": "1d0d385dcd150c11d68aaf091713073f7ce0c3f8a1f510f629f13565e3a9ae0b",
   "schema_revision": 1,
   "sha256": {
-    "contracts/generated/architecture-catalog.json": "cbe431a7b7bcfdaeb8884695cc08cc8f59653647bcf1d6ebef38574e0c1bf39c",
+    "contracts/generated/architecture-catalog.json": "76e2af7aa8f14fe8ead10bb0b89ab87ce635ab097cdb78d2806d1a7431ebe1f4",
     "docs/assets/diagrams/production/components/agent-command-executor.dark.dot": "e4492ff53914b5ade559cf3570f1156f7dd0a7937d693face54a0300be0e6a00",
     "docs/assets/diagrams/production/components/agent-command-executor.dark.svg": "7166a8fe28bada645ee7ccae2a519464cf43a37b87061b20949e279f04cd3f60",
     "docs/assets/diagrams/production/components/agent-command-executor.light.dot": "6ea3027e17ac5e49410112b822e09c423507a7b09f1b0d5cc19628b4b738ccb7",

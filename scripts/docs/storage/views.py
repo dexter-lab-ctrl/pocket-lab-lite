@@ -10,7 +10,7 @@ from pathlib import PurePosixPath
 import jsonschema
 
 from storage.commands import EFFECTS, PAGES, anchor
-from storage.source import BASE, CONTRACT, DEV, GIT, clean, exact
+from storage.source import BASE, CONTRACT, DEV, GIT, ROOT, clean, exact
 
 DOC = "docs/generated/development/storage/"
 ART = "docs/assets/development-storage/"
@@ -61,7 +61,12 @@ def diagram_assets(key, view, components):
     outputs, fallback = render_graph_pair(
         graph_id="storage-" + key, title=view["title"], description=view["summary"],
         component_ids=sorted(nodes), connections=edges, icons=icons,
-        model={"components": nodes, "boundaries": {k: {"name": v} for k, v in groups.items()}})
+        model={"components": nodes, "boundaries": {k: {"name": v} for k, v in groups.items()}},
+        existing_outputs={
+            f"{theme}.svg": ROOT / ART / key / f"{theme}.svg"
+            for theme in ("light", "dark")
+        },
+    )
     if fallback:
         raise ValueError("Review unresolved diagram assets")
     return {ART + key + "/" + name: text for name, text in outputs.items()}
