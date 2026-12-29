@@ -52951,7 +52951,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "3d662558c67ee455752a2fefef24d16d145a0f440aac522e332f62eb765675b6",
+        "documentation": "bddcf0c5274dbe23aa913fa79ef9508f5ff984261badecb08a269245a4fbcbb1",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "fa8627e3fe86c8bb7e410b95fd1031c508f6053bdafab82246d16dad4fb7c83e"
       },
@@ -136793,5 +136793,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "fd685ac40dfa2fed0e2a2133d4ba074eb5a3cfe9d8e90591b22c2ec1812d05ea"
+  "source_fingerprint": "05efccc1ad0f362c6c69855534fd3d2b122162234aa2b6849324f208ff93be1f"
 }

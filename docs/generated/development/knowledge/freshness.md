@@ -15,7 +15,7 @@ generator_version: 3
 | Signal | Value |
 | --- | --- |
 | adr_count | 6 |
-| ai_knowledge_export_freshness | 1cf9ba8f4ec9d79e7cb76a8718b38238a3ee62b5a00f8593ccb7790afa2a0778 |
+| ai_knowledge_export_freshness | 314423c324fdcd4d07a759f83ea5fa5ea405935dbc1b163d93488887201802b1 |
 | api_drift | owned-by-existing-openapi-gates |
 | architecture_source | architecture/metadata/pocket-lab-architecture.json |
 | current_repository_commit | uncommitted |
@@ -34,6 +34,6 @@ generator_version: 3
 | runtime_evidence_sanitized | yes |
 | runtime_topology_freshness | 2026-08-12T16:00:40Z |
 | schema_drift | checked-by-knowledge-schema-validation |
-| source_fingerprint | 1cf9ba8f4ec9d79e7cb76a8718b38238a3ee62b5a00f8593ccb7790afa2a0778 |
+| source_fingerprint | 314423c324fdcd4d07a759f83ea5fa5ea405935dbc1b163d93488887201802b1 |
 | sqlite_source | contracts/generated/lite-sqlite-schema.json |
 | unresolved_incidents_count | 0 |
