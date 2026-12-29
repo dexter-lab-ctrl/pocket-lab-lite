@@ -465,7 +465,7 @@ render();
     enhanceScrollableTables();
     enhanceAudienceIdentity();
     enhanceKnowledgeGraph();
-    const h=location.hash;if(h){let n=100,r=()=>{const t=document.getElementById(h.slice(1));if(t)location.hash=h,t.scrollIntoView();else n--&&setTimeout(r,50)};r()}
+    const h=location.hash;if(h){let n=100,r=()=>{const t=document.getElementById(h.slice(1));if(t)location.hash=h,t.scrollIntoView();n--&&setTimeout(r,50)};r()}
   };
 
 if(typeof document$ !== 'undefined') document$.subscribe(enhance);
