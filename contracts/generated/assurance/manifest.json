@@ -27,9 +27,9 @@
     "scripts/dev/lite/assurance_doctor.py": "f345c848be7b1f11b7e999aff4928d35970f8c7d4d6cf6f6b7e9bda3a84ebffb",
     "scripts/dev/lite/assurance_plan.py": "3d8b039ebac568a153c3df49a0d7e1c6f9c8a9acc9475cd866b1d69e254469ed",
     "scripts/dev/lite/assurance_source.py": "d3cb606afdda2b2bab814f20d6c386446b086777eaa36def9b6665903fb97781",
-    "scripts/dev/lite/dev_storage_controller_recovery.py": "ecfa94cfe1120ce29553faea30d9277acebb6e2c7aab9a0fffdea01bbdd44d07",
+    "scripts/dev/lite/dev_storage_controller_recovery.py": "857a140637062ce4cf0c968067a480504b9e8042816cfa0708bface85553bc8a",
     "scripts/dev/lite/dev_storage_reservation.py": "142731d9f5a486e42bb90be6c26980548cc88262f11f500ff2684cfefb0d0b86",
-    "scripts/dev/lite/qualification_controller.py": "61837c1ceabc0f26795edbb7fe532bbf4bf2dfd7f39a0a39b4fc5edb93cd41b2",
+    "scripts/dev/lite/qualification_controller.py": "e3c9e1e88f2765797f6ce1643e68924755168bf68b520729ee55496f73963dc5",
     "scripts/dev/lite/storage_terminal.py": "43634b2cd6e0e4ff0c9fec9777dae65058c8467a70ee47d04c3f48012240b874",
     "scripts/docs/assurance_reference.py": "d4feeba2b21711eccddb159a1b02699198df3ac57f9165912b9157154e0301a1",
     "scripts/docs/enterprise/change_advisor.py": "d3cef241fe09bd7b5c007e65d3e55204cda14910264b4a6259c5eddbeb1d6517",
@@ -58,8 +58,8 @@
     "docs/assets/development-assurance/system/dark.svg": "a3750b26c9d633cb08797fc93de7232a54b96129e4e8c7adc12ad106fbbb44f9",
     "docs/assets/development-assurance/system/light.dot": "e6f2cd58b12a6b720db758aa412c28d2fb91fb877339f8fbf579ffc04e0206c8",
     "docs/assets/development-assurance/system/light.svg": "0a495518a5a3cc6e67548eb9cebb270fadc1f352fca498da620f151273dcffe6",
-    "docs/generated/development/assurance/reference.md": "96fa48de9825419486cfb7a0d4a1f38b53a1d42625cf73448e1184594752ad79"
+    "docs/generated/development/assurance/reference.md": "9219d61c1518bee5649d0dce57ff0969e874b9ae1a6749ee0a1583d8013ee1c2"
   },
   "schema_version": 1,
-  "source_fingerprint": "91465fa4705633114e636f8098828eb637d403fc8713a867d8aa6aea6fb49d0f"
+  "source_fingerprint": "53059330b4fa6d85225b90d4bf8112bf8a2dc233c5990dc82414a2ec3219afea"
 }

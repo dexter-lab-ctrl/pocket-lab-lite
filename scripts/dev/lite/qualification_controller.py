@@ -3675,7 +3675,7 @@ def main(argv: list[str] | None = None) -> int:
                 if snapshot.get("phase") in {"awaiting_owner", "owner_ready", "candidate_owner_ready", "recovery_required"}:
                     return EXIT_AWAITING_OPERATOR
                 return EXIT_BLOCKED if snapshot.get("status") == "BLOCKED" else EXIT_SUCCESS
-            with adapter.invocation(run) as current:
+            with adapter.invocation(run, allow_pre_start_cleanup=args.command == "cleanup") as current:
                 if args.command != "cleanup":
                     return _dispatch_existing(args, current)
                 result = cleanup(current, remove_root=args.remove_root)

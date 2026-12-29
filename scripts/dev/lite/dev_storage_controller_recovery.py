@@ -229,8 +229,59 @@ class ControllerOwner:
             with self.open_run(self.root, value, shared=True) as fd:
                 return self.manifest(fd, value)
 
+    def _pre_start_terminal(self, fd, manifest, cleanup, native_proof):
+        """Recognize only a retained terminal for a never-started run.
+
+        A prepared controller is allowed to retain only the materialized
+        preparation roles.  ``base_dir`` and ``runtime`` remain explicit
+        unresolved declarations because the controller never started them;
+        they must not be synthesized merely to satisfy terminal accounting.
+        """
+        from dev_storage_component_authority import CONTROLLER_RETAINED_ROLES
+
+        services = manifest.get("services") if isinstance(manifest, dict) else None
+        if (native_proof != {"disposition": "not_started"}
+                or exists(fd, NATIVE) or exists(fd, ACTIVATION)
+                or not isinstance(manifest, dict) or not isinstance(cleanup, dict)
+                or manifest.get("phase") != "cleaned"
+                or manifest.get("next_action") != "none"
+                or manifest.get("status") != "BLOCKED"
+                or not isinstance(services, dict) or services.get("started") is not False
+                or manifest.get("startup") is not None
+                or manifest.get("baseline_identity") is not None
+                or manifest.get("cutover") is not None
+                or manifest.get("recovery") is not None
+                or cleanup.get("status") != "PASS"
+                or cleanup.get("root_removed") is not False
+                or not all(cleanup.get(key) is True for key in (
+                    "run_owned_services_stopped", "candidate_review_services_stopped",
+                    "trust_services_stopped", "runtime_services_stopped",
+                    "assurance_key_removed"))
+                or cleanup.get("prior_status") != manifest.get("status")
+                or cleanup.get("qualification_status") != manifest.get("status")):
+            return False
+        components = cleanup.get("p4_terminal_components")
+        if (not isinstance(components, dict)
+                or components.get("root_state") != "retained"
+                or not isinstance(components.get("components"), list)):
+            return False
+        rows = components["components"]
+        by_role = {row.get("role"): row for row in rows if isinstance(row, dict)}
+        if (len(by_role) != len(rows) or set(by_role) != set(CONTROLLER_RETAINED_ROLES)
+                or len(rows) != len(CONTROLLER_RETAINED_ROLES)):
+            return False
+        for role, row in by_role.items():
+            expected = "unresolved" if role in {"base_dir", "runtime"} else "retained"
+            if row.get("disposition") != expected:
+                return False
+            if expected == "unresolved" and row.get("identity_digest") is not None:
+                return False
+            if expected == "retained" and not row.get("identity_digest"):
+                return False
+        return True
+
     @contextmanager
-    def invocation(self, run):
+    def invocation(self, run, *, allow_pre_start_cleanup=False):
         from dev_storage_reservation import gate, current, exact, fence_p3
         from dev_storage_p5_recovery import qualification_fence
         qualification_fence()
@@ -246,8 +297,32 @@ class ControllerOwner:
                 fence_p3(self.root)
                 fd = stack.enter_context(self.open_run(self.root, value))
                 current_run = self.manifest(fd, value)
-                if current_run["phase"] == "cleaned" or exists(fd, READY):
+                if exists(fd, READY):
                     raise p.PolicyError("P5_R03_CONTROLLER_ALREADY_FINALIZED")
+                if current_run["phase"] == "cleaned":
+                    cleanup = current_run.get("cleanup")
+                    retryable = (
+                        current_run.get("status") == "BLOCKED"
+                        and isinstance(cleanup, dict)
+                        and cleanup.get("status") == "BLOCKED"
+                        and cleanup.get("root_removed") is False
+                        and cleanup.get("run_owned_services_stopped") is False
+                        and current_run.get("cutover") is None
+                        and current_run.get("recovery") is None
+                        and not exists(fd, OWNER_TERMINAL)
+                        and not exists(fd, REMOVAL)
+                        and not exists(fd, NATIVE)
+                        and not exists(fd, ACTIVATION)
+                    )
+                    pre_start_retryable = (
+                        allow_pre_start_cleanup
+                        and self._pre_start_terminal(
+                            fd, current_run, cleanup, {"disposition": "not_started"})
+                        and not exists(fd, OWNER_TERMINAL)
+                        and not exists(fd, REMOVAL)
+                    )
+                    if not (retryable or pre_start_retryable):
+                        raise p.PolicyError("P5_R03_CONTROLLER_ALREADY_FINALIZED")
             token = CONTEXT.set((self.root, fd, value))
             try:
                 yield current_run
@@ -437,6 +512,10 @@ class ControllerOwner:
             root_state = "retained"
         components = cleanup["p4_terminal_components"]
         p.validate_schema("p4-component-terminal", components)
+        pre_start_terminal = (
+            root_state == "retained"
+            and self._pre_start_terminal(fd, manifest, cleanup, native_proof)
+        ) if root_state == "retained" else False
         quiescence = cleanup["p4_quiescence"]
         if (cleanup["status"] != "PASS" or not all(cleanup.get(k) is True for k in
                 ("run_owned_services_stopped", "candidate_review_services_stopped", "trust_services_stopped",
@@ -450,7 +529,8 @@ class ControllerOwner:
                 or components["root_identity"] != owner["native_root_digest"]
                 or components["root_state"] != root_state
                 or components["baseline_commit"] != owner["baseline_commit"]
-                or any(row["disposition"] != root_state for row in components["components"])
+                or (not pre_start_terminal
+                    and any(row["disposition"] != root_state for row in components["components"]))
                 or quiescence["run_id"] != owner["run_id"] or quiescence["root_identity"] != owner["native_root_digest"]
                 or quiescence["boot_identity"] != value["recovery"]["boot"]
                 or quiescence["same_uid_samples"] != 2 or quiescence["observed_root_references"] is not False):

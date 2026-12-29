@@ -665,6 +665,146 @@ def test_phase_b_controller_resumable_and_native_effects_are_not_terminals(works
     assert read_slot(workspace) == value
 
 
+def test_blocked_controller_cleanup_can_retry_without_native_effects(workspace, monkeypatch):
+    from dev_storage_controller_recovery import ControllerOwner, RUNS
+    import dev_storage_controller_recovery as controller
+    from dev_storage_protected import publish_root_owner
+
+    monkeypatch.setattr(controller, "reject_tracked", lambda *a: None)
+    run = "c" * 24
+    row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"],
+                              scope=run, recovery=True)
+    (workspace / RUNS).mkdir(mode=0o700, parents=True)
+    native = workspace / RUNS / run
+    native.mkdir(mode=0o700)
+    marker = publish_root_owner(native, "qualification-controller", run, SOURCE)
+    adapter = ControllerOwner(workspace)
+    adapter.capture(run, native, SOURCE, "b" * 40, SOURCE, marker)
+    recovery.bind_owner(workspace, row["reservation_id"], run, producer="qualification-controller")
+
+    manifest = {
+        "schema": "pocketlab.coordinated-runtime-qualification/v2",
+        "run_id": run,
+        "run_root": str(native),
+        "candidate_sha": SOURCE,
+        "baseline_sha": "b" * 40,
+        "p4_storage_owner_digest": marker,
+        "p5_reservation_id": row["reservation_id"],
+        "p5_r03": True,
+        "production_execution": False,
+        "paths": {"evidence": "evidence"},
+        "phase": "cleaned",
+        "next_action": "none",
+        "status": "BLOCKED",
+        "cleanup": {
+            "status": "BLOCKED",
+            "run_owned_services_stopped": False,
+            "root_removed": False,
+        },
+    }
+    overwrite(native / "qualification-run.json", manifest)
+
+    monkeypatch.setattr(children, "process", lambda pid: None)
+    with adapter.invocation({"p5_reservation_id": row["reservation_id"], "run_id": run}) as current:
+        assert current["phase"] == "cleaned"
+        assert current["status"] == "BLOCKED"
+
+
+def test_pre_start_controller_cleanup_retries_with_explicit_unresolved_roles(workspace, monkeypatch):
+    from dev_storage_component_authority import (
+        CONTROLLER_RETAINED_ROLES, protected_component_inventory,
+        reconcile_terminal_inventory,
+    )
+    from dev_storage_controller_recovery import ControllerOwner, RUNS
+    import dev_storage_controller_recovery as controller
+    from dev_storage_protected import publish_root_owner
+
+    monkeypatch.setattr(controller, "reject_tracked", lambda *a: None)
+    run = "d" * 24
+    baseline = "b" * 40
+    row = reservation.reserve(workspace, "qualification-controller", [workspace / "scratch"],
+                              scope=run, recovery=True)
+    (workspace / RUNS).mkdir(mode=0o700, parents=True)
+    native = workspace / RUNS / run
+    native.mkdir(mode=0o700)
+    marker = publish_root_owner(native, "qualification-controller", run, SOURCE)
+    adapter = ControllerOwner(workspace)
+    adapter.capture(run, native, SOURCE, baseline, SOURCE, marker)
+    recovery.bind_owner(workspace, row["reservation_id"], run, producer="qualification-controller")
+
+    paths = {role: role for role in CONTROLLER_RETAINED_ROLES}
+    for role in ("baseline", "candidate", "evidence", "state"):
+        (native / role).mkdir(mode=0o700)
+    protected = protected_component_inventory(
+        native, "qualification-controller", run, SOURCE, SOURCE, marker,
+        paths=paths, keep_root=False, quiescent=True, baseline_commit=baseline)
+    terminal_inventory = protected_component_inventory(
+        native, "qualification-controller", run, SOURCE, SOURCE, marker,
+        paths=paths, keep_root=False, quiescent=True, baseline_commit=baseline)
+    terminal = reconcile_terminal_inventory(
+        protected, root_removed=False, terminal_inventory=terminal_inventory)
+    quiescence = {
+        "schema_version": "pocketlab-lite.p4-run-quiescence/v1",
+        "run_id": run,
+        "root_identity": protected["root_identity"],
+        "boot_identity": BOOT,
+        "same_uid_samples": 2,
+        "process_entries_examined": 0,
+        "descriptor_entries_examined": 0,
+        "observed_root_references": False,
+        "reference_complete": False,
+        "execution_authorization": False,
+    }
+    cleanup = {
+        "status": "PASS",
+        "run_owned_services_stopped": True,
+        "candidate_review_services_stopped": True,
+        "trust_services_stopped": True,
+        "runtime_services_stopped": True,
+        "assurance_key_removed": True,
+        "prior_status": "BLOCKED",
+        "qualification_status": "BLOCKED",
+        "root_removed": False,
+        "p4_quiescence": quiescence,
+        "p4_protected_components": protected,
+        "p4_terminal_components": terminal,
+    }
+    manifest = {
+        "schema": "pocketlab.coordinated-runtime-qualification/v2",
+        "run_id": run,
+        "run_root": str(native),
+        "candidate_sha": SOURCE,
+        "baseline_sha": baseline,
+        "p4_storage_owner_digest": marker,
+        "p5_reservation_id": row["reservation_id"],
+        "p5_r03": True,
+        "production_execution": False,
+        "paths": {"evidence": "evidence"},
+        "phase": "cleaned",
+        "next_action": "none",
+        "status": "BLOCKED",
+        "services": {"started": False, "owned": []},
+        "startup": None,
+        "baseline_identity": None,
+        "cutover": None,
+        "recovery": None,
+        "cleanup": cleanup,
+    }
+    overwrite(native / "qualification-run.json", manifest)
+    invocation = {"p5_reservation_id": row["reservation_id"], "run_id": run}
+
+    with pytest.raises(p.PolicyError, match="P5_R03_CONTROLLER_ALREADY_FINALIZED"):
+        with adapter.invocation(invocation):
+            pass
+
+    with adapter.invocation(invocation, allow_pre_start_cleanup=True) as current:
+        _, fd, value = controller.CONTEXT.get()
+        terminal_value, _, native_proof, outcome = adapter.cleanup_projection(fd, value)
+        assert terminal_value["cleanup"]["p4_terminal_components"] == terminal
+        assert native_proof == {"disposition": "not_started"}
+        assert outcome == "BLOCKED"
+
+
 def test_controller_run_root_creation_keeps_managed_parents_private(tmp_path, monkeypatch):
     import qualification_controller as controller
 
