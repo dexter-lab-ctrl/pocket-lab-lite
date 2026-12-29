@@ -344,6 +344,11 @@
               "items": {
                 "type": "object",
                 "properties": {
+                  "packages": {
+                    "type": "object",
+                    "propertyNames": {"pattern": "^(baseline|candidate)_(pwa|artifact)$"},
+                    "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+                  },
                   "run_id": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{24}$"

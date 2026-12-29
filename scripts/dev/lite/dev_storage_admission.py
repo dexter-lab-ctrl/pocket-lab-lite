@@ -77,11 +77,15 @@ def preflight(root, producer, paths=()):
                 "reservation_created": False, "execution_authorization": False}
 
 
-def require_if_selected(root, producer, paths=(), *, scope=None, recovery=False):
+def require_if_selected(root, producer, paths=(), *, scope=None, recovery=False, predecessor=None):
     """Mandatory for actual repo entrypoints; isolated non-repository unit
     fixture calls keep existing P4 behavior unless explicitly selected.
     """
     from dev_storage_reservation import reserve, qualification_reservation
+    if predecessor is not None and (producer != "qualification-controller" or not recovery
+                                    or Path(root).absolute() != p.ROOT
+                                    or "POCKETLAB_P4_STANDARD_RESERVATION" in os.environ):
+        raise p.PolicyError("P5_RESERVATION_BINDING_INVALID")
     selected = os.environ.get("POCKETLAB_P5_PRODUCER_ADMISSION")
     if selected not in (None, "required"):
         raise p.PolicyError("P5_PRODUCER_ADMISSION_MODE_INVALID")
@@ -92,7 +96,8 @@ def require_if_selected(root, producer, paths=(), *, scope=None, recovery=False)
     prior = qualification_reservation(Path(root).absolute(), producer, paths)
     if prior is not None:
         return prior
-    result = reserve(root, producer, paths, scope=scope, recovery=recovery)
+    extra = {} if predecessor is None else {"predecessor": predecessor}
+    result = reserve(root, producer, paths, scope=scope, recovery=recovery, **extra)
     _observe_r02(root, producer, result, paths, scope=scope, event="admission")
     return result
 

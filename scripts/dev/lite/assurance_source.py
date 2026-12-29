@@ -103,7 +103,7 @@ def resolve(root, ref):
 
 
 ERRORS = (ValueError, TypeError, RuntimeError, OSError, KeyError, ImportError,
-          IndexError, AttributeError, subprocess.SubprocessError)
+          IndexError, AttributeError, OverflowError, subprocess.SubprocessError)
 
 
 def workspace(root, candidate="HEAD", base=None):

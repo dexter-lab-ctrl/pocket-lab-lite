@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 import json
+import os
+import stat
+import time
 import re
 import sys
 
@@ -220,7 +223,27 @@ def schema(root, key, obj):
 
 
 def incoming(stream):
-    raw = stream.read(MAX_REPORT + 1)
+    if stream.isatty():
+        raise ValueError("STDIN_REQUIRED")
+    try:
+        fd = stream.fileno()
+    except (OSError, AttributeError):
+        fd = None
+    if fd is None or stat.S_ISREG(os.fstat(fd).st_mode):
+        raw = stream.read(MAX_REPORT + 1)
+    else:
+        if os.name != "posix" or not stat.S_ISFIFO(os.fstat(fd).st_mode):
+            raise ValueError("UNSUPPORTED_STREAM")
+        import select
+        raw = b""
+        deadline = time.monotonic() + 20
+        while len(raw) <= MAX_REPORT:
+            if not select.select([fd], [], [], max(0, deadline - time.monotonic()))[0]:
+                raise ValueError("INPUT_TIMEOUT")
+            data = os.read(fd, min(8192, MAX_REPORT + 1 - len(raw)))
+            if not data:
+                break
+            raw += data
     value = decode(raw)
     if raw not in (canonical(value), canonical(value) + b"\n"):
         raise ValueError("NONCANONICAL")

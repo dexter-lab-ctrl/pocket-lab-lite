@@ -1475,7 +1475,25 @@ def _ensure_private_run_root(path: Path) -> None:
             pass
 
 
-def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None) -> dict[str, Any]:
+def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evidence_dir: Path | None, npm_bin: str | None, nats_bin: str | None, caddy_bin: str | None, opa_bin: str | None, ttl_minutes: int, run_id_override: str | None = None, assurance_stream=None) -> dict[str, Any]:
+    binding = None
+    admission_options = {}
+    owner_options = {}
+    if assurance_stream is not None:
+        from types import SimpleNamespace
+        from assurance_contract import prepare_input
+        if run_id_override is not None:
+            raise ValueError("CONTRACT_RUN_OVERRIDE")
+        requested = SimpleNamespace(baseline_sha=baseline_sha, candidate_sha=candidate_sha,
+                                    ttl_minutes=ttl_minutes, run_root=run_root, evidence_dir=evidence_dir,
+                                    npm_bin=npm_bin, nats_bin=nats_bin, caddy_bin=caddy_bin, opa_bin=opa_bin)
+        try:
+            binding = prepare_input(ROOT, requested, assurance_stream)
+        except Exception as exc:
+            raise QualificationControllerError("assurance_contract_rejected",
+                "The prepare proposal is unavailable, incompatible or stale. Replan.") from exc
+        admission_options["predecessor"] = binding["resources"]["fence"]["predecessor"]
+        owner_options["assurance_contract_id"] = binding["contract_id"]
     runner = _runner()
     repo = ROOT
     candidate = _full_sha(candidate_sha, "candidate_sha")
@@ -1491,6 +1509,9 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     if len(selected_run_id) != 24 or any(char not in "0123456789abcdef" for char in selected_run_id):
         raise QualificationControllerError("run_identity_invalid", "The qualification run identity is invalid.")
     root = (run_root or (ROOT / ".pocketlab-dev" / "qualification-runs" / selected_run_id)).expanduser().resolve()
+    if binding is not None and (root != ROOT / ".pocketlab-dev/qualification-runs" / selected_run_id
+                                or root.exists()):
+        raise ValueError("CONTRACT_NEW_ROOT_REQUIRED")
     newly_allocated = not root.exists()
     if root.exists():
         if root.is_symlink() or any(root.iterdir()):
@@ -1505,7 +1526,10 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
                          and (evidence_dir or root / "evidence").expanduser().resolve() == root / "evidence")
     storage_paths = [root, (evidence_dir or root / "evidence").expanduser().resolve(), *tool_paths(npm=True, pip=True)]
     reservation = require_if_selected(repo, "qualification-controller", storage_paths, scope=run_id,
-                                      recovery=recovery_selected)
+                                      recovery=recovery_selected, **admission_options)
+    if binding is not None:
+        from assurance_contract import claim
+        claim(binding, reservation, run_id)
     recovery_selected = recovery_selected and bool(reservation.get("reservation_id"))
     # The run identity is a random hex value, never a user-selected path
     # name.  qualification_context validates this value before arming any
@@ -1524,7 +1548,7 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         from dev_storage_controller_recovery import ControllerOwner
         from dev_storage_p5_recovery import bind_owner
         ControllerOwner(repo).capture(run_id, root, candidate, baseline,
-                                      _git(repo, "rev-parse", candidate + "^{tree}"), storage_owner)
+                                      _git(repo, "rev-parse", candidate + "^{tree}"), storage_owner, **owner_options)
         bind_owner(repo, reservation["reservation_id"], run_id, producer="qualification-controller")
         from dev_storage_admission import recheck
         recheck(repo, "qualification-controller", reservation, storage_paths, scope=run_id)
@@ -1541,6 +1565,9 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
     }
     npm = _find_binary(npm_bin or os.environ.get("NPM_BIN"), "npm")
     node = _node_for_npm(npm)
+    if binding is not None:
+        from assurance_contract import check_tools
+        check_tools(binding, {**binaries, "npm": npm, "node": node})
     copied = runner._copy_binaries(root, binaries)
     baseline_source = root / "baseline"
     candidate_source = root / "candidate"
@@ -1622,6 +1649,10 @@ def prepare(*, baseline_sha: str, candidate_sha: str, run_root: Path | None, evi
         run["p5_qualification_reservation_id"] = reservation["qualification_reservation_id"]
     if storage_owner is not None:
         run["p4_storage_owner_digest"] = storage_owner
+    if binding is not None:
+        from assurance_contract import observe_run
+        recheck(repo, "qualification-controller", reservation, storage_paths, scope=run_id)
+        run["assurance"] = observe_run(repo, run, binding)
     path = _manifest_path(root)
     _atomic_json(path, run)
     run["manifest"] = str(path)
@@ -1680,6 +1711,13 @@ def renew(run: dict[str, Any], *, ttl_minutes: int = DEFAULT_TTL_MINUTES) -> dic
 
 
 def _recheck_storage_admission(validated):
+    if "assurance" in validated:
+        from assurance_contract import revalidate
+        try:
+            revalidate(ROOT, validated)
+        except Exception as exc:
+            raise QualificationControllerError("assurance_contract_rejected",
+                "Source, toolchain or prepared evidence has changed. Retain the run for review.") from exc
     if not (validated.get("p5_reservation_id") or validated.get("p5_qualification_reservation_id")):
         # Old protected runs retain existing recovery/cleanup; no new
         # allocation phase on them is admitted by the P5 producer path.
@@ -3475,6 +3513,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Pocket Lab Lite resumable coordinated-runtime qualification controller")
     commands = parser.add_subparsers(dest="command", required=True)
     prepare_parser = commands.add_parser("prepare")
+    prepare_parser.add_argument("--assurance-contract-stdin", action="store_true",
+                                help="Require a canonical Increment A proposal on stdin for new managed prepare")
     prepare_parser.add_argument("--baseline-sha", required=True)
     prepare_parser.add_argument("--candidate-sha", required=True)
     prepare_parser.add_argument("--run-root", type=Path)
@@ -3591,7 +3631,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "prepare":
-            result = prepare(baseline_sha=args.baseline_sha, candidate_sha=args.candidate_sha, run_root=args.run_root, evidence_dir=args.evidence_dir, npm_bin=args.npm_bin, nats_bin=args.nats_bin, caddy_bin=args.caddy_bin, opa_bin=args.opa_bin, ttl_minutes=args.ttl_minutes)
+            extra = {"assurance_stream": sys.stdin.buffer} if args.assurance_contract_stdin else {}
+            result = prepare(baseline_sha=args.baseline_sha, candidate_sha=args.candidate_sha, run_root=args.run_root, evidence_dir=args.evidence_dir, npm_bin=args.npm_bin, nats_bin=args.nats_bin, caddy_bin=args.caddy_bin, opa_bin=args.opa_bin, ttl_minutes=args.ttl_minutes, **extra)
             _print(result)
             return EXIT_SUCCESS
         if args.command == "qualify":
@@ -3648,7 +3689,7 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_BLOCKED
     except QualificationControllerError as exc:
         print(json.dumps({"status": "BLOCKED", "reason_code": exc.reason_code, "message": exc.message, "sanitized": True}, ensure_ascii=True, sort_keys=True), file=sys.stderr)
-        return EXIT_BLOCKED if exc.reason_code in {"owner_authorization_required", "candidate_https_origin_invalid", "candidate_https_unavailable", "owner_authentication_unconfirmed", "execution_authority_incomplete", "checkpoint_expired", "qualification_trust_verification_failed", "qualification_trust_bootstrap_failed", "qualification_trust_unavailable", "qualification_trust_material_missing", "runtime_not_started"} else EXIT_FAILED
+        return EXIT_BLOCKED if exc.reason_code in {"assurance_contract_rejected", "owner_authorization_required", "candidate_https_origin_invalid", "candidate_https_unavailable", "owner_authentication_unconfirmed", "execution_authority_incomplete", "checkpoint_expired", "qualification_trust_verification_failed", "qualification_trust_bootstrap_failed", "qualification_trust_unavailable", "qualification_trust_material_missing", "runtime_not_started"} else EXIT_FAILED
 
 
 if __name__ == "__main__":

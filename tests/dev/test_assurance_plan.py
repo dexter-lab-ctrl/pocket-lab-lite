@@ -96,6 +96,8 @@ def test_local_only_and_no_writes(local):
 
 
 def test_digest_and_check(local, model, monkeypatch):
+    original = app.schema
+    monkeypatch.setattr(app, "schema", lambda root, key, obj: original(ROOT, key, obj))
     monkeypatch.setattr(app, "inputs", lambda root: (*model[:4], set()))
     args = (local, "HEAD~1", "HEAD", "release")
     proposal = app.build(*args)

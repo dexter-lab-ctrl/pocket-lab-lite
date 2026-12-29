@@ -118,7 +118,7 @@ class ControllerOwner:
     def __init__(self, root):
         self.root = Path(root)
 
-    def capture(self, run, native_root, candidate, baseline, tree, marker):
+    def capture(self, run, native_root, candidate, baseline, tree, marker, *, assurance_contract_id=None):
         if native_root != self.root / RUNS / run or not re.fullmatch(r"[a-f0-9]{24}", run):
             raise p.PolicyError("P5_R03_CONTROLLER_SCOPE_INVALID")
         require_root_owner(native_root, "qualification-controller", run, candidate, marker)
@@ -135,6 +135,8 @@ class ControllerOwner:
                             "native_root_digest": p.digest(identity(native)), "root_owner_digest": marker,
                             "root_digest": p.digest(identity(fd)), "created_at": now_utc(),
                             "execution_authorization": False}
+                    if assurance_contract_id is not None:
+                        body["assurance_contract_id"] = assurance_contract_id
                     atomic_record(fd, OWNER, body, schema="p5-r03-controller-owner")
 
     @contextmanager
@@ -194,6 +196,13 @@ class ControllerOwner:
             # enclosing native root is private and bounded. Do not expose it.
             from dev_storage_fs import read_bounded
             manifest = p.decode(read_bounded(native, "qualification-run.json", 512 * 1024, private=False))
+        if ("assurance_contract_id" in owner or "assurance" in manifest):
+            proof = manifest.get("assurance")
+            if (not isinstance(proof, dict) or not owner.get("assurance_contract_id")
+                    or proof.get("contract_id") != owner["assurance_contract_id"]
+                    or not isinstance(proof.get("proposal"), dict)
+                    or proof["proposal"].get("contract_id") != owner["assurance_contract_id"]):
+                raise p.PolicyError("P5_R03_CONTROLLER_CONTRACT_CHANGED")
         if (manifest["schema"] != "pocketlab.coordinated-runtime-qualification/v2"
                 or manifest["run_id"] != owner["run_id"] or manifest["run_root"] != str(root)
                 or manifest["candidate_sha"] != owner["source_commit"] or manifest["baseline_sha"] != owner["baseline_commit"]

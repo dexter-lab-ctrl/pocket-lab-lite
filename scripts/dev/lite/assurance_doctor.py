@@ -113,7 +113,7 @@ def capacity(root, producer=None):
                     row = raw.get(name)
                     if row:
                         result["boundaries"].append(dict(boundary=name, free_bytes=row.get("free_bytes"),
-                                                         free_inodes=row.get("free_inodes")))
+                                                         free_inodes=row.get("inode_free")))
                 result["status"] = "UNVALIDATED" if raw["complete"] else "UNKNOWN"
             items = []
             storage.accounting_rows(root, items)
@@ -144,7 +144,12 @@ def summary(row, key, head):
     contract = proof.get("contract_id")
     if contract is not None and not DIGEST.fullmatch(contract):
         raise ValueError("CONTRACT_UNKNOWN")
-    return dict(run_id=key, candidate=row["candidate_sha"], reported=outcome,
+    packages = proof.get("packages", {})
+    linked = {}
+    for label in ("baseline_pwa", "candidate_pwa", "baseline_artifact", "candidate_artifact"):
+        if label in packages and DIGEST.fullmatch(packages[label]):
+            linked[label] = packages[label]
+    return dict(run_id=key, candidate=row["candidate_sha"], reported=outcome, packages=linked,
                 freshness=("UNKNOWN" if not head else "CURRENT" if head == row["candidate_sha"] else "STALE"),
                 observation=state, contract_id=contract, receipt_digest=digest(row),
                 cleaned=row.get("phase") == "cleaned" and (row.get("cleanup") or {}).get("status") == "PASS",

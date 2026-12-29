@@ -346,12 +346,23 @@ def fence_p3(root):
         pass
 
 
-def _reserve_legacy(root, producer, paths, *, scope=None, recovery=False):
+def slot_fingerprint(workspace, previous):
+    """Bind a proposed new controller run to the actual predecessor under this lock."""
+    return p.digest([workspace, previous])
+
+
+def _check_predecessor(expected, workspace, previous):
+    if expected is not None and expected != slot_fingerprint(workspace, previous):
+        raise p.PolicyError("P5_RESERVATION_PREDECESSOR_CHANGED")
+
+
+def _reserve_legacy(root, producer, paths, *, scope=None, recovery=False, predecessor=None):
     root = Path(root).absolute()
     paths = tuple(paths)
     path_scope(paths)
     with gate(root, create=True) as (fd, workspace):
         old = current(fd, workspace)
+        _check_predecessor(predecessor, workspace, old)
         if old and old["state"] == "active":
             raise p.PolicyError("P5_RESERVATION_UNRESOLVED")
         fence_p3(root)
@@ -384,7 +395,7 @@ def _reserve_legacy(root, producer, paths, *, scope=None, recovery=False):
         return result
 
 
-def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
+def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False, predecessor=None):
     """Publish R04 before the existing local P5 reservation, never after it."""
     import dev_storage_r04_coordination as r04
 
@@ -396,6 +407,7 @@ def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
     # publication race without ever clearing either claim.
     with gate(root, shared=True, allow_pending=True, coordination=False) as (fd, workspace):
         old = current(fd, workspace)
+        _check_predecessor(predecessor, workspace, old)
         if old and old["state"] == "active":
             raise p.PolicyError("P5_R04_LOCAL_RESERVATION_UNRESOLVED")
     fence_p3(root)
@@ -439,6 +451,7 @@ def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
     # publication fails.  No exception path deletes or force-clears it.
     with gate(root, create=True, coordination=False) as (fd, workspace):
         old = current(fd, workspace)
+        _check_predecessor(predecessor, workspace, old)
         if old and old["state"] == "active":
             raise p.PolicyError("P5_R04_LOCAL_RESERVATION_UNRESOLVED")
         fence_p3(root)
@@ -461,11 +474,12 @@ def _reserve_coordinated(root, producer, paths, *, scope=None, recovery=False):
     return result
 
 
-def reserve(root, producer, paths, *, scope=None, recovery=False):
+def reserve(root, producer, paths, *, scope=None, recovery=False, predecessor=None):
     from dev_storage_r04_coordination import is_enrolled
+    options = {} if predecessor is None else {"predecessor": predecessor}
     if is_enrolled(root):
-        return _reserve_coordinated(root, producer, paths, scope=scope, recovery=recovery)
-    return _reserve_legacy(root, producer, paths, scope=scope, recovery=recovery)
+        return _reserve_coordinated(root, producer, paths, scope=scope, recovery=recovery, **options)
+    return _reserve_legacy(root, producer, paths, scope=scope, recovery=recovery, **options)
 
 
 def exact(value, producer, token, scope):

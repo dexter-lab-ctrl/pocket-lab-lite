@@ -2,6 +2,18 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:contract:describe:
+    desc: 'Describe an explicit controller proposal or another lane boundary'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:describe --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:contract:check:
+    desc: 'Compare an exported proposal from stdin with current requirements'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py contract:check --options={{shellQuote .CLI_ARGS}}'
+
   lite:dev:assurance:plan:
     desc: 'Explain a local base-to-candidate change without executing tests'
     silent: true

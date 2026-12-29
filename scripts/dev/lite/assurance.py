@@ -10,8 +10,8 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "status", "history", "help")
-COMMANDS = ("console", *MENU, "completion", "plan:check")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "help")
+COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
 class Options(argparse.ArgumentParser):
@@ -23,12 +23,12 @@ def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
     parser.add_argument("--format", choices=ui.FORMATS)
-    parser.add_argument("--intent", choices=("development", "qualification", "release"), default="development")
+    parser.add_argument("--intent", choices=("development", "qualification", "release"), default=None)
     parser.add_argument("--export", action="store_true")
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--candidate", default="HEAD")
-    parser.add_argument("--lane", choices=[row.id for row in LANES], default="backend")
+    parser.add_argument("--lane", choices=[row.id for row in LANES], default=None)
     parser.add_argument("--shell", choices=("bash", "zsh"), default="bash")
     if len(args) == 2 and args[1].startswith("--options="):
         try:
@@ -38,8 +38,13 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.command.startswith("contract:"):
+        if parsed.intent and parsed.intent != "qualification":
+            parser.error("requires qualification")
+        parsed.lane = parsed.lane or "controller"
+    parsed.intent = parsed.intent or "development"
     if parsed.export:
-        if parsed.command != "plan":
+        if parsed.command not in ("plan", "contract:describe"):
             parser.error("invalid export")
         parsed.format = "json"
     if not parsed.format:
@@ -50,6 +55,12 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command.startswith("contract:"):
+        import assurance_contract
+        from argparse import Namespace
+        selected = Namespace(**vars(args))
+        selected.lane = args.lane or "controller"
+        return assurance_contract.report(ROOT, selected, command == "contract:check")
     if command in ("plan", "plan:check"):
         import assurance_plan
         return assurance_plan.report(ROOT, args, command == "plan:check")
@@ -62,7 +73,7 @@ def observe(command, args):
     else:
         source = workspace(ROOT, args.candidate, args.base)
         if command == "doctor":
-            return doctor(ROOT, args.lane, source)
+            return doctor(ROOT, args.lane or "backend", source)
         report.update(source=source, history=history(ROOT, source["candidate_commit"],
                                                     1 if command == "status" else 8))
         if command == "status":
@@ -74,14 +85,17 @@ def render(view, report, details):
     if "script" in report:
         print(report["script"], end="")
         return
-    view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Plan" if "plan_id" in report else "Doctor"))
+    view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
     if "error" in report:
         view.line("BLOCKED | " + report["error"], "danger")
     if "source" in report:
         src = report["source"]
         view.line(f"Candidate {src['candidate_commit']} / {src['candidate_tree']}", "info")
         view.line(f"Base {src['base_commit']} | {src['workspace_state']} | checkout {src['checkout']}")
-    if "plan_id" in report:
+    if "contract_id" in report or "coverage" in report:
+        import assurance_contract
+        assurance_contract.render(view, report, details)
+    elif "plan_id" in report:
         import assurance_plan
         assurance_plan.render(view, report, details)
     elif "readiness" in report:
@@ -127,7 +141,8 @@ def display(command, args, view=None):
         if len(raw) > MAX_REPORT:
             raise ValueError("OUTPUT_LIMIT")
     except READ_ERRORS:
-        code = "REPLAN" if command == "plan:check" else "OBSERVATION_UNAVAILABLE"
+        code = ("REPLAN" if command == "plan:check" else "CONTRACT_REJECTED"
+                if command.startswith("contract:") else "OBSERVATION_UNAVAILABLE")
         report = {"error": code, "execution_authorization": False}
         raw = canonical(report)
     if args.format == "json":

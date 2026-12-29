@@ -56,6 +56,10 @@
       "type": "string",
       "format": "date-time"
     },
+    "assurance_contract_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
     "execution_authorization": {
       "const": false
     }
