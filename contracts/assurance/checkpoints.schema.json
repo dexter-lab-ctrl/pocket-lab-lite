@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Signed external suite preflight observations v1",
+  "type": "object", "additionalProperties": false, "required": ["before", "after"],
+  "properties": {
+    "before": {"$ref": "#/$defs/sample"},
+    "after": {"anyOf": [{"$ref": "#/$defs/sample"}, {"type": "null"}]}
+  },
+  "$defs": {
+    "flag": {"type": ["boolean", "null"]},
+    "pin": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+    "sample": {
+      "type": "object", "additionalProperties": false,
+      "required": ["suite", "prepared", "facts", "storage_known", "memory_known", "opa_ready"],
+      "properties": {
+        "suite": {"enum": ["standard", "adversarial", "deep"]},
+        "prepared": {
+          "type": ["object", "null"], "additionalProperties": false,
+          "required": ["identity", "artifact", "policy", "processes"],
+          "properties": {
+            "identity": {"$ref": "#/$defs/pin"}, "artifact": {"$ref": "#/$defs/pin"},
+            "policy": {"$ref": "#/$defs/pin"}, "processes": {"$ref": "#/$defs/pin"}
+          }
+        },
+        "facts": {"type": "object", "maxProperties": 16, "additionalProperties": {"$ref": "#/$defs/flag"}},
+        "storage_known": {"$ref": "#/$defs/flag"}, "memory_known": {"$ref": "#/$defs/flag"},
+        "opa_ready": {"$ref": "#/$defs/flag"}
+      }
+    }
+  }
+}

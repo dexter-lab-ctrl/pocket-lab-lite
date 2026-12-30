@@ -1192,6 +1192,33 @@ def _scanner_capability(suite_id: str) -> dict[str, Any]:
     })
 
 
+def prepared_identity(revision: object) -> dict[str, Any] | None:
+    """Signed preflight only. Never probe services or reconstruct missing identity."""
+    from . import lite_runtime_identity as identity
+
+    if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{40}", revision):
+        return None
+    try:
+        with read_connection() as conn:
+            row = identity.require_converged(conn)
+        if row["authenticated_source_commit"] != revision:
+            return None
+        # Revalidate field formats and freshness even for a consistent SQLite digest.
+        values = {field: row[field] for field in identity.IDENTITY_FIELDS}
+        identity.build_observation(status="stable", reason_code="converged", **values)
+        observed = datetime.fromisoformat(row["observed_at"].replace("Z", "+00:00"))
+        if observed > datetime.now(timezone.utc):
+            return None
+        return {
+            "identity": row["identity_sha256"],
+            "artifact": row["installed_artifact_sha256"],
+            "policy": identity.digest({k: values[k] for k in values if k.startswith("loaded_policy_")}),
+            "processes": identity.digest({k: values[k] for k in values if k.endswith("_identity_sha256")}),
+        }
+    except (OSError, sqlite3.Error, KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
 def preflight(suite_id: str, *, expected_revision: str | None = None) -> dict[str, Any]:
     """Perform admission checks; infrastructure failure is BLOCKED, not a finding."""
     suite = suite_def(suite_id)

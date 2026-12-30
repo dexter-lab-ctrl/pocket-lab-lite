@@ -46,6 +46,29 @@ def transport(root, parent, child, reg, suite, scope):
                 cleanup=lease["cleanup"], continuity=lease["continuity"])
 
 
+def checkpoints(root, item, suite, lease, scope):
+    pair = item.get("observations_v1")
+    if pair is None:
+        return None
+    schema(root, "checkpoints", pair)
+    before, after = pair["before"], pair["after"]
+    for sample in (before, after):
+        if sample is None:
+            continue
+        require(sample["suite"] == suite and set(sample["facts"]) == set(FACTS))
+        require(all(sample["facts"][k] is True for k in
+                    ("qualification_environment", "api_ready", "worker_process", "resource_guard")))
+        require(sample["opa_ready"] is None if suite == "adversarial" else sample["opa_ready"] is True)
+    same = bool(after and before["prepared"] and before["prepared"] == after["prepared"])
+    if item.get("scope_v1") == "OBSERVED":
+        require(after is not None and before["prepared"] == after["prepared"])
+    linked = bool(same and lease["state"] == "OBSERVED" and scope["linked"]
+                  and item.get("scope_v1") == "OBSERVED")
+    return dict(route="signed-loopback", role="security-assurance-runner", prepared_pair=linked,
+                before=before, after=after, physical_device=None, ordinary_origin=None,
+                execution_authorization=False)
+
+
 def security(root, reg, source, key, suite):
     require(SECURITY.fullmatch(key) and suite in reg["suites"])
     raw = read_owned(root, "security", key)
@@ -93,7 +116,11 @@ def security(root, reg, source, key, suite):
     lease = transport(root, parent, data, reg, suite, scope)
     continuity = item.get("scope_v1")
     require(continuity in (None, "OBSERVED", "INCOMPLETE"))
-    report.update(transport=lease, contributor=scope["receipt"], external=scope["state"],
+    observations = checkpoints(root, item, suite, lease, scope)
+    if observations and observations["prepared_pair"]:
+        prepared = observations["before"]["prepared"]
+        report.update(runtime_artifact=prepared["artifact"], policy_revision=prepared["policy"])
+    report.update(observations=observations, transport=lease, contributor=scope["receipt"], external=scope["state"],
                   signed_preflights=continuity or "UNKNOWN",
                   controls_ref=digest(projected["assessment"]), findings=projected["counts"],
                   scenarios=projected["scenarios"], tools=projected["tools"])

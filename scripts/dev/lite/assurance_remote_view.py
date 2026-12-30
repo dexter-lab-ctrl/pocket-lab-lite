@@ -7,7 +7,7 @@ from assurance_doctor import capacity, doctor
 from assurance_edge import host, matrix
 from assurance_plan import INVALID, build
 from assurance_remote import PERSPECTIVES, REASONS, intent, perspective, resource_gaps
-from assurance_remote_cases import PACKS, coverage
+from assurance_remote_cases import PACKS, coverage, progression
 from assurance_remote_evidence import device, security
 from assurance_source import workspace
 from assurance_trace import require
@@ -76,6 +76,7 @@ def view(root, args, command):
                 execution_authorization=False, connection_observed=False, source=source,
                 suite=None if retained_device else args.suite, local=local, capacity=cap, matrix=matrix(rows, None),
                 lanes=lanes, tools=tools, registered=len(reg["scenarios"]), selected=len(cases),
+                progression=progression(reg, cases),
                 cases=cases if command == "remote:plan" else None,
                 controls={r["pack"]: PACKS[r["pack"]] for r in cases},
                 intents=intents, evidence=evidence,
@@ -97,6 +98,21 @@ def render(view, report, details):
         view.line(f"  {row['identity']} | {row['owner']} | {len(row['scenarios'])} scenarios")
         if details:
             view.line("  Compatible providers | " + (", ".join(row["tools"]) or "none attributed"))
+    progress = report["progression"]
+    if progress["cases"]:
+        view.field("Levels", "L1 observation | L2 disposable workflow | L3 isolated recovery", "info")
+        for key in sorted({k for r in progress["cases"].values() for k in r["required"]}):
+            view.line(key + " requires | " + progress["prerequisites"][key], "warn")
+        if details or report["selected"] == 1:
+            for name, item in progress["cases"].items():
+                link = item["product"]
+                view.field(name, item["pack"] + " / " + "+".join(item["levels"]) + " / " +
+                           "+".join(item["required"]) + " / " + item["native"], "info")
+                view.line("  " + (link["path"] + "::" + link["symbol"] if link else "No product link"), "muted")
+                if link:
+                    view.line("  " + link["property"] + " | source only", "muted")
+                if item["memory"]:
+                    view.line("  Separate memory model | " + item["memory"], "muted")
     cap = report["capacity"]
     view.field("Full peak / physical / accounting", f"{cap['status']} / {cap['physical']} / {cap['accounting']}")
     if report["local"]:

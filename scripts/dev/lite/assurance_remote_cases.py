@@ -133,3 +133,75 @@ def coverage(reg, suite, lane=None, scenario=None):
                          applicability={key: applicability(name, key) for key in selected_views}))
     require(rows)
     return rows
+
+
+# Exact source links for the property exercised, never commands. Missing entries
+# retain the original adapter and explicit evidence gap. One scenario, many views.
+PRODUCT = {
+    "harness-default-off": ("harness", "default_off_and_production_startup_are_fail_closed", "Startup flags"),
+    "harness-auth-boundary": ("security_assurance", "profile_has_assurance_capabilities_without_generic_authority", "Profile boundary"),
+    "adversarial-negative-auth-probes": ("security_assurance_controls", "negative_auth_probe_is_fixed_and_never_sends_authority_material", "Fixed adapter only"),
+    "app-install-authority-boundary": ("identity_rules_authorization", "catalog_policy_unavailable_fails_closed_before_nats", "No submission on policy outage"),
+    "recovery-object-authorization": ("harness", "recovery_authorize_issues_and_consumes_one_use_receipt", "Receipt only, human object access open"),
+    "webauthn-challenge-boundary": ("identity_passkeys_rules_p1", "passkey_login_replay_counter_and_step_up_are_server_recorded", "Fixture ceremony only"),
+    "webauthn-origin-rpid-mismatch": ("identity_passkeys_rules_p1", "owner_claim_wrong_origin_and_existing_owner_fail_closed", "Origin fixture only"),
+    "remote-access-truthfulness": ("devices_durable_enrollment", "missing_live_snapshot_retains_enrollment_and_projects_offline", "Device projection only"),
+    "policy-readiness": ("policy_opa_readiness", "wait_for_opa_revision_tolerates_transient_restart", "Revision readiness"),
+    "policy-known-good-recovery": ("policy_opa_readiness", "state_repair_restores_database_known_good", "Supervisor database repair"),
+    "approval-continuation-replay": ("policy_approvals_p3_1", "app_remove_approval_is_exact_app_action_revision_and_single_use", "Action and revision fence"),
+    "temporary-exception-scope-bypass": ("policy_approvals_p3_1", "temporary_app_exception_is_exact_action_app_device_capability_and_revision", "Exact scope"),
+    "control-plane-ownership": ("security_assurance", "worker_command_is_bound_to_durable_runtime_envelope", "Worker envelope"),
+    "nats-command-replay-integrity": ("command_attention_audit_idempotency", "assurance_event_delivery_state", "Event writer only"),
+    "owner-session-lifecycle": ("identity_rules_authorization", "identity_login_failure_throttle_expiry_revocation_and_logout", "Session invalidation"),
+    "csrf-protected-mutation": ("identity_rules_authorization", "identity_http_session_requires_csrf_for_writes", "HTTP application boundary"),
+    "caddy-proof-strip": ("security_assurance_controls", "caddy_probe_requires_harness_namespace_denial", "Proxy decision with transport doubles"),
+    "proxy-header-trust-confusion": ("harness", "bootstrap_rejects_wrong_key_and_forwarded_transport", "Direct request guard"),
+    "android-termux-host-hardening": ("runtime_identity", "advanced_signed_preflight_projects_only_current_source", "Prepared process identity only"),
+    "release-artifact-tamper": ("release_provenance", "advanced_provenance_is_bound_to_candidate", "Qualification provenance only"),
+    "source-boundaries": ("security_assurance", "redaction_source_boundaries_and_attack_path_mapping", "Source contract"),
+    "attack-path-inventory": ("security_assurance", "redaction_source_boundaries_and_attack_path_mapping", "Path classification"),
+    "restore-transaction-integrity": ("backend_runtime_promotion", "interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint", "Private cutover simulation"),
+    "backup-confidentiality-integrity": ("recovery", "restore_point_metadata_is_bounded_and_media_paths_fail_closed", "Metadata only"),
+    "runtime-readiness": ("security_assurance", "preflight_distinguishes_pm2_online_from_api_readiness", "Process versus service readiness"),
+    "rate-limit-and-admission-resilience": ("workload_admission", "reservation_overload_returns_503_without_run_or_publish", "Admission only"),
+    "evidence-redaction": ("security_assurance", "redaction_source_boundaries_and_attack_path_mapping", "Redaction contract"),
+    "security-projection": ("security_worker_sqlite_commit", "terminal_finalizer_fails_closed_when_sqlite_write_is_missing", "Durable completion fence"),
+}
+NEEDS = {
+    "S1": "Pinned checkout, dependency and artifact provenance",
+    "S2": "Approved ordinary Caddy origin, certificate and browser context",
+    "S3": "Direct signed scope, runtime, revision and worker receipt",
+    "S4": "No native disposable identity, resource and revocation owner",
+    "S5": "Fresh physical role, approved device, artifact and bounded workload",
+    "S6": "Private Dev-PC process, state root, claim and cleanup owner",
+}
+
+
+def product_link(name):
+    if name not in PRODUCT:
+        return None
+    module, test, property_name = PRODUCT[name]
+    return dict(path=f"tests/backend/test_lite_{module}.py", symbol="test_" + test,
+                property=property_name)
+
+
+def progression(reg, cases):
+    from assurance_remote import PERSPECTIVES
+    require(set(PRODUCT) <= reg["scenarios"].keys() and NEEDS.keys() == PERSPECTIVES.keys())
+    rows = {}
+    for row in cases:
+        name, required = row["id"], row["required"]
+        levels = sorted({PERSPECTIVES[key][3] for key in required})
+        product = product_link(name)
+        native = ("HUMAN_REVIEW_REQUIRED" if name.startswith("webauthn-") else
+                  "ISOLATED_ONLY" if "S6" in required else
+                  "OWNER_ONLY_DEFERRED" if "S4" in required else
+                  "SOURCE_ONLY" if required == ["S1"] else "OBSERVATION_REQUIRED")
+        rows[name] = dict(pack=row["pack"], levels=levels, required=required, native=native,
+                          definition=row["definition"], product=product,
+                          memory=row["fixture"][1] if row["fixture"] else None,
+                          proof="SOURCE_LINK_ONLY" if product else "NO_PRODUCT_LINK",
+                          assessed=False)
+    return dict(schema_version="assurance-progression/v1", registry=digest(reg["hashes"]),
+                tools=len(reg["tools"]), prerequisites=NEEDS, cases=rows,
+                execution_authorization=False, independently_accepted=False)

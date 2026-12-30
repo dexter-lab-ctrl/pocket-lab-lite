@@ -352,6 +352,25 @@ def _check_external_scope(original, observed, suite):
         raise RuntimeError("runtime_readiness_unproven")
 
 
+def _retained_scope(preflight, suite):
+    """Project fixed signed-owner facts only. Unknown capacity remains unknown."""
+    identity = preflight.get("prepared_identity_v1")
+    if identity is not None and (
+        not isinstance(identity, dict) or set(identity) != {"identity", "artifact", "policy", "processes"}
+        or not all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in identity.values())
+    ):
+        raise RuntimeError("prepared_identity_invalid")
+    checks = preflight["checks"]
+    budget = checks["resource_guard"]
+    def known(name):
+        return budget.get(name) if type(budget.get(name)) is bool else None
+
+    return dict(suite=suite, prepared=identity, facts=_preflight_observation(preflight)["facts"],
+                storage_known=known("free_storage_known"), memory_known=known("available_memory_known"),
+                opa_ready=(checks.get("opa") or {}).get("status") == "ready"
+                if suite in ("standard", "deep") else None)
+
+
 def _external_outcome(previous, current):
     if "FAIL" in (previous, current):
         return "FAIL"
@@ -411,6 +430,7 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
                 "registry_sha256": value.get("registry_sha256"),
                 "members_sha256_v1": value.get("members_sha256_v1"),
                 "scope_v1": value.get("scope_v1"),
+                "observations_v1": value.get("observations_v1"),
             }
     registry_hashes = preflight.get("registry_hashes") if isinstance(preflight.get("registry_hashes"), dict) else {}
     payload = {
@@ -1114,10 +1134,11 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                                 "GET", f"/api/lite/harness/security-assurance/preflight?suite_id={suite}",
                                 authenticated=True, session_token=lease["session_token"])
                             _check_external_scope(preflight, current, suite)
+                            return _retained_scope(current, suite)
 
                         for tool_suite in tool_suites:
                             workflow_phase = f"dev_pc_{tool_suite}"
-                            observe_scope(tool_suite)
+                            before = observe_scope(tool_suite)
                             tool_result = security_assurance_toolchain.run_suite(
                                 tool_suite, parent=(qualification_id, preflight))
                             toolchain_suites[tool_suite] = tool_result
@@ -1125,7 +1146,12 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                             tool_result["scope_v1"] = "INCOMPLETE"
                             if (tool_result.get("runtime_tunnel") or {}).get("status") == "BLOCKED":
                                 raise RuntimeError("runtime_transport_blocked")
-                            observe_scope(tool_suite)
+                            pair = {"before": before, "after": None}
+                            tool_result["observations_v1"] = pair
+                            after = observe_scope(tool_suite)
+                            pair["after"] = after
+                            if before["prepared"] != after["prepared"]:
+                                raise RuntimeError("prepared_identity_changed")
                             tool_result["scope_v1"] = "OBSERVED"
                     except (OSError, RuntimeError, ValueError):
                         toolchain["status"] = _external_outcome(toolchain["status"], "PARTIAL")

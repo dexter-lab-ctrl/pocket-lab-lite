@@ -463,3 +463,21 @@ def test_caddy_probe_requires_harness_namespace_denial(controls_runtime, monkeyp
     assert ("/api/lite/harness/bootstrap/challenge", "POST") in http_paths
     assert ("/api/lite/harness/bootstrap/complete", "POST") in http_paths
     assert ("/api/lite/harness/session", "POST") in http_paths
+
+    # Exercise the same product decision with one broken property at a time.
+    def route(**kwargs):
+        if kwargs["path"] == "/api/lite/harness/session":
+            return {"status_code": 200, "body": {}}
+        return fake_http(**kwargs)
+
+    monkeypatch.setattr(assurance, "_http_probe", route)
+    denied = assurance._caddy_probe()
+    assert denied["status"] == "FAIL" and denied["harness_namespace_denied"] is False
+    monkeypatch.setattr(assurance, "_http_probe", fake_http)
+    monkeypatch.setattr(assurance, "_stream_probe", lambda **kw: {
+        "status_code": 200, "response_harness_marker_echoed": True})
+    assert assurance._caddy_probe()["status"] == "FAIL"
+    monkeypatch.setattr(assurance, "_stream_probe", fake_stream)
+    monkeypatch.setattr(assurance, "_websocket_probe", lambda **kw: {
+        "status_code": None, "handshake_accepted": False, "response_harness_marker_echoed": False})
+    assert assurance._caddy_probe()["status"] == "FAIL"

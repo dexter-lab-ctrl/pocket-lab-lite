@@ -202,3 +202,61 @@ def test_signed_scope_change_stops_subsequent_children():
     assert owner._external_outcome("FAIL", "PARTIAL") == "FAIL"
     assert owner._external_outcome("PARTIAL", "PASS") == "PARTIAL"
     assert owner._external_outcome("PASS", "BLOCKED") == "PARTIAL"
+
+
+def test_advanced_progression_respects_all_required_views(registry):
+    from assurance_remote_cases import PACKS, progression, coverage
+    cases = {}
+    for suite in registry["suites"]:
+        current = progression(registry, coverage(registry, suite))
+        assert not current["execution_authorization"] and not current["independently_accepted"]
+        cases.update(current["cases"])
+    assert cases.keys() == registry["scenarios"].keys()
+    assert {r["pack"] for r in cases.values()} == PACKS.keys()
+    assert all(not row["assessed"] for row in cases.values())
+    assert cases[CASE]["native"] == "OWNER_ONLY_DEFERRED"
+    assert cases["restore-transaction-integrity"]["native"] == "ISOLATED_ONLY"
+    filtered = progression(registry, coverage(registry, "standard", "S2", CASE))["cases"][CASE]
+    assert filtered["required"] == ["S2", "S4"] and filtered["levels"] == ["L1", "L2"]
+    assert filtered["memory"] == "scoped-read"
+    for row in cases.values():
+        product = row["product"]
+        if product:
+            assert ("def " + product["symbol"] + "(").encode() in read(ROOT, product["path"])
+
+
+def test_advanced_observations_are_read_only_and_scope_bound(registry, sample, monkeypatch):
+    lease = bind(registry, sample, monkeypatch)
+    item = sample[0]["toolchain_suites"]["standard"]
+    prepared = {key: digest(key) for key in ("identity", "artifact", "policy", "processes")}
+    before = dict(suite="standard", facts=dict.fromkeys(evidence.FACTS, True), prepared=prepared,
+                  storage_known=None, memory_known=True, opa_ready=True)
+    item.update(scope_v1="OBSERVED", observations_v1=dict(before=before, after=deepcopy(before)))
+
+    def readback():
+        return evidence.security(ROOT, registry, SOURCE, RUN, "standard")
+
+    report = readback()
+    assert report["observations"]["physical_device"] is None
+    assert not report["qualified"] and report["assessment"] == "NOT_ASSESSED"
+    assert report["observations"]["before"]["storage_known"] is None
+    for change in (dict(suite="deep"), dict(extra=True), dict(prepared=dict(prepared, artifact=digest("other"))),
+                   dict(facts=dict(before["facts"], worker_process=False)), dict(prepared=None)):
+        item["observations_v1"]["after"] = dict(before, **change)
+        with pytest.raises(ValueError):
+            readback()
+    item["observations_v1"]["after"] = None
+    item["scope_v1"] = "INCOMPLETE"
+    assert readback()["runtime_artifact"] is None
+    item["observations_v1"]["after"] = deepcopy(before)
+    lease["continuity"] = "LOST"
+    assert not readback()["observations"]["prepared_pair"]
+
+
+@pytest.mark.parametrize("key", ["identity", "target", "route", "owner"])
+def test_advanced_lane_role_route_and_owner_are_not_selectable(registry, key):
+    proposal_row = proposal(registry)
+    proposal_row["perspective"][key] = "unrelated"
+    proposal_row["intent_id"] = digest({k: v for k, v in proposal_row.items() if k != "intent_id"})
+    with pytest.raises(ValueError):
+        remote.reconcile(ROOT, proposal_row, plan(), registry, "standard", "S4", [CASE])

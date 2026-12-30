@@ -92,3 +92,19 @@ def test_qualification_provenance_rejects_tampered_subject(tmp_path, monkeypatch
     )
     assert state == "failed"
     assert reason == "qualification_provenance_subject_digest_mismatch"
+
+
+def test_advanced_provenance_is_bound_to_candidate(tmp_path, monkeypatch):
+    root, candidate, pin = _fixture(tmp_path)
+    monkeypatch.setenv("POCKETLAB_RELEASE_PROVENANCE_SOURCE", "qualification")
+    monkeypatch.setenv("POCKETLAB_RELEASE_ATTESTATION_ROOT_SHA256", pin)
+    monkeypatch.setattr(qualification_context, "enabled", lambda: True)
+
+    def decision(commit):
+        return provenance.provenance(candidate, root, commit=commit, tag="lite-2026.11.28.663",
+                                     trusted_now=datetime(2026, 11, 28, tzinfo=timezone.utc))[0]
+
+    before = {p.name: hashlib.sha256(p.read_bytes()).digest() for p in candidate.iterdir()}
+    assert decision("a" * 40) == "verified"
+    assert decision("b" * 40) == "failed"
+    assert {p.name: hashlib.sha256(p.read_bytes()).digest() for p in candidate.iterdir()} == before
