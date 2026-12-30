@@ -230,6 +230,17 @@ def test_editor_tasks_are_explicit_and_portable():
     expected = {"maintenance:status", "doctor", "preflight", "maintenance:preview", "maintenance:observe",
                 "insights", "p5:r02:status", "history", "alerts"}
     assurance = {
+        "lite:dev:assurance:advanced:regression",
+        "lite:dev:assurance:remote:doctor",
+        "lite:dev:assurance:remote:plan",
+        "lite:dev:assurance:remote:status",
+        "lite:dev:assurance:remote:report",
+        "lite:dev:assurance:security:overview",
+        "lite:dev:assurance:security:coverage",
+        "lite:dev:assurance:security:remediation",
+        "lite:dev:assurance:edge:matrix",
+        "lite:dev:assurance:edge:preflight",
+        "lite:dev:assurance:performance:compare",
         "lite:dev:assurance:results",
         "lite:dev:assurance:trace",
         "lite:dev:assurance:failures",
