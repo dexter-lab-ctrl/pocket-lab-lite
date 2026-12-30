@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","commit","tree","plan","registry","mapping","policy_source","controller",
+               "suite","perspective","scenarios","purpose","approval","execution_authorization",
+               "concurrency","seconds","evidence","stop","retention","intent_id"],
+  "$defs": {
+    "digest": {"type":"string","pattern":"^[a-f0-9]{64}$","maxLength":64},
+    "sha": {"type":"string","pattern":"^[a-f0-9]{40}$","maxLength":40}
+  },
+  "properties": {
+    "schema_version": {"const":"assurance-remote/v1"},
+    "intent_id": {"$ref":"#/$defs/digest"},
+    "commit": {"$ref":"#/$defs/sha"},
+    "tree": {"$ref":"#/$defs/sha"},
+    "plan": {"$ref":"#/$defs/digest"},
+    "policy_source": {"$ref":"#/$defs/digest"},
+    "registry": {"$ref":"#/$defs/digest"},
+    "mapping": {"$ref":"#/$defs/digest"},
+    "controller": {"anyOf":[{"type":"null"},{"$ref":"#/$defs/digest"}]},
+    "suite": {"enum":["smoke","standard","deep","adversarial"]},
+    "perspective": {
+      "type":"object","additionalProperties":false,
+      "required":["id","version","target","route","owner","tier","identity","custody"],
+      "properties":{
+        "id":{"enum":["S1","S2","S3","S4","S5","S6"]},
+        "version":{"const":1},
+        "target":{"enum":["checkout","termux","disposable-devpc"]},
+        "route":{"enum":["source","caddy-tls","signed-loopback","ordinary-workflow","native-readback","isolated"]},
+        "owner":{"enum":["lite:docs:supply-chain:capture","lite:ui:perf:qualified","lite:security:assurance:smoke",
+                         "lite:test:android","lite:photo-backup:candidate:full"]},
+        "tier":{"enum":["L1","L2","L3"]},
+        "identity":{"enum":["developer","ordinary-client","security-assurance-runner","scoped-non-owner","physical-owner","isolated-owner"]},
+        "custody":{"enum":["toolchain","browser","worker","domain","physical","controller"]}
+      }
+    },
+    "scenarios":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":128,
+                 "items":{"type":"string","pattern":"^[a-z0-9-]{1,96}$","maxLength":96}},
+    "purpose":{"const":"security.assurance"},
+    "approval":{"const":"NOT_ISSUED"},
+    "execution_authorization":{"const":false},
+    "concurrency":{"const":1},
+    "seconds":{"type":"integer","minimum":1,"maximum":7200},
+    "stop":{"const":["identity-change","lost-authority","unknown-capacity","unrelated-effect","deadline","unexpected-result","uncertain-cleanup"]},
+    "evidence":{"const":["baseline","positive","invariant","after","correlation","terminal","quiescence","cleanup"]},
+    "retention":{"const":"original-owner"}
+  }
+}

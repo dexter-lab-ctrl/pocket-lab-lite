@@ -37,6 +37,8 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "scripts/dev/lite/check-ui-performance-evidence.mjs", "tests/e2e/lite-performance-helpers.ts",
           "contracts/assurance/security.schema.json", "contracts/assurance/review.schema.json",
           "contracts/assurance/edge.schema.json", "contracts/assurance/performance.schema.json",
+          "scripts/dev/lite/assurance_remote.py", "scripts/dev/lite/security_assurance_runtime_tunnel.py",
+          "security/policies/opa/pocketlab/pocketlab.rego", "contracts/assurance/remote.schema.json",
           "package.json", CI, *REGISTRIES)
 INTENTS = ("development", "qualification", "release")
 JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")

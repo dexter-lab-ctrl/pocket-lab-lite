@@ -1070,7 +1070,8 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                         tool_suites.append("deep")
                         for tool_suite in tool_suites:
                             workflow_phase = f"dev_pc_{tool_suite}"
-                            tool_result = security_assurance_toolchain.run_suite(tool_suite)
+                            tool_result = security_assurance_toolchain.run_suite(
+                                tool_suite, parent=(qualification_id, preflight))
                             toolchain_suites[tool_suite] = tool_result
                             if tool_result.get("status") == "FAIL":
                                 toolchain["status"] = "FAIL"
@@ -1078,7 +1079,7 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                                 toolchain["status"] = "PARTIAL"
                     except (OSError, RuntimeError, ValueError) as exc:
                         toolchain["status"] = "PARTIAL"
-                        toolchain["error"] = str(exc)[:240]
+                        toolchain["error"] = "dev_pc_qualification_interrupted"
                 else:
                     toolchain["status"] = "BLOCKED"
                     toolchain["reason"] = "DEV-PC lanes require an admitted phone Smoke run"
