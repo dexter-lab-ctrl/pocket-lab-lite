@@ -40,14 +40,16 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "scripts/dev/lite/assurance_remote.py", "scripts/dev/lite/security_assurance_runtime_tunnel.py",
           "security/policies/opa/pocketlab/pocketlab.rego", "contracts/assurance/remote.schema.json",
           "scripts/dev/lite/assurance_remote_cases.py", "scripts/dev/lite/assurance_remote_fixture.py",
+          "scripts/dev/lite/assurance_remote_evidence.py", "scripts/dev/lite/assurance_remote_view.py",
           "package.json", CI, *REGISTRIES)
 INTENTS = ("development", "qualification", "release")
 JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")
 MAX_CHANGES = 512
 BROAD = ("backend", "frontend", "stories", "visual", "accessibility", "parity",
          "consumer", "openapi", "breaking", "events", "trust", "registry", "isolated",
-         "docs-browser", "full", "security", "package", "resilience", "security-review", "edge-review")
+         "docs-browser", "full", "security", "package", "resilience", "security-review", "edge-review", "remote-review")
 RULES = (
+    ("REMOTE", r"assurance|harness|termux|android|qualification|security/|caddy|dev_storage", "remote-review"),
     ("EVIDENCE", r"assurance|security|auth|threat.model|policy|lockfile|validation_evidence", "security-review"),
     ("EDGE", r"runtime|worker|agent|supervisor|migration|sqlite|android|termux|assurance|performance|^src/", "edge-review"),
     ("MEASUREMENT", r"performance|android.*baseline", "mocked edge-review android-browser"),

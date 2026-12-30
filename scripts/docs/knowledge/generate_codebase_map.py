@@ -283,6 +283,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # Only resolve a sibling for this fixed script family, not an arbitrary
     # same-basename match elsewhere in the repository.
     storage_module = module.startswith(("dev_storage_", "storage_watch", "assurance_")) or module in {
+        "security_assurance_runtime_tunnel", "security_assurance_toolchain", "security_assurance",
         "assurance", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
         "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }

@@ -65,8 +65,10 @@ class Realm:
         self.proof = None
 
     def _check(self, scope, now):
-        require(scope is self.scope and not self.revoked and type(now) is int
-                and self.last <= now < scope.expires)
+        require(scope is self.scope and not self.revoked and type(now) is int and self.last <= now)
+        if now >= scope.expires:
+            self.revoke(scope)
+            raise ValueError("FIXTURE_EXPIRED")
         self.last = now
 
     def _read(self):
@@ -104,6 +106,10 @@ class Realm:
                 (self.scope.key, actor, expected))
             return cursor.rowcount == 1
 
+    def _visible(self, actor):
+        return self.db.execute("SELECT generation FROM objects WHERE id=? AND holder=?",
+                               (self.scope.key, actor)).fetchone() is not None
+
     def exercise(self, scope, now):
         self._check(scope, now)
         require(self.state == "PREPARED")
@@ -114,10 +120,9 @@ class Realm:
             actor = scope.run
             foreign = digest(["other", scope.run])
             if mode == "scoped-read":
-                positive = self._read() == (actor, 0)
+                positive = self._visible(actor) and self._read() == (actor, 0)
                 before = self._projection()
-                denied = self.db.execute("SELECT generation FROM objects WHERE id=? AND holder=?",
-                                         (scope.key, foreign)).fetchone() is None
+                denied = not self._visible(foreign)
             else:
                 binding_ok = True
                 if mode == "one-use":

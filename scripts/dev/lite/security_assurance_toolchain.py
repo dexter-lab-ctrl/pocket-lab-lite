@@ -2573,13 +2573,19 @@ def run_suite(suite_id: str, *, parent=None) -> dict[str, Any]:
     qualification_id = f"devpc-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{os.getpid()}"
     pin = _source_pin()
     run_root = EVIDENCE_ROOT / qualification_id / suite_id
-    run_root.mkdir(parents=True, exist_ok=True)
+    run_root.mkdir(mode=0o700, parents=True, exist_ok=False)
     (MANAGED_ROOT / "tmp").mkdir(parents=True, exist_ok=True)
     tool_results: list[dict[str, Any]] = []
     tunnel_summary: dict[str, Any] = {"status": "NOT_REQUIRED", "sanitized": True}
     tunnel_error: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"{qualification_id}-", dir=MANAGED_ROOT / "tmp") as temporary, ExitStack() as stack:
         workspace = Path(temporary)
+        # ExitStack closes the exact SSH child before this callback. An incomplete
+        # directory never has a checksummed terminal report and cannot earn PASS.
+        def retain_transport():
+            if tunnel_summary.get("lease_v1"):
+                _write_json(run_root / "runtime-tunnel.json", tunnel_summary)
+        stack.callback(retain_transport)
         ordered_ids = TOOL_EXECUTION_ORDER + tuple(
             tool_id for tool_id in sorted(registry["toolchain"]) if tool_id not in TOOL_EXECUTION_ORDER
         )
@@ -2610,6 +2616,7 @@ def run_suite(suite_id: str, *, parent=None) -> dict[str, Any]:
                     tunnel_state = stack.enter_context(security_assurance_runtime_tunnel.fixed_runtime_tunnel(
                         route=route, run_ref=run_ref, seconds=maximum))
                     tunnel_summary = security_assurance_runtime_tunnel.sanitized_tunnel_summary(tunnel_state)
+                    retain_transport()
                 except (OSError, RuntimeError, ValueError) as exc:
                     tunnel_error = "runtime_tunnel_unavailable"
                     if re.fullmatch("runtime_[a-z_]{1,80}", str(exc)):
@@ -2647,6 +2654,8 @@ def run_suite(suite_id: str, *, parent=None) -> dict[str, Any]:
             if lane == "dev_pc_live_runtime":
                 try:
                     tunnel_state.guard(run_ref, route)
+                    if _source_pin() != pin:
+                        raise RuntimeError("runtime_source_changed")
                 except (OSError, RuntimeError, ValueError):
                     tunnel_error = "runtime_lease_lost"
                     tunnel_summary.update(status="BLOCKED", failure_code=tunnel_error)

@@ -3,10 +3,11 @@ from typing import Any
 
 def change_advisor()->dict[str,Any]:
     rules=[
-      ("security/assurance/",["security evidence","control applicability"],["lite:dev:assurance:security:regression","lite:security:assurance:check"],["security"]),
+      ("scripts/dev/lite/security_assurance",["transport ownership","security evidence"],["lite:dev:assurance:remote:regression","lite:dev:assurance:security:regression"],["security"]),
+      ("security/assurance/",["security evidence","control applicability"],["lite:dev:assurance:remote:regression","lite:dev:assurance:security:regression","lite:security:assurance:check"],["security"]),
       ("src/performance/",["performance budgets","measurement compatibility"],["lite:dev:assurance:edge:regression","lite:test:e2e:mocked"],["qualification"]),
       ("scripts/dev/lite/run-isolated-runtime",["role and custody"],["lite:dev:assurance:edge:regression"],["qualification"]),
-      ("scripts/dev/lite/assurance",["diagnostics","fixture contracts"],["lite:dev:assurance:security:regression","lite:dev:assurance:edge:regression","lite:dev:assurance:resilience:regression","lite:docs:check"],["qualification"]),
+      ("scripts/dev/lite/assurance",["diagnostics","fixture contracts"],["lite:dev:assurance:remote:regression","lite:dev:assurance:security:regression","lite:dev:assurance:edge:regression","lite:dev:assurance:resilience:regression","lite:docs:check"],["qualification"]),
       ("contracts/assurance/",["evidence schemas"],["lite:dev:assurance:diagnostics:regression","lite:dev:assurance:invariants:regression"],["qualification"]),
       ("tests/dev/test_assurance",["evidence and recovery"],["lite:dev:assurance:resilience:regression"],["qualification"]),
       ("pocket-lab-final-structure/runtime/api_fastapi/",["OpenAPI","API/UI trace","Schemathesis","parity","reason codes","events","docs","release compatibility"],["lite:api:check","lite:api:schemathesis","lite:api:breaking-changes","lite:docs:check","lite:check"],["backend/API","security when auth/evidence changes"]),

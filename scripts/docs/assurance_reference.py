@@ -24,6 +24,11 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "remote:doctor": "Local only. Optional --suite NAME --perspective S1..S6 --scenario ID",
+    "remote:plan": "Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate",
+    "remote:status": "Local scope or --run ID with the remote report selectors",
+    "remote:report": "--run ID [--suite NAME] or --report physical|android|isolated|controller --run ID [--baseline-run PRIOR]",
+    "remote:regression": "Pytest local evidence, in-memory objects and mock transport only",
     "security:overview": "Optional --run ID --suite standard, deep or adversarial",
     "security:coverage": "Same suite selectors, observations only",
     "security:findings": "--run ID [--suite NAME --tool ID --severity LEVEL --case GROUP --page N --baseline-run ID --compare-source]",
@@ -59,7 +64,7 @@ COMMANDS = {
     "invariants:regression": "Pytest fixed seeds and disposable database",
     "resilience:regression": "Pytest fixed doubles and recovery simulation",
 }
-CASES = ("doctor", "plan", "contract", "trace", "results", "experiments", "security", "review", "performance", "edge")
+CASES = ("doctor", "plan", "contract", "trace", "results", "experiments", "security", "review", "performance", "edge", "remote")
 
 
 def architecture(src, model, render):
@@ -76,7 +81,8 @@ def architecture(src, model, render):
     nodes = {n for left, _, right in view["edges"] for n in (left, right)}
     if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
             "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation",
-            "security", "review", "edge", "measurement", "authority"}:
+            "security", "review", "edge", "measurement", "authority", "remote", "components",
+            "perspectives", "session", "fixture", "receipts"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -271,6 +277,78 @@ def intelligence(src):
     ]
 
 
+def remote_reference(src):
+    """Read literals and canonical inventories only. No runtime imports or live facts."""
+    remote = DEV + "assurance_remote.py"
+    cases = DEV + "assurance_remote_cases.py"
+    for path in ("assurance_remote_fixture", "assurance_remote_view", "assurance_remote_evidence",
+                 "security_assurance_runtime_tunnel"):
+        src.read(DEV + path + ".py")
+    for name in ("fixture", "transport"):
+        src.read("tests/dev/test_assurance_remote_" + name + ".py")
+    lanes = src.literal(remote, "PERSPECTIVES")
+    packs = src.literal(cases, "PACKS")
+    fixtures = src.literal(cases, "FIXTURES")
+    tools, registry, profiles = [src.yaml(p) for p in REGISTRIES]
+    tool_ids = {v["id"] for v in tools["toolchain"]}
+    names = {v["id"]: v for v in registry["scenarios"]}
+    owners = {item.id: item.task for item in LANES}
+    schema_lanes = src.json("contracts/assurance/remote.schema.json")["properties"]["perspective"]
+    if set(schema_lanes["properties"]["id"]["enum"]) != lanes.keys():
+        raise ValueError("Remote perspective drift")
+    lane_rows = [[key, target, route, owners[owner], tier, identity, custody]
+                 for key, (target, route, owner, tier, identity, custody) in lanes.items()]
+    assigned, coverage, suites = set(), [], []
+    for key, profile in profiles["profiles"].items():
+        phone = profile["scenarios"]
+        external = profile.get("external_scenarios", [])
+        selected = phone + external
+        if (len(set(selected)) != len(selected) or not set(selected) <= names.keys()
+                or set(profile["allowed_safety_classes"]) != {"PASSIVE", "SAFE_ACTIVE"}):
+            raise ValueError("Profile drift")
+        suites.append([key, len(phone), len(external), profile["maximum_seconds"]])
+    for pack, components, perspectives, ids in src.literal(cases, "GROUPS"):
+        if pack not in packs or not set(perspectives.split()) <= lanes.keys():
+            raise ValueError("Missing remote scope")
+        for name in ids.split():
+            spec = names[name]
+            if (name in assigned or not set(spec.get("evidence_tools", [])) <= tool_ids
+                    or spec["safety_class"] not in ("PASSIVE", "SAFE_ACTIVE")):
+                raise ValueError("Unknown or duplicate remote contributor")
+            assigned.add(name)
+            fixture = fixtures.get(name)
+            if fixture and fixture[0] not in perspectives.split():
+                raise ValueError("Wrong fixture perspective")
+            disposition = ("human review" if name.startswith("webauthn-") else
+                           "domain owner required" if "S4" in perspectives else
+                           "physical proof required" if "S5" in perspectives else
+                           "isolation required" if "S6" in perspectives else "owner evidence required")
+            coverage.append([pack, name, components, perspectives, spec["execution"],
+                             spec["required_capability"], ", ".join(spec["controls"]),
+                             ", ".join(spec.get("evidence_tools", [])) or "worker receipt",
+                             "fixture only / " + fixture[1] + " / " + fixture[2] if fixture else disposition])
+    if assigned != names.keys() or not fixtures.keys() <= assigned:
+        raise ValueError("Incomplete remote associations")
+    return [
+        "## Remote perspectives {#remote-lanes}",
+        "[Guide](../../../development/assurance/remote.md) · "
+        "[Independent gates](../../../development/assurance/qualification-remote.md). "
+        "Task links identify related owners. S4 has no live grant. S6 requires an isolated owner. "
+        "A mixed suite cannot be selected as a browser-only route.",
+        table(["ID", "Target", "Perspective", "Related task", "Tier", "Role", "Custody"], lane_rows),
+        table(["Profile", "Worker", "External", "Maximum seconds"], suites),
+        "## Remote control pairs {#remote-packs}",
+        table(["Pack", "Focus", "Positive", "Negative and readback"], [[k, *v] for k, v in packs.items()]),
+        "## Component coverage {#remote-cases}",
+        f"{len(assigned)} distinct scenario definitions at registry version {registry['schema_version']}. "
+        "Contributors are candidates for evidence. Each perspective needs its own scope and cleanup proof.",
+        table(["Pack", "Scenario", "Components", "Views", "Adapter", "Capability", "Controls",
+               "Registered contributors", "Additional proof"], coverage),
+        "## Remote decisions {#remote-decisions}",
+        table(["Reason", "Next safe step"], sorted(src.literal(remote, "REASONS").items())),
+    ]
+
+
 def build(src, render=diagram_assets):
     for path in (GENERATOR, "scripts/docs/storage/source.py", "scripts/docs/storage/generate.py",
                  "scripts/docs/storage/views.py", "scripts/docs/graphviz/graphviz_renderer.py",
@@ -315,6 +393,7 @@ def build(src, render=diagram_assets):
     sections.extend(topology)
     sections.extend(diagnostics(src))
     sections.extend(intelligence(src))
+    sections.extend(remote_reference(src))
     sections.extend(["## Decisions {#decisions}", table(["Doctor reason family", "Remedy"],
                      sorted(src.literal(DEV + "assurance_doctor.py", "REMEDY").items())),
                      "Doctor reason codes join the family and status with an underscore. "

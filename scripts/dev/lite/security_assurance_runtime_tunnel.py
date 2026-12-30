@@ -529,7 +529,7 @@ class _Owned(dict):
 
     def guard(self, run_ref, route, *, remaining=0):
         if (self.receipt["run"] != run_ref or self.receipt["route"] != route
-                or self.receipt["cleanup"] != "PENDING" or not _same(self.directory, self.marker)
+                or self.receipt["continuity"] != "OBSERVED" or self.receipt["cleanup"] != "PENDING" or not _same(self.directory, self.marker)
                 or self.target != _endpoint(self) or self["caddy_sni"] != _approved_sni()
                 or time.monotonic() + remaining >= self.deadline
                 or not _ready(self.process, self.ports, self, self.receipt["http"])

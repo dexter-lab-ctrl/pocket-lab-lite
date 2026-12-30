@@ -32,6 +32,40 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:sarif --options={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:assurance:remote:doctor:
+    desc: 'Show local prerequisites and unverified target roles'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:doctor --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:plan:
+    desc: 'Map registered scenarios to source and required evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:plan --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:status:
+    desc: 'Read remote scope and cleanup gaps without connecting'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:status --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:report:
+    desc: 'Interpret retained private receipts without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:report --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:regression:
+    desc: 'Exercise local remote qualification fixtures and ownership contracts'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py
+        tests/dev/test_assurance_remote_fixture.py
+
   lite:dev:assurance:security:regression:
     desc: 'Exercise bounded security evidence fixtures'
     cmds:

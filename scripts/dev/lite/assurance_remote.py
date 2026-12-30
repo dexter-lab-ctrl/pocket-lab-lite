@@ -102,13 +102,25 @@ def resource_gaps(cap, platform):
             or not cap["boundaries"] or any(type(cap[k]) is not int or cap[k] <= 0
                                             for k in ("peak_bytes", "peak_inodes"))):
         return ["CAPACITY_UNPROVEN", "CLAIM_UNPROVEN"]
+    def enough(row, field, peak):
+        free, reserve = row.get("free_" + field), row.get("reserve_" + field)
+        return type(free) is int and type(reserve) is int and reserve >= 0 and free >= peak + reserve
+    disks = [row for row in cap["boundaries"] if row["boundary"] == "filesystem"]
+    if (not disks or not all(enough(row, "bytes", cap["peak_bytes"]) for row in cap["boundaries"])
+            or not all(enough(row, "inodes", cap["peak_inodes"]) for row in disks)):
+        return ["CAPACITY_UNPROVEN", "CLAIM_UNPROVEN"]
     return ["CLAIM_UNPROVEN"]
 
 
 def controller_binding(root, value, proposal, run):
     """Read back the real M03 slot, R03 scope and R04 transaction. Never reserve."""
-    from assurance_contract import observe_run
-    require(value["perspective"] == perspective("S6") and value["controller"] == proposal["contract_id"]
+    from assurance_contract import revalidate
+    schema(root, "remote", value)
+    require(value["intent_id"] == digest({k: v for k, v in value.items() if k != "intent_id"})
+            and value["perspective"] == perspective("S6") and value["controller"] == proposal["contract_id"]
             and value["plan"] == proposal["plan_id"] and value["commit"] == proposal["source"]["candidate_commit"]
             and value["tree"] == proposal["source"]["candidate_tree"], "CONTRACT_STALE")
-    return observe_run(root, run, proposal)
+    require(canonical(run["assurance"]["proposal"]) == canonical(proposal), "CONTRACT_STALE")
+    revalidate(root, run)
+    return dict(reservation=run["assurance"]["reservation_digest"], owner=run["assurance"]["owner_digest"],
+                coordination=run["assurance"]["coordination_digest"], execution_authorization=False)

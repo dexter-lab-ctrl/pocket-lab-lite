@@ -39,7 +39,7 @@ def uint(value, maximum=2**53 - 1):
     return value
 
 
-def bundle(key, suite):
+def bundle(key, suite, *, transport=False):
     require(DEVPC.fullmatch(key) and suite in SUITES)
     directory = f".pocketlab-lite/evidence/runtime-security-assurance/{key}/{suite}"
     def read(name):
@@ -51,7 +51,7 @@ def bundle(key, suite):
     for name in MEMBERS:
         raw = read(name.replace("_", "-"))
         require(checks[name] == "sha256:" + digest(raw))
-        if name != "runtime_tunnel":
+        if name != "runtime_tunnel" or transport:
             data[name] = parse_json(raw)
             require(data[name]["sanitized"] is True)
     return data, digest(receipt)

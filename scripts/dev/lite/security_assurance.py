@@ -336,6 +336,18 @@ def _remove_continuity(path: Path) -> None:
         return
 
 
+def _preflight_observation(preflight):
+    """Retain only bounded observations. The Smoke OPA admission bit is not policy readiness."""
+    checks = preflight.get("checks") or {}
+    def fact(key):
+        value = (checks.get(key) or {}).get("ok")
+        return value if type(value) is bool else None
+    return dict(version=1, suite="smoke", facts={key: fact(key) for key in (
+        "worktree", "qualification_environment", "test_auth_bypass", "qualification_owner",
+        "destructive_gate", "api_health", "api_ready", "caddy", "nats", "jetstream",
+        "worker_process", "resource_guard")})
+
+
 def _write_unified_manifest(*, qualification_id: str, started_at: str, principal_id: str, fingerprint: str, preflight: dict, runs: dict[str, dict], toolchain: dict, cleanup: dict) -> str:
     """Write one sanitized cross-lane identity outside the repository."""
     path = UNIFIED_EVIDENCE_ROOT / qualification_id / "manifest.json"
@@ -397,6 +409,7 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
             "repository": "REPOSITORY_ROOT",
         },
         "phone_runs": phone_runs,
+        "preflight_v1": _preflight_observation(preflight),
         "toolchain_suites": tool_reports,
         "cleanup": {"status": cleanup.get("status"), "session_count": len(cleanup.get("session_ids") or [])},
         "raw_output_persisted": False,

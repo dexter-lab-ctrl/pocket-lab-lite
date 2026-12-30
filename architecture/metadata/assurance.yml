@@ -17,6 +17,8 @@ components:
   review: [Review proposals, semantic-projection, local, Retains private history without risk acceptance, scripts/dev/lite/assurance_review.py]
   edge: [Edge roles, semantic-workflow, local, Describes fixed routes and evidence limits, scripts/dev/lite/assurance_edge.py]
   metrics: [Performance comparison, semantic-health, local, Requires compatible scope and original gates, scripts/dev/lite/assurance_performance.py]
+  remote: [Remote scope, semantic-decision, local, Joins source and perspectives without dispatch, scripts/dev/lite/assurance_remote.py]
+  leases: [Private transport, semantic-workflow, local, Owns fixed routes and exact teardown, scripts/dev/lite/security_assurance_runtime_tunnel.py]
   history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
 map:
   title: Qualification responsibilities
@@ -24,6 +26,10 @@ map:
   edges:
     - [developer, inspects, terminal]
     - [terminal, queries, doctor]
+    - [planner, scopes, remote]
+    - [security, informs, remote]
+    - [leases, records, security]
+    - [remote, explains, terminal]
     - [terminal, requests, planner]
     - [advisor, maps, planner]
     - [planner, identifies, policy]
@@ -190,3 +196,76 @@ flows:
       - [Diagnostics, deferred input, FutureReadiness]
       - [Developer, separate request, Admission]
       - [Admission, existing policy, Owner]
+  remote:
+    title: Dev PC and approved Android runtime
+    summary: Private transport carries distinct registered application and management traffic. Diagnostics only consume retained evidence.
+    steps:
+      - [DevPC, existing owner, PrivateTransport]
+      - [PrivateTransport, application, Caddy]
+      - [PrivateTransport, management, SignedAPI]
+      - [Caddy, ordinary requests, FastAPI]
+      - [SignedAPI, scoped requests, FastAPI]
+      - [FastAPI, phone runtime, Termux]
+      - [Termux, retained observations, Console]
+  components:
+    title: Application and runtime components
+    summary: The browser uses the proxy. Admission belongs to the API and policy. The worker and device owners publish outcomes.
+    steps:
+      - [PWA, same origin, Caddy]
+      - [Caddy, proxy, FastAPI]
+      - [FastAPI, policy, OPA]
+      - [FastAPI, registered commands, JetStream]
+      - [JetStream, delivery, Worker]
+      - [JetStream, device commands, Agent]
+      - [Supervisor, observes, Agent]
+      - [Agent, heartbeat, JetStream]
+      - [Worker, durable evidence, SQLite]
+      - [SQLite, prepared reads, FastAPI]
+  perspectives:
+    title: Which authority can supply each observation
+    summary: Each path names an evidence perspective. An observation cannot grant another path.
+    steps:
+      - [Source, checkout, StaticTools]
+      - [Application, browser, Caddy]
+      - [Internal, scoped proof, Management]
+      - [Workflow, disposable role, DomainOwner]
+      - [Native, physical evidence, Android]
+      - [Resilience, containment, IsolatedOwner]
+  session:
+    title: Inspect and reconcile a remote run
+    summary: Separate authorization precedes any live step. Unknown ownership stops work and preserves the original evidence.
+    steps:
+      - [Doctor, local facts, Plan]
+      - [Plan, separate request, Owner]
+      - [Owner, missing evidence, Deferred]
+      - [Owner, rechecks scope, Admission]
+      - [Admission, applicable claims, Transport]
+      - [Transport, registered work, Terminal]
+      - [Terminal, revoke and settle, Cleanup]
+      - [Cleanup, verified, Report]
+      - [Cleanup, uncertain, Recovery]
+      - [Transport, interrupted, Recovery]
+  fixture:
+    title: Disposable fixture and recovery
+    summary: An offline model exercises one scoped object. Unknown ownership prevents deletion.
+    steps:
+      - [Proposed, local binding, Prepared]
+      - [Prepared, positive control, Baseline]
+      - [Baseline, negative case, Readback]
+      - [Readback, retain outcome, Terminal]
+      - [Prepared, interrupted, Recovery]
+      - [Terminal, revoke, Cleanup]
+      - [Recovery, exact scope, Cleanup]
+      - [Cleanup, uncertain state, Retained]
+      - [Cleanup, confirmed absence, Closed]
+  receipts:
+    title: From observation to evidence review
+    summary: Attempt traces and normalized records keep original errors. Control and measurement owners decide comparability.
+    steps:
+      - [Scenario, positive and negative, Effect]
+      - [Effect, typed references, Trace]
+      - [Trace, attempt, Results]
+      - [Results, contributors, Security]
+      - [Results, measurements, Edge]
+      - [Security, scoped observations, Report]
+      - [Edge, compatible samples, Report]

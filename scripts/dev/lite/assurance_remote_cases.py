@@ -120,7 +120,9 @@ def coverage(reg, suite, lane=None, scenario=None):
             continue
         spec = reg["scenarios"][name]
         selected_views = [lane] if lane else views
-        rows.append(dict(id=name, definition=digest(spec), pack=pack, components=components,
+        rows.append(dict(id=name, definition=digest(spec), version="1.1.0", pack=pack, components=components,
+                         precondition=spec["precondition"], invariant=spec["expected_invariant"],
+                         cleanup=spec["cleanup"], evidence=spec["normalized_evidence"],
                          required=views, adapter=spec["execution"], safety=spec["safety_class"],
                          capability=spec["required_capability"], fixture=FIXTURES.get(name),
                          controls=spec["controls"], paths=spec["attack_paths"], stride=spec["stride"],

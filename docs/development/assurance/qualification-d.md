@@ -4,6 +4,8 @@
 
 Use a single Codex Goal Mode session on Dev-PC for [draft PR #684](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/684) and its existing feature branch. Do not spawn agents. Execute these gates only in that independent session. Give separate M08 and M09 dispositions. Preserve the [earlier B and C handover](qualification-bc.md) and [A limits](qualification.md).
 
+Use the [D5–D7 overlay](qualification-remote.md) alongside these gates. Keep a single evidence ledger and record the extra transport, fixture and independent device decisions separately.
+
 ## Q0 · Resolve exact source and custody
 
 Record the current main, merge base, PR head and corresponding Git trees, a clean dedicated worktree and the actual checkout. The implementation baseline is the squash of #683. Accepted #682 covers bounded prepare and cleanup. The local B/C Java mismatch and deferred controller linkage are separate from hosted fixture evidence. Reuse compatible managed Node and Temurin from earlier qualification, current project venv, Python constraints, lockfile, browser, Graphviz and OPA pins. Provision missing prerequisites only with separate authorization. No global Java change.

@@ -153,3 +153,23 @@ def test_d_ci_and_process_discovery(tracked):
     assert step["run"].splitlines() == [
         "task lite:dev:assurance:security:regression", "task lite:dev:assurance:edge:regression",
         "npm exec --offline -- vitest run src/performance/liteAndroidBaselineAnalyzer.test.js"]
+
+
+def test_registered_remote_routes_and_evidence_boundaries(tracked):
+    src = Sources(tracked)
+    output = docs.build(src, render=fake)[docs.DOC]
+    for anchor in ("remote-lanes", "remote-packs", "remote-cases", "remote-decisions",
+                   "flow-remote", "flow-components", "flow-perspectives", "flow-session",
+                   "flow-fixture", "flow-receipts", "schema-remote"):
+        assert output.count("{#" + anchor + "}") == 1
+    commands, _ = docs.inventory(src)
+    for suffix in ("doctor", "plan", "status", "report", "regression"):
+        route = "lite:dev:assurance:remote:" + suffix
+        row, = (item for item in commands if item[0] == "`task " + route + "`")
+        assert row[3] == ("Fixture tests and disposable scratch" if suffix == "regression" else "Read-only")
+    for key in src.literal("scripts/dev/lite/assurance_remote.py", "REASONS"):
+        assert key in output
+    assert "task lite:dev:assurance:remote:regression" in (ROOT / ".github/workflows/lite-quality.yml").read_text()
+    assert resolve_python_import("security_assurance_runtime_tunnel", tracked,
+                                 "tests/dev/test_assurance_remote_transport.py") == (
+        "scripts/dev/lite/security_assurance_runtime_tunnel.py")

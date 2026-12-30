@@ -168,6 +168,7 @@ HUBS: dict[str, dict[str, Any]] = {
         "description": "Repository setup, contracts, frontend/backend ownership, testing, parity, and contribution.",
         "links": [
             ("Qualification and assurance", "development/assurance/index.md", "Diagnose prerequisites and plan qualification."),
+            ("Remote qualification", "development/assurance/remote.md", "Read scoped plans and separate device evidence."),
             ("Edge qualification", "development/assurance/edge.md", "Separate browser, controller and physical evidence."),
             ("Assurance reference", "generated/development/assurance/reference.md", "Routes, run contracts and source owners."),
             ("Development Storage Framework", "development/storage/index.md", "Start with capacity, producer safety and interrupted work."),
@@ -335,6 +336,7 @@ TRACE_ACTION_FEATURE = {
 
 SEARCH_ALIASES = {
     "security findings": ["remediation", "ASVS", "SARIF", "evidence coverage"],
+    "remote qualification": ["development/assurance/remote.md", "development/assurance/qualification-remote.md"],
     "edge qualification": ["matched performance", "Android baseline", "device roles"],
     "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["disk pressure", "storage doctor", "storage watch", "preflight", "interrupted producer"],

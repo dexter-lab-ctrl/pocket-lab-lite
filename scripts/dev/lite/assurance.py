@@ -13,9 +13,10 @@ from assurance_source import MAX_REPORT, canonical, workspace
 from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
 
 from assurance_edge import COMMANDS as EDGE_READS
+from assurance_remote_view import COMMANDS as REMOTE_READS
 from assurance_performance import FORMATS as EDGE_FORMATS
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, *REMOTE_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -30,7 +31,9 @@ def options(args):
     from assurance_inputs import FORMATS
     parser.add_argument("--report", choices=tuple(dict.fromkeys((*FORMATS, *EDGE_FORMATS))), default="controller")
     parser.add_argument("--run", default="")
-    parser.add_argument("--suite", choices=SUITES, default="standard")
+    parser.add_argument("--perspective", choices=("S1", "S2", "S3", "S4", "S5", "S6"))
+    parser.add_argument("--scenario")
+    parser.add_argument("--suite", choices=(*SUITES, "smoke"), default="standard")
     parser.add_argument("--tool")
     parser.add_argument("--severity", choices=SEVERITIES)
     parser.add_argument("--review", action="store_true")
@@ -57,7 +60,24 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
-    if parsed.report not in FORMATS and parsed.command not in (*EDGE_READS, "console"):
+    if parsed.command in REMOTE_READS:
+        allowed = {"--details", "--format", "--base", "--candidate", "--suite", "--perspective", "--scenario"}
+        if parsed.command in ("remote:status", "remote:report"):
+            allowed.update(("--run", "--report", "--baseline-run"))
+        flags = [v.split("=", 1)[0] for v in args[1:] if v.startswith("-")]
+        if set(flags) - allowed or len(flags) != len(set(flags)):
+            parser.error("unsupported remote selector")
+        if "--report" not in flags:
+            parsed.report = "security"
+        if parsed.report not in ("security", "physical", "android", "isolated", "controller"):
+            parser.error("unsupported owner")
+        if parsed.report != "security" and ("--suite" in flags or not parsed.run):
+            parser.error("device reports require their own selector")
+        if parsed.baseline_run and (not parsed.run or parsed.report == "security"):
+            parser.error("select a device evidence pair")
+    elif parsed.perspective or parsed.scenario or parsed.suite == "smoke":
+        parser.error("use a remote view")
+    if parsed.report not in FORMATS and parsed.command not in (*EDGE_READS, *REMOTE_READS, "console"):
         parser.error("invalid report")
     if parsed.resolved_run and not (parsed.review and parsed.baseline_run and parsed.compare_source):
         parser.error("requires an origin, retest and explicit source comparison")
@@ -88,6 +108,9 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in REMOTE_READS:
+        import assurance_remote_view
+        return assurance_remote_view.view(ROOT, args, command)
     if command in EDGE_READS:
         import assurance_edge
         return assurance_edge.view(ROOT, args, command)
@@ -156,6 +179,10 @@ def render(view, report, details):
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if report.get("schema_version") == "assurance-remote-view/v1":
+        import assurance_remote_view
+        assurance_remote_view.render(view, report, details)
+        return
     if report.get("schema_version") == "assurance-edge/v1":
         import assurance_edge
         assurance_edge.render(view, report, outcome_tone)
