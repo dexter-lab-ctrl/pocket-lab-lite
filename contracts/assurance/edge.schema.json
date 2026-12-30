@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "execution_authorization",
+    "command",
+    "host",
+    "architecture",
+    "matrix",
+    "limits",
+    "concerns",
+    "sample",
+    "baseline",
+    "comparison",
+    "preflight",
+    "guidance",
+    "reproduction"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assurance-edge/v1"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "command": {"type": "string", "minLength": 1, "maxLength": 240},
+    "host": {"type": "string", "minLength": 1, "maxLength": 240},
+    "architecture": {"type": "string", "minLength": 1, "maxLength": 240},
+    "matrix": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "lane",
+          "role",
+          "scope",
+          "limit",
+          "local",
+          "configured",
+          "observed",
+          "authorized",
+          "qualified",
+          "available",
+          "owner",
+          "needs",
+          "reason"
+        ],
+        "properties": {
+          "id": {"type": "string", "minLength": 1, "maxLength": 240},
+          "lane": {"type": "string", "minLength": 1, "maxLength": 240},
+          "role": {"type": "string", "minLength": 1, "maxLength": 240},
+          "scope": {"type": "string", "minLength": 1, "maxLength": 240},
+          "limit": {"type": "string", "minLength": 1, "maxLength": 240},
+          "local": {
+            "type": "boolean"
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "observed": {
+            "type": "boolean"
+          },
+          "authorized": {
+            "type": "null"
+          },
+          "qualified": {
+            "type": "null"
+          },
+          "available": {"type": "string", "minLength": 1, "maxLength": 240},
+          "owner": {"type": "string", "minLength": 1, "maxLength": 240},
+          "needs": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1, "maxLength": 240},
+            "maxItems": 128,
+            "minItems": 0
+          },
+          "reason": {"type": "string", "minLength": 1, "maxLength": 240}
+        }
+      },
+      "maxItems": 32,
+      "minItems": 0
+    },
+    "limits": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "maxLength": 240},
+      "maxItems": 128,
+      "minItems": 0
+    },
+    "concerns": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1, "maxLength": 240},
+      "maxItems": 128,
+      "minItems": 0
+    },
+    "sample": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/sample"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/sample"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "comparison": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disposition",
+            "reasons",
+            "changes",
+            "hard_gate_waived",
+            "causal"
+          ],
+          "properties": {
+            "disposition": {"type": "string", "minLength": 1, "maxLength": 240},
+            "reasons": {
+              "type": "array",
+              "items": {"type": "string", "minLength": 1, "maxLength": 240},
+              "maxItems": 128,
+              "minItems": 0
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "metric",
+                  "delta",
+                  "unit"
+                ],
+                "properties": {
+                  "metric": {"type": "string", "minLength": 1, "maxLength": 240},
+                  "delta": {
+                    "type": "number"
+                  },
+                  "unit": {"type": "string", "minLength": 1, "maxLength": 240}
+                }
+              },
+              "maxItems": 64,
+              "minItems": 0
+            },
+            "hard_gate_waived": {
+              "const": false
+            },
+            "causal": {
+              "const": false
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "preflight": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/doctor"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "guidance": {"type": "string", "minLength": 1, "maxLength": 240},
+    "reproduction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lane",
+        "registered",
+        "owner",
+        "prerequisites",
+        "dispatch",
+        "next_task"
+      ],
+      "properties": {
+        "lane": {"type": "string", "minLength": 1, "maxLength": 240},
+        "registered": {
+          "type": "boolean"
+        },
+        "owner": {"type": "string", "minLength": 1, "maxLength": 240},
+        "prerequisites": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1, "maxLength": 240},
+          "maxItems": 128,
+          "minItems": 0
+        },
+        "dispatch": {
+          "const": false
+        },
+        "next_task": {"type": "string", "minLength": 1, "maxLength": 240}
+      }
+    }
+  },
+  "$defs": {
+    "sample": {
+      "$ref": "performance.schema.json"
+    },
+    "doctor": {
+      "$ref": "doctor.schema.json"
+    }
+  }
+}

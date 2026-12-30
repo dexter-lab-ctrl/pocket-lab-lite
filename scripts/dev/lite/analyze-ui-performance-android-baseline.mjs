@@ -1,13 +1,46 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   compareAndroidBaseline,
   LITE_ANDROID_BASELINE_SCHEMA_VERSION,
+  LITE_ANDROID_BASELINE_POLICY,
   summarizeAndroidBaselineSamples,
 } from '../../../src/performance/liteAndroidBaselinePolicy.js';
 import { LITE_UI_PERFORMANCE_BUDGET } from '../../../src/performance/litePerformanceBudget.js';
+
+function digest(value) {
+  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+}
+
+// Unlike the legacy arithmetic fallback, an absent observation is never a measured zero.
+function observed(sample) {
+  return sample && Number.isSafeInteger(sample.frame_count) && sample.frame_count >= 20
+    && Object.keys(metricSample(sample)).every((key) => Number.isFinite(sample[key])
+      && sample[key] >= 0 && sample[key] <= (key.endsWith('_ratio') ? 1 : 86400000));
+}
+
+function matchingContext(run, before, after, report, exits) {
+  const controls = [before, after];
+  const controlVerified = controls.every((c) => c.schema_version === '1.0.0'
+    && c.evidence_type === 'android-platform-baseline-control' && c.candidate_control_verified === true
+    && c.sanitized === true && c.android_chrome_version === report.android_chrome_version
+    && c.samples?.length === 3 && c.sample_count === 3 && c.samples.every(observed));
+  const verified = report.sanitized === true && report.schema_version === '1.0.0'
+    && report.candidate_manifest_verified === true && report.candidate_manifest_source_commit === report.source_commit
+    && report.candidate_manifest_response_header_verified === true
+    && report.candidate_page_response_header_verified === true && report.candidate_page_meta_verified === true
+    && report.rendering_surface === 'physical-android-chrome' && observed(report);
+  return {
+    run, verified, controlVerified, exits, receipt: digest([before, report, after]),
+    start: before.captured_at ?? null, end: after.captured_at ?? null,
+    viewport: report.viewport ? digest(report.viewport) : null,
+    workload: digest([report.interaction_scope, report.phase4_interaction, report.interaction_surface]),
+    p95_frame_ms: observed(report) ? report.p95_frame_ms : null,
+  };
+}
 
 function metricSample(report) {
   return {
@@ -104,6 +137,10 @@ export async function analyzeBaselineRuns(runsRoot, outputDir = '') {
     const before = await json(resolve(runRoot, 'baseline-before.json'));
     const after = await json(resolve(runRoot, 'baseline-after.json'));
     const state = await json(resolve(runRoot, 'device-state.json'));
+    const attempts = await json(resolve(runRoot, 'attempts.json')).catch(() => null);
+    const exits = attempts?.schema_version === 1 && Array.isArray(attempts.exits)
+      && attempts.exits.length <= 3 && attempts.exits.every((e) => Number.isInteger(e) && e >= 0 && e <= 255)
+      ? attempts.exits : null;
     runStates.push({ run: runName, ...state });
     sourceCommit ||= String(before.source_commit || '');
     if (sourceCommit !== String(before.source_commit || '') || sourceCommit !== String(after.source_commit || '')) {
@@ -134,9 +171,11 @@ export async function analyzeBaselineRuns(runsRoot, outputDir = '') {
         baselineSamples: [],
         interactionSamples: [],
         chromeVersions: new Set(),
+        matched: [],
       };
       group.baselineSamples.push(...baselineSamples);
       group.interactionSamples.push(metricSample(report));
+      group.matched.push(matchingContext(runName, before, after, report, exits));
       if (report.android_chrome_version) group.chromeVersions.add(String(report.android_chrome_version));
       groups.set(key, group);
     }
@@ -185,6 +224,11 @@ export async function analyzeBaselineRuns(runsRoot, outputDir = '') {
       max_event_duration_ms: comparison.interaction.max_event_duration_ms,
       ...absolute,
       device_state_samples: runStates,
+      paired_v1: {
+        method: 'android-adjacent-controls/v1',
+        policy: digest([LITE_UI_PERFORMANCE_BUDGET, LITE_ANDROID_BASELINE_POLICY]),
+        observations: group.matched,
+      },
       sanitized: true,
     };
     reports.push(report);

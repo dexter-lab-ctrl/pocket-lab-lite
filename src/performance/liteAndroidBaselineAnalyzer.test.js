@@ -103,6 +103,18 @@ describe('Android baseline analyzer', () => {
     expect(summary.app_materially_worse_count).toBe(1);
   });
 
+  it('keeps retry exits and unknown provenance distinct from a complete matched sample', async () => {
+    const root = await fixture({ baseline: frame(), interaction: frame() });
+    await writeJson(join(root, 'run-01', 'attempts.json'), { schema_version: 1, exits: [1, 0] });
+    const { reports } = await analyzeBaselineRuns(root);
+    const pairs = reports[0].paired_v1;
+    expect(pairs.observations[0].exits).toEqual([1, 0]);
+    expect(pairs.observations[1].exits).toBeNull();
+    expect(pairs.observations[0].controlVerified).toBe(false);
+    expect(pairs.observations[0].p95_frame_ms).toBeNull();
+    expect(pairs.policy).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   it('summarizes classifications without converting target misses into passes', () => {
     const summary = summarizeBaselineReports([
       { baseline_classification: 'PLATFORM_DOMINATED', target_met: false, gate_passed: false },

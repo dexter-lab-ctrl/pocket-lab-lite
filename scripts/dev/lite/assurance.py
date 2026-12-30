@@ -12,7 +12,10 @@ from assurance_source import MAX_REPORT, canonical, workspace
 
 from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, "help")
+from assurance_edge import COMMANDS as EDGE_READS
+from assurance_performance import FORMATS as EDGE_FORMATS
+
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -25,7 +28,7 @@ def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
     from assurance_inputs import FORMATS
-    parser.add_argument("--report", choices=FORMATS, default="controller")
+    parser.add_argument("--report", choices=tuple(dict.fromkeys((*FORMATS, *EDGE_FORMATS))), default="controller")
     parser.add_argument("--run", default="")
     parser.add_argument("--suite", choices=SUITES, default="standard")
     parser.add_argument("--tool")
@@ -53,6 +56,8 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.report not in FORMATS and parsed.command not in (*EDGE_READS, "console"):
+        parser.error("invalid report")
     if parsed.review and (parsed.command != "security:remediation" or not parsed.run):
         parser.error("requires a selected review")
     if parsed.command == "security:sarif":
@@ -80,6 +85,9 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in EDGE_READS:
+        import assurance_edge
+        return assurance_edge.view(ROOT, args, command)
     if command in SECURITY_READS:
         import assurance_security
         return assurance_security.view(ROOT, args, command)
@@ -135,7 +143,8 @@ def observe(command, args):
 
 
 def outcome_tone(status):
-    return {"FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
+    return {"INCOMPARABLE": "warn", "INCONCLUSIVE": "warn", "REGRESSION": "danger",
+            "FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
             "NOT_ASSESSED": "muted", "OBSERVED": "info"}.get(status, ui.role(status))
 
 
@@ -144,6 +153,10 @@ def render(view, report, details):
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if report.get("schema_version") == "assurance-edge/v1":
+        import assurance_edge
+        assurance_edge.render(view, report, outcome_tone)
+        return
     if report.get("schema_version") == "assurance-security/v1":
         import assurance_security
         assurance_security.render(view, report, outcome_tone)

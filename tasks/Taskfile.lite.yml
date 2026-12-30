@@ -41,6 +41,46 @@ tasks:
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_security.py
 
+  lite:dev:assurance:edge:matrix:
+    desc: 'Distinguish defined routes from observed evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:matrix --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:edge:preflight:
+    desc: 'Explain local capacity and authority limits'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:preflight --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:summary:
+    desc: 'Read a selected workload and original gates'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:summary --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:compare:
+    desc: 'Compare matched measurements without waiving gates'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:compare --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:reproduce:
+    desc: 'Explain the existing owner route without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:reproduce --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:edge:regression:
+    desc: 'Exercise bounded edge evidence fixtures'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_edge.py
+        tests/dev/test_assurance_performance.py
+
   lite:dev:assurance:trace:
     desc: 'Show one bounded receipt or browser attempt'
     silent: true

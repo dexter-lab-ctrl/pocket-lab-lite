@@ -236,6 +236,14 @@ def build(root, base, candidate, intent):
 
 def schema(root, key, obj):
     spec = json.loads(read(root, "contracts/assurance/" + key + ".schema.json"))
+    if key == "edge":
+        # Resolve only these two checked-in schemas. No dynamic document retrieval.
+        for name, contract in (("sample", "performance"), ("doctor", "doctor")):
+            if spec["$defs"][name] != {"$ref": contract + ".schema.json"}:
+                raise ValueError("UNSUPPORTED_BINDING")
+            bound = json.loads(read(root, "contracts/assurance/" + contract + ".schema.json"))
+            spec["$defs"][name] = json.loads(json.dumps(bound).replace(
+                '"#/$defs/', '"#/$defs/' + name + '/$defs/'))
     if next(jsonschema.Draft202012Validator(spec).iter_errors(obj), None) is not None:
         raise ValueError("SCHEMA_INVALID")
 
