@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 638,
+  "page_count": 641,
   "page_types": [
     "overview",
     "guide",
@@ -4906,6 +4906,30 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/debugging.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/debugging",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/debugging.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/debugging.md",
+      "title": "Debug one qualification attempt",
+      "url": "/development/assurance/debugging/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/index.md"
       ],
       "confidence": "source-derived",
@@ -4958,6 +4982,30 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/qualification-bc.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/qualification-bc",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification-bc.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification-bc.md",
+      "title": "Qualify increments B and C",
+      "url": "/development/assurance/qualification-bc/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/qualification.md"
       ],
       "confidence": "source-derived",
@@ -4977,6 +5025,30 @@
       "source_or_generator": "development/assurance/qualification.md",
       "title": "Independent qualification handover",
       "url": "/development/assurance/qualification/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/resilience.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/resilience",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/resilience.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/resilience.md",
+      "title": "Contracts and controlled resilience",
+      "url": "/development/assurance/resilience/"
     },
     {
       "additional_audiences": [],
@@ -21151,7 +21223,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "64b5d91626ce967ab3ec5b8341c9413b5393c8b16e99119c8f46b7f383cb972c",
+  "source_fingerprint": "8bc6d50098fd1e430d24e48a655e36ebdbb6eec8032b5035ee194779326f0eeb",
   "top_level": [
     "start-here",
     "use",

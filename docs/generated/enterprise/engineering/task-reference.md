@@ -15,13 +15,13 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 314 |
+| Development loop | 322 |
 | Documentation loop | 66 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 49 |
 | Security-analysis loop | 35 |
 | Release loop | 29 |
-| Recovery-diagnostics loop | 35 |
+| Recovery-diagnostics loop | 38 |
 
 ## `default`
 
@@ -4993,9 +4993,33 @@ Describe an explicit controller proposal or another lane boundary
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
+## `lite:dev:assurance:diagnostics:regression`
+
+Run bounded diagnostics fixtures without live service access
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
 ## `lite:dev:assurance:doctor`
 
 Observe local prerequisites for one qualification lane
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:experiments`
+
+List reviewed disposable scenarios without dispatch
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:experiments:describe`
+
+Describe a fixed scenario and optionally inspect its existing receipt
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:failures`
+
+Show failures without retrying
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
@@ -5008,6 +5032,12 @@ List registered lanes, requirements, effects and evidence
 ## `lite:dev:assurance:history`
 
 Summarize a bounded window of existing controller manifests
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:invariants:regression`
+
+Run bounded invariants fixtures without live service access
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
@@ -5029,9 +5059,45 @@ Run bounded offline console, planner, proposal and documentation fixtures
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
+## `lite:dev:assurance:reproduce`
+
+Explain fixed investigation routes without dispatch
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:resilience:regression`
+
+Run bounded resilience fixtures without live service access
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:results`
+
+Inspect existing local evidence and retry health
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:results:compare`
+
+Compare compatible pinned reports
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
 ## `lite:dev:assurance:status`
 
 Read current source and retained controller evidence
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:trace`
+
+Show one bounded receipt or browser attempt
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:trace:explain`
+
+Explain absent or ambiguous receipt joins
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 

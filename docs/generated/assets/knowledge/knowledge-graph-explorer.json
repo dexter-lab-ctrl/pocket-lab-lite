@@ -16880,10 +16880,54 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_experiments.py",
+      "name": "tests/dev/test_assurance_experiments.py",
+      "source_refs": [
+        "tests/dev/test_assurance_experiments.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_invariants.py",
+      "name": "tests/dev/test_assurance_invariants.py",
+      "source_refs": [
+        "tests/dev/test_assurance_invariants.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_plan.py",
       "name": "tests/dev/test_assurance_plan.py",
       "source_refs": [
         "tests/dev/test_assurance_plan.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_results.py",
+      "name": "tests/dev/test_assurance_results.py",
+      "source_refs": [
+        "tests/dev/test_assurance_results.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_trace.py",
+      "name": "tests/dev/test_assurance_trace.py",
+      "source_refs": [
+        "tests/dev/test_assurance_trace.py"
       ],
       "type": "test"
     },
@@ -38690,6 +38734,20 @@
       "id": "rel:44cf6e06ef04934c",
       "source": "reason:maintenance_conflict_or_authority_changed",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_experiments.py"
+      ],
+      "id": "rel:44d0c79b1ed01ade",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_experiments.py",
       "type": "verified_by"
     },
     {
@@ -77384,6 +77442,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/backend/test_lite_harness.py"
+      ],
+      "id": "rel:e145382c2d46166a",
+      "source": "reason:policy_denied",
+      "target": "test:tests/backend/test_lite_harness.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "contracts/generated/lite-asyncapi.json"
       ],
       "id": "rel:e17173f04a2fb5ba",
@@ -78263,6 +78335,20 @@
       "id": "rel:e5176f443f0fc902",
       "source": "api:get:/api/lite/enterprise/identity/enrollment/status",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_results.py"
+      ],
+      "id": "rel:e51bc9bb84145221",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_results.py",
       "type": "verified_by"
     },
     {
