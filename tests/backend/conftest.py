@@ -201,3 +201,96 @@ def isolate_release_runtime_process_state(request, tmp_path, monkeypatch):
 
     yield
     _freshen_release_runtime_state()
+
+
+@pytest.fixture
+def product_case(request, tmp_path, monkeypatch, record_property):
+    """One test-owned directory. Only private, bounded projections become JUnit properties."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from uuid import uuid4
+    import shutil
+    import tempfile
+
+    from pocket_lab_test_utils import prepare_sqlite_test_database, ensure_runtime_path
+    ensure_runtime_path()
+    from api_fastapi import deps
+    from api_fastapi.db.connection import reset_sqlite_path_cache
+    from api_fastapi.db.runtime import SQLITE_READS
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.syspath_prepend(str(root / "scripts/dev/lite"))
+    from assurance_remote_cases import OBSERVATIONS, product_definition, product_link
+    from assurance_source import canonical, digest, workspace
+    from assurance_trace import Scope, capture, observe, snapshot
+
+    @contextmanager
+    def open_case(name):
+        link = product_link(name)
+        assert link and root / link["path"] == request.node.path
+        assert request.node.originalname == link["symbol"]
+        source = workspace(root)
+        definition = product_definition(root, name)
+        run = uuid4().hex[:24]
+        binding = digest([name, definition, run])
+        scope = Scope(run, binding, 1, "fixture", "fixture", source["candidate_commit"],
+                      source["candidate_tree"], digest([binding, definition]))
+        proof = dict(version=1, scenario=name, scope=vars(scope), definition=definition,
+                     clean=source["workspace_state"] == "CLEAN" and source["checkout"] == "MATCH",
+                     resource=None, baseline=None, positive=None, before=None, control=None,
+                     after=None, terminal="INTERRUPTED", cleanup="UNKNOWN", trace=None)
+        reason, effect = OBSERVATIONS[name]
+
+        def positive(resource, initial, accepted):
+            assert proof["positive"] is None and resource and initial is not None and accepted is not None
+            proof.update(resource=digest([run, resource]), baseline=digest(initial), before=digest(accepted))
+            assert (proof["baseline"] != proof["before"]) == (effect == "one_effect")
+            proof["positive"] = True
+
+        def refused(code, state):
+            assert proof["positive"] and proof["control"] is None and state is not None
+            proof.update(after=digest(state))
+            assert code == reason and proof["before"] == proof["after"]
+            proof["control"] = code
+
+        private = Path(tempfile.mkdtemp(dir=tmp_path, prefix="advanced-"))
+        original = private.stat()
+        database = private / "state" / "pocketlab-lite.sqlite3"
+        with capture(scope, ("runner", "assertion", "cleanup")):
+            observe(scope, "runner", case=binding)
+            try:
+                with monkeypatch.context() as patch:
+                    patch.setattr(deps.core, "SETTINGS", deps.core.SETTINGS)
+                    patch.setenv("POCKETLAB_DEV_STATE_DIR", str(database.parent))
+                    patch.setenv("POCKETLAB_TEST_AUTH_BYPASS", "0")
+                    patch.setenv("POCKETLAB_API_TOKEN", "")
+                    prepare_sqlite_test_database(database, patch)
+                    try:
+                        yield SimpleNamespace(root=private, patch=patch, positive=positive, refused=refused)
+                        assert proof["control"] == reason
+                        proof["terminal"] = "PASS"
+                    finally:
+                        # The existing scheduler and reader fences must drain before disposal.
+                        if (private.is_symlink() or not os.path.samestat(original, private.stat())
+                                or database.parent.is_symlink() or database.is_symlink()
+                                or os.environ.get("POCKETLAB_LITE_DB_PATH") != str(database)):
+                            raise RuntimeError("product_fixture_ownership_changed")
+                        prepare_sqlite_test_database(database, patch)
+                        shutil.rmtree(private)
+                        if os.path.lexists(private):
+                            raise RuntimeError("product_fixture_cleanup_incomplete")
+                        proof["cleanup"] = "PASS"
+            except Exception:
+                if proof["terminal"] != "PASS":
+                    proof["terminal"] = "FAIL"
+                raise
+            finally:
+                reset_sqlite_path_cache()
+                SQLITE_READS.invalidate()
+                observe(scope, "assertion", proof["terminal"], case=binding, expected=proof["before"],
+                        observed=proof["after"])
+                observe(scope, "cleanup", proof["cleanup"], case=binding)
+                timeline = snapshot(interrupted=proof["terminal"] == "INTERRUPTED")
+                proof["trace"] = timeline["identity"] if timeline else None
+                record_property("pocketlab.product", canonical(dict(proof, receipt=digest(proof))).decode())
+
+    return open_case

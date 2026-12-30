@@ -8,7 +8,7 @@ from assurance_edge import host, matrix
 from assurance_plan import INVALID, build
 from assurance_remote import PERSPECTIVES, REASONS, intent, perspective, resource_gaps
 from assurance_remote_cases import PACKS, coverage, progression
-from assurance_remote_evidence import device, security
+from assurance_remote_evidence import device, products, security
 from assurance_source import workspace
 from assurance_trace import require
 
@@ -67,6 +67,11 @@ def view(root, args, command):
             evidence = security(root, reg, source, args.run, args.suite)
             if "RECOVERY_REQUIRED" in evidence["limitations"] or evidence["cleanup"] != "PASS":
                 gaps.append("RECOVERY_REQUIRED")
+        elif args.report == "pytest":
+            require(not args.baseline_run)
+            evidence = products(root, source, args.run)
+            if evidence["cleanup"] != "PASS":
+                gaps.append("RECOVERY_REQUIRED")
         else:
             evidence = device(root, source, args.report, args.run, args.baseline_run)
         gaps.append("EVIDENCE_INCOMPLETE")
@@ -91,7 +96,7 @@ def render(view, report, details):
     if report["suite"]:
         view.line(f"{report['host']} | {report['suite']} | {report['selected']} selected scenarios")
     else:
-        view.line("Separate device or controller evidence. No suite coverage inferred.")
+        view.line("Separate owner evidence. No suite coverage inferred.")
     view.line("Local read only. No connection attempted. Execution NOT AUTHORIZED.", "warn")
     for row in report["lanes"]:
         view.field(row["id"] + " / " + row["target"], row["route"] + " / " + row["tier"], "info")
@@ -131,6 +136,14 @@ def render(view, report, details):
         for name in ("worker", "external", "signed_preflights", "status", "cleanup", "assessment"):
             if name in observed:
                 view.field(name, observed[name] or "UNKNOWN")
+        if observed["owner"] == "pytest":
+            view.line("Product fixtures only | independent attempts | native proof absent", "warn")
+            for item in observed["observations"]:
+                view.field(item["scenario"], item["status"], "danger" if item["status"] == "FAIL" else "info")
+                view.line(f"  Positive {item['positive'] or 'UNKNOWN'} | {item['control'] or 'UNKNOWN'} | "
+                          f"effect {item['effect']} | terminal {item['terminal']} | cleanup {item['cleanup']}")
+                if details:
+                    view.line(item["owner"] + " | " + item["property"], "muted")
         if observed.get("transport"):
             lease = observed["transport"]
             view.field("Transport / cleanup", lease["state"] + " / " + lease["cleanup"])

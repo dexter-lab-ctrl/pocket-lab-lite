@@ -69,11 +69,11 @@ def options(args):
             parser.error("unsupported remote selector")
         if "--report" not in flags:
             parsed.report = "security"
-        if parsed.report not in ("security", "physical", "android", "isolated", "controller"):
+        if parsed.report not in ("security", "physical", "android", "isolated", "controller", "pytest"):
             parser.error("unsupported owner")
         if parsed.report != "security" and ("--suite" in flags or not parsed.run):
             parser.error("device reports require their own selector")
-        if parsed.baseline_run and (not parsed.run or parsed.report == "security"):
+        if parsed.baseline_run and (not parsed.run or parsed.report in ("security", "pytest")):
             parser.error("select a device evidence pair")
     elif parsed.perspective or parsed.scenario or parsed.suite == "smoke":
         parser.error("use a remote view")

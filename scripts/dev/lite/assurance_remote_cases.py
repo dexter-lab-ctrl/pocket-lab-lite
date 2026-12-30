@@ -138,6 +138,9 @@ def coverage(reg, suite, lane=None, scenario=None):
 # Exact source links for the property exercised, never commands. Missing entries
 # retain the original adapter and explicit evidence gap. One scenario, many views.
 PRODUCT = {
+    "authorization-resource-boundary": ("policy_approvals_p3_1", "advanced_operator_object_scope", "Own and foreign approval reads"),
+    "device-invite-replay-and-misbinding": ("fleet_multi_role_invites_governance", "advanced_invite_transition", "Sequential enrollment and audit"),
+    "cookie-security-posture": ("identity_rules_authorization", "advanced_session_revocation", "Secure, strict session cookie"),
     "harness-default-off": ("harness", "default_off_and_production_startup_are_fail_closed", "Startup flags"),
     "harness-auth-boundary": ("security_assurance", "profile_has_assurance_capabilities_without_generic_authority", "Profile boundary"),
     "adversarial-negative-auth-probes": ("security_assurance_controls", "negative_auth_probe_is_fixed_and_never_sends_authority_material", "Fixed adapter only"),
@@ -149,10 +152,10 @@ PRODUCT = {
     "policy-readiness": ("policy_opa_readiness", "wait_for_opa_revision_tolerates_transient_restart", "Revision readiness"),
     "policy-known-good-recovery": ("policy_opa_readiness", "state_repair_restores_database_known_good", "Supervisor database repair"),
     "approval-continuation-replay": ("policy_approvals_p3_1", "app_remove_approval_is_exact_app_action_revision_and_single_use", "Action and revision fence"),
-    "temporary-exception-scope-bypass": ("policy_approvals_p3_1", "temporary_app_exception_is_exact_action_app_device_capability_and_revision", "Exact scope"),
+    "temporary-exception-scope-bypass": ("policy_approvals_p3_1", "advanced_exception_expiry", "Contract, actor and exact expiry"),
     "control-plane-ownership": ("security_assurance", "worker_command_is_bound_to_durable_runtime_envelope", "Worker envelope"),
     "nats-command-replay-integrity": ("command_attention_audit_idempotency", "assurance_event_delivery_state", "Event writer only"),
-    "owner-session-lifecycle": ("identity_rules_authorization", "identity_login_failure_throttle_expiry_revocation_and_logout", "Session invalidation"),
+    "owner-session-lifecycle": ("identity_rules_authorization", "advanced_session_revocation", "Logout and stale session read"),
     "csrf-protected-mutation": ("identity_rules_authorization", "identity_http_session_requires_csrf_for_writes", "HTTP application boundary"),
     "caddy-proof-strip": ("security_assurance_controls", "caddy_probe_requires_harness_namespace_denial", "Proxy decision with transport doubles"),
     "proxy-header-trust-confusion": ("harness", "bootstrap_rejects_wrong_key_and_forwarded_transport", "Direct request guard"),
@@ -205,3 +208,23 @@ def progression(reg, cases):
     return dict(schema_version="assurance-progression/v1", registry=digest(reg["hashes"]),
                 tools=len(reg["tools"]), prerequisites=NEEDS, cases=rows,
                 execution_authorization=False, independently_accepted=False)
+
+
+# The non-mutating observation is compared with the state immediately after
+# the positive control. A committed transition must also change the baseline.
+OBSERVATIONS = {
+    "authorization-resource-boundary": ("approval_read_forbidden", "unchanged"),
+    "device-invite-replay-and-misbinding": ("used", "one_effect"),
+    "temporary-exception-scope-bypass": ("expired", "unchanged"),
+    "owner-session-lifecycle": ("signed_out", "one_effect"),
+}
+
+
+def product_definition(root, name):
+    from assurance_remote import POLICY
+    from assurance_source import read
+    require(name in OBSERVATIONS)
+    link = product_link(name)
+    paths = (link["path"], "tests/backend/conftest.py", "scripts/dev/lite/assurance_remote_cases.py",
+             "security/assurance/scenarios.yaml", POLICY)
+    return digest([name, link, OBSERVATIONS[name], [digest(read(root, path)) for path in paths]])

@@ -72,7 +72,7 @@ def records(kind, case, status, *, attempt=1, duration=None, reason=None, exit_c
                 if state in BAD else None, artifacts=sorted(set(artifacts)), trace=trace)
 
 
-def junit(raw, kind, *, timelines=None):
+def junit(raw, kind, *, timelines=None, products=None):
     # Restrict the XML dialect before invoking the parser, including encodings and DTDs.
     require(0 < len(raw) <= MAX_BYTES and b"\0" not in raw)
     xml = raw.decode("utf-8-sig")
@@ -118,6 +118,13 @@ def junit(raw, kind, *, timelines=None):
                            commit=scope.commit, tree=scope.tree, definition=item["definition"])
             if links and timelines is not None:
                 timelines.append((identity, scope, trace, links[0].attrib["value"]))
+        if products is not None:
+            markers = test.findall("./properties/property[@name='pocketlab.product']")
+            require(len(markers) <= 1)
+            if markers:
+                require(kind == "pytest" and not props and len(products) < 32)
+                products.append((test.get("classname"), test.attrib["name"], status,
+                                 parse_json(markers[0].attrib["value"].encode())))
         row = records(kind, identity, status, duration=duration, reason=reason, trace=trace, detail=detail)
         if fixture is not None:
             row["fixture"] = fixture

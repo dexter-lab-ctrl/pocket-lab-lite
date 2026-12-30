@@ -260,3 +260,58 @@ def test_advanced_lane_role_route_and_owner_are_not_selectable(registry, key):
     proposal_row["intent_id"] = digest({k: v for k, v in proposal_row.items() if k != "intent_id"})
     with pytest.raises(ValueError):
         remote.reconcile(ROOT, proposal_row, plan(), registry, "standard", "S4", [CASE])
+
+
+def product_marker():
+    from assurance_remote_cases import product_definition, product_link
+    link = product_link(CASE)
+    run = "a" * 24
+    definition = product_definition(ROOT, CASE)
+    case = digest([CASE, definition, run])
+    scope = evidence.Scope(run, case, 1, "fixture", "fixture", COMMIT, TREE, digest([case, definition]))
+    item = dict(version=1, scenario=CASE, scope=vars(scope), definition=definition,
+                clean=True, resource=digest("owned"), baseline=digest("before"),
+                positive=True, before=digest("before"), control="approval_read_forbidden",
+                after=digest("before"), terminal="PASS", cleanup="PASS", trace=digest("trace"))
+    return link["path"][:-3].replace("/", "."), link["symbol"], item
+
+
+@pytest.mark.parametrize("change", [dict(positive=None), dict(control=None), dict(after=None),
+                                   dict(trace=None), dict(after=digest("new")), dict(cleanup="UNKNOWN")])
+def test_advanced_partial_product_proof(change):
+    module, symbol, item = product_marker()
+    def result(verdict):
+        return evidence.product_observation(ROOT, SOURCE, module, symbol, verdict, dict(item, receipt=digest(item)))
+    assert result("PASS")["status"] == "OBSERVED"
+    assert result("ERROR")["status"] == "FAIL"
+    item.update(change)
+    assert result("PASS")["status"] == "PARTIAL"
+    item.update(terminal="INTERRUPTED")
+    assert result("PASS")["status"] == "INTERRUPTED"
+    item["scope"]["tree"] = "1" * 40
+    with pytest.raises(ValueError):
+        result("PASS")
+
+
+def test_advanced_product_xml_retains_initial_failure(monkeypatch):
+    from xml.etree import ElementTree as ET
+    suite = ET.Element("testsuite")
+    for i in range(2):
+        module, symbol, item = product_marker()
+        node = ET.SubElement(suite, "testcase", classname=module, name=symbol)
+        if i == 0:
+            ET.SubElement(node, "failure").text = "private-canary"
+            scope = item["scope"]
+            scope["run"] = "b" * 24
+            scope["case"] = digest([CASE, item["definition"], scope["run"]])
+            scope["receipt"] = digest([scope["case"], item["definition"]])
+        ET.SubElement(ET.SubElement(node, "properties"), "property", name="pocketlab.product",
+                      value=canonical(dict(item, receipt=digest(item))).decode())
+    raw = ET.tostring(suite)
+    monkeypatch.setattr(evidence, "read_owned", lambda *a: raw)
+    report = evidence.products(ROOT, SOURCE, digest(raw))
+    assert report["status"] == "FAIL" and report["qualified"] is False
+    assert [i["status"] for i in report["observations"]] == ["FAIL", "OBSERVED"]
+    assert "private-canary" not in str(report)
+    with pytest.raises(ValueError):
+        evidence.products(ROOT, SOURCE, digest("different"))

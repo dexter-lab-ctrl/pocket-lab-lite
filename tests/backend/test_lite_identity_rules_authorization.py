@@ -41,6 +41,10 @@ def _patch_verified_server_host(monkeypatch):
 
 @pytest.fixture()
 def auth_runtime(tmp_path, monkeypatch):
+    return _auth_state(tmp_path, monkeypatch)
+
+
+def _auth_state(tmp_path, monkeypatch):
     ensure_runtime_path()
     from api_fastapi import deps
     from api_fastapi.db.connection import reset_sqlite_path_cache
@@ -706,3 +710,51 @@ def test_legacy_identity_and_policy_mutations_are_explicitly_retired(
         policy_payload["reason_code"]
         == "generic_policy_toggle_retired"
     )
+
+
+def test_advanced_session_revocation(product_case):
+    """Exercise ordinary ASGI routes. No lifespan, external listener or harness headers."""
+    from api_fastapi.db.connection import read_connection
+    from api_fastapi.services import lite_identity_auth as identity
+
+    with product_case("owner-session-lifecycle") as case:
+        _auth_state(case.root, case.patch)
+        case.patch.setenv("POCKETLAB_IDENTITY_COOKIE_SECURE", "1")
+        api = TestClient(load_fastapi_app(), base_url="https://testserver")
+        try:
+            response = api.post("/api/lite/identity/setup", json={
+                "username": "owner", "display_name": "Fixture",
+                "password": "correct horse battery staple", "setup_token": "one-time-setup-token"})
+            assert response.status_code == 201
+            attributes = {value.split("=", 1)[0]: {x.strip().lower() for x in value.split(";")[1:]}
+                          for value in response.headers.get_list("set-cookie")}
+            assert {"secure", "httponly", "samesite=strict", "path=/"} <= attributes[identity.cookie_name()]
+            assert "secure" in attributes[identity.csrf_cookie_name()]
+            token = api.cookies.get(identity.cookie_name())
+            current = identity.authenticate_session_token(token)
+            assert current is not None
+            key = current["session"]["session_id"]
+
+            def state():
+                with read_connection() as conn:
+                    return [list(row) for row in conn.execute(
+                        "SELECT session_id, revoked_at IS NOT NULL FROM auth_sessions WHERE session_id=?", (key,))]
+
+            assert api.get("/api/lite/identity").json()["authenticated"] is True
+            before = state()
+            assert before == [[key, 0]]
+            assert api.post("/api/lite/identity/logout").status_code == 403
+            assert state() == before
+            signed_out = api.post("/api/lite/identity/logout",
+                                  headers={"X-Pocket-Lab-CSRF": response.json()["csrf_token"]})
+            assert signed_out.status_code == 200 and state() == [[key, 1]]
+            case.positive(key, before, state())
+            assert identity.authenticate_session_token(token) is None
+            stale = api.get("/api/lite/identity", headers={"Cookie": identity.cookie_name() + "=" + token})
+            assert stale.headers["cache-control"] == "no-store"
+            projection = stale.json()
+            assert projection["authenticated"] is False and not projection["sessions"]
+            assert not projection["session"] and not projection["recent_activity"]
+            case.refused(signed_out.json()["status"], state())
+        finally:
+            api.close()

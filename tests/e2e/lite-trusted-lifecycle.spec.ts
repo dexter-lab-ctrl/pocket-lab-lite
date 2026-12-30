@@ -68,3 +68,27 @@ test('candidate review remains non-executing on desktop and mobile', async ({ pa
   expect(report.violations.filter(v => ['critical', 'serious'].includes(v.impact || ''))).toEqual([]);
   expect(writes).toEqual([]);
 });
+
+test('offline historical trust cannot offer activation or send a lifecycle write', async ({ page, context }) => {
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/lite/lifecycle/') &&
+        !['GET', 'HEAD'].includes(request.method())) writes.push(request.method());
+  });
+  const panel = await openLifecycle(page);
+  await expect(panel.getByText('Trust setup required')).toBeVisible();
+  const preview = panel.getByRole('button', { name: 'Review Recommended' });
+  await expect(preview).toBeEnabled();
+  await context.setOffline(true);
+  try {
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+    await expect(panel.getByText('Not enabled by this foundation')).toBeVisible();
+    await expect(panel.getByRole('button', { name: /Review activation/i })).toHaveCount(0);
+    const retained = await page.evaluate(() => [localStorage, sessionStorage].some(store =>
+      Object.keys(store).some(key => /pocketlab_(?:session|csrf)|harness.session/i.test(key))));
+    expect(retained).toBe(false);
+    expect(writes).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+  }
+});

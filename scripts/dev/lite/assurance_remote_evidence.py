@@ -207,3 +207,66 @@ def series(attempts):
                 retained_failure=any(r["result"]["status"] == "FAIL" for r in attempts),
                 evidence=digest(attempts), perspective="fixture", execution_authorization=False,
                 native_qualified=False)
+
+
+def product_observation(root, source, module, symbol, verdict, value):
+    """Validate a test-owned projection against local inputs, never against its own labels."""
+    from assurance_remote_cases import OBSERVATIONS, product_definition, product_link
+    require(isinstance(value, dict) and set(value) == {
+        "version", "scenario", "scope", "definition", "clean", "resource", "baseline",
+        "positive", "before", "control", "after", "terminal", "cleanup", "trace", "receipt"})
+    name = value["scenario"]
+    require(type(value["version"]) is int and value["version"] == 1 and name in OBSERVATIONS
+            and value["receipt"] == digest({k: v for k, v in value.items() if k != "receipt"}))
+    link = product_link(name)
+    require(symbol == link["symbol"] and module == link["path"][:-3].replace("/", "."))
+    definition = product_definition(root, name)
+    scope = Scope(**value["scope"])
+    require(scope.owner == scope.target == "fixture" and scope.attempt == 1
+            and scope.contract is None and scope.plan is None and value["definition"] == definition
+            and scope.case == digest([name, definition, scope.run])
+            and scope.receipt == digest([scope.case, definition])
+            and scope.commit and scope.tree and scope.commit == source["candidate_commit"]
+            and scope.tree == source["candidate_tree"] and source["checkout"] == "MATCH"
+            and source["workspace_state"] == "CLEAN" and value["clean"] is True)
+    condition, effect = OBSERVATIONS[name]
+    require(value["positive"] is None or value["positive"] is True)
+    require(value["control"] in (condition, None) and value["cleanup"] in ("PASS", "UNKNOWN")
+            and value["terminal"] in ("PASS", "INTERRUPTED", "FAIL"))
+    for k in ("resource", "baseline", "before", "after", "trace"):
+        require(value[k] is None or isinstance(value[k], str) and DIGEST.fullmatch(value[k]))
+    complete = bool(value["positive"] and value["control"] == condition and value["resource"]
+                    and value["trace"] and value["baseline"] and value["before"]
+                    and value["before"] == value["after"]
+                    and (value["baseline"] != value["before"]) == (effect == "one_effect"))
+    terminal = outcome(verdict)
+    state = ("FAIL" if "FAIL" in (terminal, value["terminal"]) else
+             "INTERRUPTED" if value["terminal"] == "INTERRUPTED" else
+             "OBSERVED" if complete and value["cleanup"] == terminal == "PASS" else "PARTIAL")
+    return dict(scenario=name, property=link["property"], owner=link["path"], run=scope.run,
+                trace=value["trace"], resource=value["resource"], receipt=value["receipt"],
+                positive=value["positive"], control=value["control"], effect=effect if complete else "UNKNOWN",
+                baseline=value["baseline"], before=value["before"], after=value["after"],
+                assertion=value["terminal"], terminal=terminal, cleanup=value["cleanup"], status=state)
+
+
+def products(root, source, key):
+    from assurance_results import junit
+    require(DIGEST.fullmatch(key))
+    raw = read_owned(root, "pytest", key)
+    require(digest(raw) == key)
+    markers = []
+    rows = []
+    for row in junit(raw, "pytest", products=markers):
+        require(len(rows) < 512)
+        rows.append(row)
+    require(markers)
+    items = [product_observation(root, source, *m) for m in markers]
+    require(len({i["run"] for i in items}) == len(items))
+    failed = any(r["status"] == "FAIL" for r in rows) or any(i["status"] == "FAIL" for i in items)
+    clean = all(i["cleanup"] == "PASS" for i in items)
+    return dict(owner="pytest", receipt=key, kind="PRODUCT_FIXTURE", observations=items,
+                status="FAIL" if failed else "OBSERVED" if all(i["status"] == "OBSERVED" for i in items)
+                else "PARTIAL", cleanup="PASS" if clean else "UNKNOWN", assessment="NOT_ASSESSED",
+                qualified=False, execution_authorization=False, comparison="UNSUPPORTED",
+                attempts="INDEPENDENT_FIXTURES", native=None)
