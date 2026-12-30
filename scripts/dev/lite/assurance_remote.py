@@ -56,6 +56,7 @@ def selected(reg, suite):
 
 def intent(root, plan, reg, suite, lane, scenarios, *, controller=None):
     """A single perspective of a suite. Other perspectives need separate evidence."""
+    from assurance_remote_cases import coverage
     p = perspective(lane)
     src = plan["source"]
     require(plan["intent"] == "qualification" and plan["execution_authorization"] is False
@@ -65,6 +66,8 @@ def intent(root, plan, reg, suite, lane, scenarios, *, controller=None):
             "SOURCE_UNPROVEN")
     require(scenarios and scenarios == sorted(set(scenarios))
             and set(scenarios) <= set(selected(reg, suite)), "SCENARIO_UNKNOWN")
+    applicable = {row["id"] for row in coverage(reg, suite, lane)}
+    require(set(scenarios) <= applicable, "PERSPECTIVE_MISMATCH")
     if controller is not None:
         schema(root, "contract", controller)
         require(lane == "S6" and controller["source"] == src and controller["plan_id"] == plan["plan_id"]
