@@ -91,10 +91,13 @@ def security(root, reg, source, key, suite):
     projected = project(root, reg, key, suite, raw, data, proof)
     scope = projected["scope"]
     lease = transport(root, parent, data, reg, suite, scope)
+    continuity = item.get("scope_v1")
+    require(continuity in (None, "OBSERVED", "INCOMPLETE"))
     report.update(transport=lease, contributor=scope["receipt"], external=scope["state"],
+                  signed_preflights=continuity or "UNKNOWN",
                   controls_ref=digest(projected["assessment"]), findings=projected["counts"],
                   scenarios=projected["scenarios"], tools=projected["tools"])
-    if lease["state"] != "OBSERVED" or not scope["linked"]:
+    if lease["state"] != "OBSERVED" or not scope["linked"] or continuity != "OBSERVED":
         report["limitations"].append("EVIDENCE_INCOMPLETE")
     if lease["cleanup"] != "CLOSED" or report["cleanup"] != "PASS":
         report["limitations"].append("RECOVERY_REQUIRED")

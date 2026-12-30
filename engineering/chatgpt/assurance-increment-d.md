@@ -80,3 +80,11 @@ Published D6 [a7fb48bd7841b0cf9630263e4cf3bb6939db187d](https://github.com/dexte
 [Developer workflow](../../docs/development/assurance/remote.md) · [Q0–Q8 independent handover](../../docs/development/assurance/qualification-remote.md). The approval boundary is unchanged. No CLI or fixture grants production or live privileges. Missing physical identity, policy revision, first-attempt details or durable effect receipts keep real claims unassessed. Existing full mixed suites are distinct from narrow lane plans. Native S4 object provisioning and same-phone S6 containment are unavailable. No P7 or M10 assessment.
 
 Acceptance requires a later independent session. D5 needs exact source, target, role, lease and ownership refusal. D6 needs canonical coverage, bounded fixture behavior and conservative recovery. D7 needs evidence binding, retention, terminal rendering, regression and publication checks. This session did not run any checks, tests, generators, tool installation, live transport, device operation, CI review, release or activation.
+
+Published D7 [96a027a8a986d2556091ab8ea8bae03d170778b7](https://github.com/dexter-lab-ctrl/pocket-lab-lite/commit/96a027a8a986d2556091ab8ea8bae03d170778b7), tree `9cdca30fb037919887e6047437d763ce72ed4162`. GitHub readback showed the original title, prior D0–D4 history, additive D5, D6 and D7 sections, open Draft and unmerged. The [PR](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/684) records the enclosing finalization commit and tree after publication.
+
+### D7 finalization · Continuity
+
+The existing full signed workflow rechecks the registered suite preflight before and after each external child. A changed runtime, registry, revision, readiness failure or blocked transport stops progression. Preserve an earlier failed result across a subsequent interruption. The parent member records the scope observation separately from child outcome. The remote evidence reader and terminal show missing or incomplete rechecks. Tests for these paths in test_assurance_remote.py are authored only. This does not establish a physical identity or a live fixture grant.
+
+Only GitHub publication and source readback were observed. Behavioral acceptance, all independent gates, documentation projection and CI disposition remain pending. One primary agent. No branch rewrite, merge or release.

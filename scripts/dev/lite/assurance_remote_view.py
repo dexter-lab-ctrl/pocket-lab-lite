@@ -112,7 +112,7 @@ def render(view, report, details):
     observed = report["evidence"]
     if observed:
         view.field("Retained owner", observed["owner"], "info")
-        for name in ("worker", "external", "status", "cleanup", "assessment"):
+        for name in ("worker", "external", "signed_preflights", "status", "cleanup", "assessment"):
             if name in observed:
                 view.field(name, observed[name] or "UNKNOWN")
         if observed.get("transport"):

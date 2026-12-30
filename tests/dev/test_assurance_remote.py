@@ -186,3 +186,19 @@ def test_full_fixture_attempts_preserve_failure_and_cleanup(registry, monkeypatc
     for invalid in (attempts[::-1], attempts * 5, attempts[1:]):
         with pytest.raises(ValueError):
             evidence.series(invalid)
+
+
+def test_signed_scope_change_stops_subsequent_children():
+    import security_assurance as owner
+    original = dict(runtime_id="synthetic", revision=COMMIT, registry_hashes={
+        k: digest(k) for k in ("tools", "scenarios", "suites")})
+    observed = dict(original, suite_id="standard", status="ready", sanitized=True, checks={
+        k: {"ok": True} for k in ("qualification_environment", "api_ready", "worker_process", "resource_guard")})
+    owner._check_external_scope(original, observed, "standard")
+    for change in (dict(runtime_id="other"), dict(status="blocked"), dict(revision=TREE),
+                   dict(registry_hashes={}), dict(suite_id="deep"), dict(checks={}), dict(sanitized=False)):
+        with pytest.raises(RuntimeError):
+            owner._check_external_scope(original, dict(observed, **change), "standard")
+    assert owner._external_outcome("FAIL", "PARTIAL") == "FAIL"
+    assert owner._external_outcome("PARTIAL", "PASS") == "PARTIAL"
+    assert owner._external_outcome("PASS", "BLOCKED") == "PARTIAL"
