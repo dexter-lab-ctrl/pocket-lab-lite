@@ -50,13 +50,19 @@ def describe(key):
 
 def receipt(root, key, run, candidate):
     """Observe an existing run. A scenario label alone cannot establish recovery."""
-    scenario = EXPERIMENTS[key][0]
-    require(scenario is not None)
+    require(key in EXPERIMENTS and EXPERIMENTS[key][0] is not None)
     raw = read_owned(root, "isolated", run)
     doc = parse_json(raw)
     isolated(doc, run)
     from assurance_source import resolve
     commit, tree = resolve(root, candidate)
+    return interpret(key, run, raw, doc, commit, tree)
+
+
+def interpret(key, run, raw, doc, commit, tree):
+    """Interpret the same retained bytes used by M09. No additional owner call."""
+    require(key in EXPERIMENTS and EXPERIMENTS[key][0] is not None)
+    scenario = EXPERIMENTS[key][0]
     require(commit == doc["candidate_sha"])
     scenarios = doc["scenarios"]
     baseline = scenarios.get("exact_candidate_runtime", {})

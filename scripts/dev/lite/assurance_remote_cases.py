@@ -138,6 +138,9 @@ def coverage(reg, suite, lane=None, scenario=None):
 # Exact source links for the property exercised, never commands. Missing entries
 # retain the original adapter and explicit evidence gap. One scenario, many views.
 PRODUCT = {
+    "duplicate-operation-flood": ("workload_admission", "advanced_admission_does_not_run_cancelled_queue_entry", "Single bounded queue only"),
+    "audit-event-attribution": ("command_attention_audit_idempotency", "assurance_event_delivery_state", "Projection and audit cardinality"),
+    "worker-reconnect-command-integrity": ("security_assurance", "run_lease_checkpoint_and_resume_keep_one_run_id", "Domain checkpoint only"),
     "authorization-resource-boundary": ("policy_approvals_p3_1", "advanced_operator_object_scope", "Own and foreign approval reads"),
     "device-invite-replay-and-misbinding": ("fleet_multi_role_invites_governance", "advanced_invite_transition", "Sequential enrollment and audit"),
     "cookie-security-posture": ("identity_rules_authorization", "advanced_session_revocation", "Secure, strict session cookie"),
@@ -154,7 +157,7 @@ PRODUCT = {
     "approval-continuation-replay": ("policy_approvals_p3_1", "app_remove_approval_is_exact_app_action_revision_and_single_use", "Action and revision fence"),
     "temporary-exception-scope-bypass": ("policy_approvals_p3_1", "advanced_exception_expiry", "Contract, actor and exact expiry"),
     "control-plane-ownership": ("security_assurance", "worker_command_is_bound_to_durable_runtime_envelope", "Worker envelope"),
-    "nats-command-replay-integrity": ("command_attention_audit_idempotency", "assurance_event_delivery_state", "Event writer only"),
+    "nats-command-replay-integrity": ("security_assurance", "advanced_terminal_redelivery", "Worker domain and SQLite terminal, broker separate"),
     "owner-session-lifecycle": ("identity_rules_authorization", "advanced_session_revocation", "Logout and stale session read"),
     "csrf-protected-mutation": ("identity_rules_authorization", "identity_http_session_requires_csrf_for_writes", "HTTP application boundary"),
     "caddy-proof-strip": ("security_assurance_controls", "caddy_probe_requires_harness_namespace_denial", "Proxy decision with transport doubles"),
@@ -188,6 +191,14 @@ def product_link(name):
                 property=property_name)
 
 
+# Only existing M07 keys. Related recovery is not proof of a domain effect.
+RECOVERY = {
+    "nats-command-replay-integrity": ("nats-restart",),
+    "worker-reconnect-command-integrity": ("worker-restart", "nats-restart"),
+    "restore-transaction-integrity": ("newer-write", "migration-abort"),
+}
+
+
 def progression(reg, cases):
     from assurance_remote import PERSPECTIVES
     require(set(PRODUCT) <= reg["scenarios"].keys() and NEEDS.keys() == PERSPECTIVES.keys())
@@ -200,7 +211,10 @@ def progression(reg, cases):
                   "ISOLATED_ONLY" if "S6" in required else
                   "OWNER_ONLY_DEFERRED" if "S4" in required else
                   "SOURCE_ONLY" if required == ["S1"] else "OBSERVATION_REQUIRED")
+        recovery = RECOVERY.get(name, ())
+        require(not recovery or "S6" in required and set(recovery) <= EXPERIMENTS.keys())
         rows[name] = dict(pack=row["pack"], levels=levels, required=required, native=native,
+                          experiments={key: EXPERIMENTS[key][0] for key in recovery},
                           definition=row["definition"], product=product,
                           memory=row["fixture"][1] if row["fixture"] else None,
                           proof="SOURCE_LINK_ONLY" if product else "NO_PRODUCT_LINK",
@@ -213,6 +227,7 @@ def progression(reg, cases):
 # The non-mutating observation is compared with the state immediately after
 # the positive control. A committed transition must also change the baseline.
 OBSERVATIONS = {
+    "nats-command-replay-integrity": ("terminal_unchanged", "one_effect"),
     "authorization-resource-boundary": ("approval_read_forbidden", "unchanged"),
     "device-invite-replay-and-misbinding": ("used", "one_effect"),
     "temporary-exception-scope-bypass": ("expired", "unchanged"),

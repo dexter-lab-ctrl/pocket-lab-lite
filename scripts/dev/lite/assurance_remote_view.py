@@ -74,6 +74,8 @@ def view(root, args, command):
                 gaps.append("RECOVERY_REQUIRED")
         else:
             evidence = device(root, source, args.report, args.run, args.baseline_run)
+            if (evidence.get("recovery") or {}).get("next") == "RETAIN_INCOMPLETE":
+                gaps.append("RECOVERY_REQUIRED")
         gaps.append("EVIDENCE_INCOMPLETE")
     elif command in ("remote:report", "remote:status"):
         gaps.append("EVIDENCE_INCOMPLETE")
@@ -136,6 +138,12 @@ def render(view, report, details):
         for name in ("worker", "external", "signed_preflights", "status", "cleanup", "assessment"):
             if name in observed:
                 view.field(name, observed[name] or "UNKNOWN")
+        if observed.get("recovery"):
+            recovery = observed["recovery"]
+            view.field("Isolated recovery", recovery["next"], "warn")
+            for key, check in recovery["experiments"].items():
+                view.field(key, check["terminal"] + " / recovery " + check["recovery"] + " / effect UNKNOWN")
+            view.field("Cleanup including revocation", recovery.get("cleanup", "UNKNOWN"))
         if observed["owner"] == "pytest":
             view.line("Product fixtures only | independent attempts | native proof absent", "warn")
             for item in observed["observations"]:

@@ -144,6 +144,11 @@ def device(root, source, kind, key, prior=None):
         other = load(root, kind, prior)
         schema(root, "performance", other)
     association = None
+    recovery = None
+    if kind == "isolated":
+        raw = read_owned(root, kind, key)
+        require(digest(raw) == value["receipt"])
+        recovery = isolated_recovery(raw, key, value["commit"], value["tree"])
     if kind == "controller":
         from assurance_inputs import controller
         raw = read_owned(root, kind, key)
@@ -151,7 +156,7 @@ def device(root, source, kind, key, prior=None):
         native, _, _, contract, plan = controller(root, parse_json(raw), key)
         association = dict(contract=contract, plan=plan, cleaned=native["cleaned"],
                            ownership="RETAINED_ONLY", execution_authorization=False)
-    return dict(owner=kind, controller=association, receipt=value["receipt"], run=value["run"], artifact=value["artifact"],
+    return dict(owner=kind, controller=association, recovery=recovery, receipt=value["receipt"], run=value["run"], artifact=value["artifact"],
                 perspective=value["context"]["lane"], status=value["status"], cleanup=value["cleanup"],
                 measurements=value["metrics"], attempts=value["attempts"], missing=value["missing"],
                 comparison=compare(value, other) if prior or kind == "android" else None,
@@ -270,3 +275,65 @@ def products(root, source, key):
                 else "PARTIAL", cleanup="PASS" if clean else "UNKNOWN", assessment="NOT_ASSESSED",
                 qualified=False, execution_authorization=False, comparison="UNSUPPORTED",
                 attempts="INDEPENDENT_FIXTURES", native=None)
+
+
+def isolated_recovery(raw, key, commit, tree):
+    """A restart and a broker probe cannot establish exactly one business effect."""
+    from assurance_experiments import EXPERIMENTS, interpret
+    from assurance_inputs import isolated, cleanup_state
+    from assurance_remote_cases import RECOVERY
+
+    doc = parse_json(raw)
+    isolated(doc, key)
+    require(doc["candidate_sha"] == commit)
+    binding = doc.get("isolation_observation_v1")
+    if binding is None:
+        return dict(binding="UNOBSERVED", effects="UNKNOWN", experiments={}, next="RETAIN_INCOMPLETE")
+    require(doc["repository"] == "dexter-lab-ctrl/pocket-lab-lite" and type(doc["schema_version"]) is int
+            and utc(doc["started_at"]) <= utc(doc["finished_at"]) <= datetime.now(timezone.utc))
+    require(set(binding) == {"state", "receipt", "broker_owned"} and DIGEST.fullmatch(binding["state"])
+            and type(binding["broker_owned"]) is bool)
+    facts = {k: doc[k] for k in ("run_id", "candidate_sha", "qualification_mode",
+             "isolation_preflight", "process_provenance", "candidate_components", "auth_profile",
+             "endpoint_classes", "scenarios", "started_at", "finished_at", "status")}
+    require(binding["receipt"] == digest([binding["state"], binding["broker_owned"], facts]))
+    auth, scenarios = doc["auth_profile"], doc["scenarios"]
+    require(doc["endpoint_classes"] == dict(api="https_loopback", opa="http_loopback",
+                                           nats="nats_loopback", webdav="https_loopback"))
+    require(all(doc["candidate_components"].get(k) == commit
+                for k in ("fastapi", "worker", "node_agent", "supervisor")))
+    if auth.get("status") == "PASS":
+        require(auth == scenarios.get("synthetic_authentication") and auth["profile"] == "security-assurance-runner"
+                and auth["transport"] == "direct_loopback" and auth["owner_equivalent"] is False
+                and auth["credential_values_excluded"] is True and auth["destructive"] is False)
+    processes = doc["process_provenance"]
+    owners = all(processes.get(role, {}).get(k) is True
+                 for role in ("worker", "api", "node_agent", "supervisor")
+                 for k in ("running", "owned", "source_tree_verified", "candidate_sha_bound"))
+    broker = scenarios.get("isolated_nats_jetstream", {})
+    steady = (owners and auth.get("status") == "PASS" and binding["broker_owned"]
+              and all(processes.get("opa", {}).get(k) is True for k in ("running", "owned"))
+              and broker.get("status") == "PASS" and broker.get("probe_stream_run_scoped") is True
+              and broker.get("durable_consumer_redelivery") is True and broker.get("jetstream") is True)
+    resources = scenarios.get("resource_budget", {})
+    observed, budget = resources.get("observed", {}), resources.get("budget", {})
+    limits = (("live_owned_processes", "max_live_owned_processes", 8),
+              ("runtime_root_bytes", "max_root_bytes", 256 * 1024 * 1024),
+              ("destination_bytes", "max_destination_bytes", 64 * 1024 * 1024))
+    within = (resources.get("status") == "PASS" and budget.get("measurement") == "point_in_time_before_cleanup"
+              and all(type(observed.get(k)) is int and type(budget.get(b)) is int
+                      and 0 <= observed[k] <= budget[b] <= limit for k, b, limit in limits)
+              and observed["live_owned_processes"] > 0)
+    cleaned = cleanup_state(doc) == "PASS" and doc["cleanup"].get("synthetic_principals_revoked") is True
+    experiments = {}
+    for action in sorted({k for keys in RECOVERY.values() for k in keys if EXPERIMENTS[k][0]}):
+        row = interpret(action, key, raw, doc, commit, tree)
+        experiments[action] = dict(scenario=EXPERIMENTS[action][0], baseline=row["baseline"],
+                                   terminal=row["scenario"]["status"], trace=row["trace"]["identity"],
+                                   recovery=row["recovery"] if steady else "PARTIAL")
+    complete = (steady and within and cleaned and outcome(doc["status"]) == "PASS"
+                and all(r["recovery"] == "OBSERVED" for r in experiments.values()))
+    return dict(binding=binding["receipt"], steady=steady, experiments=experiments,
+                budget="POINT_IN_TIME" if within else "UNPROVEN", effects="UNKNOWN",
+                cleanup="PASS" if cleaned else "PARTIAL", execution_authorization=False,
+                next="REVIEW_OWNER_RECEIPT" if complete else "RETAIN_INCOMPLETE")

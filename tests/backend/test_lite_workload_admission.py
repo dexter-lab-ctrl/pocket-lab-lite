@@ -454,3 +454,57 @@ def test_retired_observability_route_has_deterministic_rejection():
     payload = response.json()
     assert payload["reason_code"] == "legacy_observability_stack_retired"
     assert payload["executed"] is False
+
+
+def test_advanced_admission_does_not_run_cancelled_queue_entry():
+    ensure_runtime_path()
+    from api_fastapi.services.workload_admission import AdmissionQueueFull
+
+    async def exercise():
+        manager = _manager(1, 1)
+        release, entered = threading.Event(), threading.Event()
+        effects = []
+
+        def hold():
+            entered.set()
+            if not release.wait(3):
+                raise AssertionError("fixture stop deadline")
+            effects.append("admitted")
+
+        async def submit(work):
+            await manager.run("security.details.reconstruction", work,
+                              admission_timeout_seconds=2, deadline_seconds=4)
+
+        def counts():
+            return manager.snapshot()["classes"]["maintenance_read"]
+
+        await manager.start()
+        first = asyncio.create_task(submit(hold))
+        queued = None
+        try:
+            assert await asyncio.to_thread(entered.wait, 1)
+            queued = asyncio.create_task(submit(lambda: effects.append("cancelled")))
+            for _ in range(100):
+                if counts()["queued"] == 1:
+                    break
+                await asyncio.sleep(0.005)
+            assert counts()["queued"] == 1 and counts()["active"] == 1
+            with pytest.raises(AdmissionQueueFull):
+                await submit(lambda: effects.append("refused"))
+            queued.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await queued
+            release.set()
+            await first
+            await submit(lambda: effects.append("next"))
+            assert effects == ["admitted", "next"]
+            assert counts()["active"] == counts()["queued"] == 0
+            assert counts()["rejected"] == 1
+        finally:
+            release.set()
+            if queued and not queued.done():
+                queued.cancel()
+            await asyncio.gather(*([first, queued] if queued else [first]), return_exceptions=True)
+            await manager.shutdown()
+
+    asyncio.run(exercise())

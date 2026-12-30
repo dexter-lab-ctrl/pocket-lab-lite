@@ -300,6 +300,10 @@ def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tm
             owner.recover(recovery_authorization=recovery, recovery_public_key=recovery_public, confirm_recovery=True)
         assert refusal.value.reason_code == "post_promotion_writes_observed"
         assert promotion._sha256(database) == before
+        # Verify the application-visible generation through a fresh read-only handle.
+        from contextlib import closing
+        with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as current:
+            assert current.execute("SELECT value FROM assurance_newer").fetchall() == [(1,)]
         assert json.loads(journal.read_text()) == journal_payload
         assert promotion._sha256(journal.parent / "checkpoint.sqlite3") == journal_payload["checkpoint_sha256"]
         return
