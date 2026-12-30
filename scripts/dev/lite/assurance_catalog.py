@@ -77,6 +77,8 @@ LANES = (
     lane("remote-review", PREFIX + ":remote:regression", "mock", "pytest registry",
          "security-review edge-review invariants resilience", "local-tests", "assurance-remote/v1",
          required=GATES),
+    lane("product-review", PREFIX + ":advanced:regression", "contract", "pytest registry",
+         "remote-review", "local-tests", "product-fixture/v1", required=GATES),
     lane("storage", "lite:dev:storage:regression", tools="pytest"),
     lane("admission", "lite:dev:storage:p5:regression", "storage", "pytest", "storage"),
     lane("isolated", "lite:photo-backup:candidate:full", "isolated", "nats-server opa",

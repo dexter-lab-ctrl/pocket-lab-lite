@@ -460,6 +460,14 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
         "raw_output_persisted": False,
         "sanitized": True,
     }
+    for suite, item in tool_reports.items():
+        pair = item["observations_v1"]
+        if pair is not None:
+            from assurance_source import digest
+            binding = digest([qualification_id, item["qualification_id"], suite, payload["runtime"],
+                              payload["registry_hashes"], item["members_sha256_v1"], item["scope_v1"],
+                              pair["before"], pair["after"]])
+            item["observations_v1"] = dict(pair, binding=binding)
     encoded = (json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode("utf-8")
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -1144,10 +1152,10 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                             toolchain_suites[tool_suite] = tool_result
                             toolchain["status"] = _external_outcome(toolchain["status"], tool_result.get("status"))
                             tool_result["scope_v1"] = "INCOMPLETE"
-                            if (tool_result.get("runtime_tunnel") or {}).get("status") == "BLOCKED":
-                                raise RuntimeError("runtime_transport_blocked")
                             pair = {"before": before, "after": None}
                             tool_result["observations_v1"] = pair
+                            if (tool_result.get("runtime_tunnel") or {}).get("status") == "BLOCKED":
+                                raise RuntimeError("runtime_transport_blocked")
                             after = observe_scope(tool_suite)
                             pair["after"] = after
                             if before["prepared"] != after["prepared"]:

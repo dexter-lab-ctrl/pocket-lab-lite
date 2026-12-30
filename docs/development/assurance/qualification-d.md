@@ -4,7 +4,7 @@
 
 Use a single Codex Goal Mode session on Dev-PC for [draft PR #684](https://github.com/dexter-lab-ctrl/pocket-lab-lite/pull/684) and its existing feature branch. Do not spawn agents. Execute these gates only in that independent session. Give separate M08 and M09 dispositions. Preserve the [earlier B and C handover](qualification-bc.md) and [A limits](qualification.md).
 
-Use the [D5–D7 overlay](qualification-remote.md) alongside these gates. Keep a single evidence ledger and record the extra transport, fixture and independent device decisions separately.
+Use the [D5–D11 overlay](qualification-remote.md) alongside these gates. Keep a single evidence ledger and record the extra transport, fixture and independent device decisions separately.
 
 ## Q0 · Resolve exact source and custody
 

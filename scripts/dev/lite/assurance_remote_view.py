@@ -118,6 +118,10 @@ def render(view, report, details):
                 view.line("  " + (link["path"] + "::" + link["symbol"] if link else "No product link"), "muted")
                 if link:
                     view.line("  " + link["property"] + " | source only", "muted")
+                view.line("  " + " / ".join(item["components"]) + " | " + item["adapter"], "muted")
+                view.line("  Evidence | " + ", ".join(k + " " + v for k, v in item["owners"].items()), "muted")
+                if item["expected"]:
+                    view.line("  Expected only | " + " / ".join(item["expected"]), "muted")
                 if item["memory"]:
                     view.line("  Separate memory model | " + item["memory"], "muted")
     cap = report["capacity"]
@@ -138,6 +142,36 @@ def render(view, report, details):
         for name in ("worker", "external", "signed_preflights", "status", "cleanup", "assessment"):
             if name in observed:
                 view.field(name, observed[name] or "UNKNOWN")
+        if observed["owner"] == "unified":
+            pair = observed.get("observations")
+            bound = pair and pair["prepared_pair"]
+            view.field("Signed prepared identity", "PAIRED" if bound else "UNPROVEN",
+                       "info" if bound else "warn")
+            view.line("Physical identity and ordinary Caddy origin require separate evidence.", "muted")
+            if pair and details:
+                for side in ("before", "after"):
+                    data = pair[side]
+                    view.field(side, "MISSING" if not data else "OBSERVED", "info" if data else "warn")
+                    if data:
+                        facts = dict(data["facts"], opa_ready=data["opa_ready"], storage_known=data["storage_known"],
+                                     memory_known=data["memory_known"])
+                        for key, flag in facts.items():
+                            view.line(f"  {key} | " + ("UNKNOWN" if flag is None else str(flag)), "muted")
+                for pin in ("runtime_artifact", "policy_revision"):
+                    view.line(pin + " | " + (observed[pin] or "UNKNOWN"), "muted")
+            for limitation in observed["limitations"]:
+                view.line(limitation, "danger" if limitation == "RECOVERY_REQUIRED" else "warn")
+        if observed.get("context_pin") and details:
+            view.field("Measurement context", observed["context_pin"], "muted")
+            if observed["context_gaps"]:
+                view.line("Unknown context | " + ", ".join(observed["context_gaps"]), "warn")
+        if observed.get("physical_scope"):
+            pair = observed["physical_scope"]
+            view.field("Android candidate only", pair["role"] + " / " + pair["route"], "warn")
+            view.line("Device and installed identity unproven. No narrow live grant.", "warn")
+            if details:
+                for key in ("server_phone", "secondary_phone", "component_proof", "snapshot"):
+                    view.field(key, pair[key], "muted")
         if observed.get("recovery"):
             recovery = observed["recovery"]
             view.field("Isolated recovery", recovery["next"], "warn")
@@ -146,12 +180,21 @@ def render(view, report, details):
             view.field("Cleanup including revocation", recovery.get("cleanup", "UNKNOWN"))
         if observed["owner"] == "pytest":
             view.line("Product fixtures only | independent attempts | native proof absent", "warn")
+            if observed["original_failure"]:
+                view.field("First failed XML case", observed["original_failure"], "danger")
+            if observed["missing"]:
+                view.line("Missing product records | " + ", ".join(observed["missing"]), "warn")
             for item in observed["observations"]:
                 view.field(item["scenario"], item["status"], "danger" if item["status"] == "FAIL" else "info")
                 view.line(f"  Positive {item['positive'] or 'UNKNOWN'} | {item['control'] or 'UNKNOWN'} | "
                           f"effect {item['effect']} | terminal {item['terminal']} | cleanup {item['cleanup']}")
                 if details:
-                    view.line(item["owner"] + " | " + item["property"], "muted")
+                    view.line(item["owner"] + "::" + item["symbol"] + " | " + item["property"], "muted")
+                    view.line(" / ".join(item["levels"]) + " | " + " / ".join(item["required"]), "muted")
+                    view.line("Trace linked | " + str(item["trace_linked"]), "muted")
+                    view.line("Related controls | " + ", ".join(item["controls"]) + " | NOT_ASSESSED", "muted")
+                    for label in ("baseline", "before", "after"):
+                        view.line(label + " | " + (item[label] or "UNKNOWN"), "muted")
         if observed.get("transport"):
             lease = observed["transport"]
             view.field("Transport / cleanup", lease["state"] + " / " + lease["cleanup"])

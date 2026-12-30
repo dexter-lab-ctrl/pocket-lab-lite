@@ -199,6 +199,7 @@ nav:
           - Review security evidence: development/assurance/security.md
           - Compare edge measurements: development/assurance/edge.md
           - Remote security qualification: development/assurance/remote.md
+          - Advanced device validation: development/assurance/advanced.md
           - Qualify remote evidence: development/assurance/qualification-remote.md
           - Qualify increment D: development/assurance/qualification-d.md
           - Resolve blocked checks: development/assurance/troubleshooting.md

@@ -126,3 +126,22 @@ def test_unknown_routes_never_select_a_fallback():
                                      fixed_target="unknown")}, "deep")
     with pytest.raises(tunnel.RuntimeTunnelError):
         tunnel._ports("S1", False)
+
+
+def test_advanced_transport_keeps_certificate_and_name_checks(monkeypatch):
+    from unittest.mock import MagicMock
+
+    connection = MagicMock()
+    context = MagicMock()
+    monkeypatch.setattr(tunnel.socket, "create_connection", connection)
+    factory = MagicMock(return_value=context)
+    monkeypatch.setattr(tunnel.ssl, "create_default_context", factory)
+    context.wrap_socket.return_value.__enter__.return_value.version.return_value = "TLSv1.3"
+    assert tunnel._tls_ready("fixture.invalid")
+    connection.assert_called_once_with(("127.0.0.1", tunnel.CADDY_LOCAL_PORT), timeout=2.0)
+    context.wrap_socket.assert_called_once_with(connection.return_value.__enter__.return_value,
+                                                server_hostname="fixture.invalid")
+    context.wrap_socket.side_effect = tunnel.ssl.SSLCertVerificationError("fixture")
+    assert not tunnel._tls_ready("fixture.invalid")
+    assert factory.call_count == 2
+    assert "check_hostname" not in vars(context) and "verify_mode" not in vars(context)

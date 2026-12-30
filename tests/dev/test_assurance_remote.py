@@ -219,6 +219,9 @@ def test_advanced_progression_respects_all_required_views(registry):
     filtered = progression(registry, coverage(registry, "standard", "S2", CASE))["cases"][CASE]
     assert filtered["required"] == ["S2", "S4"] and filtered["levels"] == ["L1", "L2"]
     assert filtered["memory"] == "scoped-read"
+    assert filtered["owners"] == {"S2": "browser", "S4": "domain"}
+    assert filtered["expected"] == ("approval_read_forbidden", "unchanged")
+    assert all(any(row["product"] and row["pack"] == pack for row in cases.values()) for pack in PACKS)
     for row in cases.values():
         product = row["product"]
         if product:
@@ -233,9 +236,16 @@ def test_advanced_observations_are_read_only_and_scope_bound(registry, sample, m
                   storage_known=None, memory_known=True, opa_ready=True)
     item.update(scope_v1="OBSERVED", observations_v1=dict(before=before, after=deepcopy(before)))
 
-    def readback():
+    def readback(parent_id=RUN):
+        parent = sample[0]
+        pair = item["observations_v1"]
+        pair["binding"] = digest([parent_id, item["qualification_id"], "standard", parent["runtime"],
+                                  parent["registry_hashes"], digest(sample[1]), item["scope_v1"],
+                                  pair["before"], pair["after"]])
         return evidence.security(ROOT, registry, SOURCE, RUN, "standard")
 
+    with pytest.raises(ValueError):
+        readback("foreign-run")
     report = readback()
     assert report["observations"]["physical_device"] is None
     assert not report["qualified"] and report["assessment"] == "NOT_ASSESSED"
@@ -262,17 +272,21 @@ def test_advanced_lane_role_route_and_owner_are_not_selectable(registry, key):
         remote.reconcile(ROOT, proposal_row, plan(), registry, "standard", "S4", [CASE])
 
 
-def product_marker():
+def product_marker(run="a" * 24):
     from assurance_remote_cases import product_definition, product_link
     link = product_link(CASE)
-    run = "a" * 24
     definition = product_definition(ROOT, CASE)
     case = digest([CASE, definition, run])
     scope = evidence.Scope(run, case, 1, "fixture", "fixture", COMMIT, TREE, digest([case, definition]))
     item = dict(version=1, scenario=CASE, scope=vars(scope), definition=definition,
                 clean=True, resource=digest("owned"), baseline=digest("before"),
                 positive=True, before=digest("before"), control="approval_read_forbidden",
-                after=digest("before"), terminal="PASS", cleanup="PASS", trace=digest("trace"))
+                after=digest("before"), terminal="PASS", cleanup="PASS", trace=None)
+    with evidence.capture(scope, ("runner", "assertion", "cleanup")):
+        evidence.observe(scope, "runner", case=case)
+        evidence.observe(scope, "assertion", "PASS", case=case, expected=item["before"], observed=item["after"])
+        evidence.observe(scope, "cleanup", "PASS", case=case)
+        item["trace"] = evidence.snapshot()
     return link["path"][:-3].replace("/", "."), link["symbol"], item
 
 
@@ -297,14 +311,10 @@ def test_advanced_product_xml_retains_initial_failure(monkeypatch):
     from xml.etree import ElementTree as ET
     suite = ET.Element("testsuite")
     for i in range(2):
-        module, symbol, item = product_marker()
+        module, symbol, item = product_marker(("b" if i == 0 else "a") * 24)
         node = ET.SubElement(suite, "testcase", classname=module, name=symbol)
         if i == 0:
             ET.SubElement(node, "failure").text = "private-canary"
-            scope = item["scope"]
-            scope["run"] = "b" * 24
-            scope["case"] = digest([CASE, item["definition"], scope["run"]])
-            scope["receipt"] = digest([scope["case"], item["definition"]])
         ET.SubElement(ET.SubElement(node, "properties"), "property", name="pocketlab.product",
                       value=canonical(dict(item, receipt=digest(item))).decode())
     raw = ET.tostring(suite)
@@ -312,6 +322,54 @@ def test_advanced_product_xml_retains_initial_failure(monkeypatch):
     report = evidence.products(ROOT, SOURCE, digest(raw))
     assert report["status"] == "FAIL" and report["qualified"] is False
     assert [i["status"] for i in report["observations"]] == ["FAIL", "OBSERVED"]
+    assert report["original_failure"] and report["missing"]
+    first = report["observations"][0]
+    assert first["trace_linked"] and first["invariant"] == "INV-01"
+    assert first["related_requirements"] and first["assessment"] == "NOT_ASSESSED"
     assert "private-canary" not in str(report)
     with pytest.raises(ValueError):
         evidence.products(ROOT, SOURCE, digest("different"))
+
+
+def test_product_trace_rejects_unrelated_scope():
+    module, symbol, item = product_marker()
+    item["trace"] = product_marker("d" * 24)[2]["trace"]
+    with pytest.raises(ValueError):
+        evidence.product_observation(ROOT, SOURCE, module, symbol, "PASS", dict(item, receipt=digest(item)))
+
+
+def test_advanced_preflight_manifest_round_trip(tmp_path, monkeypatch):
+    import security_assurance as owner
+
+    monkeypatch.setattr(owner, "UNIFIED_EVIDENCE_ROOT", tmp_path)
+    preflight = dict(revision=COMMIT, runtime_id="private-fixture", status="ready",
+                     registry_hashes={k: digest(k) for k in ("tools", "scenarios", "suites")},
+                     checks={k: {"ok": True} for k in evidence.FACTS})
+    preflight["checks"]["opa"] = {"status": "ready"}
+    preflight["prepared_identity_v1"] = {k: digest(k) for k in ("identity", "artifact", "policy", "processes")}
+    point = owner._retained_scope(preflight, "standard")
+    suite = dict(qualification_id=DEV, status="PASS", members_sha256_v1=digest("members"),
+                 scope_v1="OBSERVED", observations_v1=dict(before=point, after=deepcopy(point)))
+    path = owner._write_unified_manifest(
+        qualification_id=RUN, started_at="2025-01-01T00:00:00Z", principal_id="fixture",
+        fingerprint="fixture", preflight=preflight, runs={}, toolchain={"suites": {"standard": suite}},
+        cleanup={"status": "PASS"})
+    doc = json.loads(Path(path).read_text())
+    item = doc["toolchain_suites"]["standard"]
+
+    def project():
+        return evidence.checkpoints(ROOT, doc, item, "standard", {"state": "OBSERVED"}, {"linked": True})
+
+    pair = project()
+    assert pair["prepared_pair"] and "private-fixture" not in str(pair)
+    assert pair["before"]["storage_known"] is None and pair["physical_device"] is None
+    assert pair["execution_authorization"] is False
+    for field in ("qualification_id", "members_sha256_v1", "scope_v1"):
+        old = item[field]
+        item[field] = digest("other")
+        with pytest.raises(ValueError):
+            project()
+        item[field] = old
+    doc["runtime"]["revision_sha"] = "f" * 40
+    with pytest.raises(ValueError):
+        project()

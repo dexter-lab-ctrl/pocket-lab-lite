@@ -291,7 +291,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
         sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
         if sibling in tracked:
             return sibling
-    if source in {"tests/backend/test_lite_command_attention_audit_idempotency.py",
+    if source in {"tests/backend/conftest.py", "tests/backend/test_lite_command_attention_audit_idempotency.py",
                   "tests/backend/test_lite_harness.py", "tests/backend/test_lite_sqlite_migrations.py"} and module.startswith("assurance_"):
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:

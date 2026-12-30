@@ -123,6 +123,19 @@ def test_identity_password_session_and_recovery_are_hash_only(auth_runtime):
     assert reused.value.reason_code == "identity_recovery_failed"
 
 
+def _setup_private_identity(api):
+    """Use the existing setup ceremony on a private test database only."""
+    return api.post(
+        "/api/lite/identity/setup",
+        json={
+            "username": "owner",
+            "display_name": "Pocket Lab Owner",
+            "password": "correct horse battery staple",
+            "setup_token": "one-time-setup-token",
+        },
+    )
+
+
 def test_identity_http_session_requires_csrf_for_writes(auth_runtime, monkeypatch):
     ensure_runtime_path()
     from api_fastapi import deps
@@ -132,15 +145,7 @@ def test_identity_http_session_requires_csrf_for_writes(auth_runtime, monkeypatc
     deps.core.SETTINGS = deps.core.Settings(state_dir=auth_runtime)
 
     api = TestClient(load_fastapi_app())
-    setup = api.post(
-        "/api/lite/identity/setup",
-        json={
-            "username": "owner",
-            "display_name": "Pocket Lab Owner",
-            "password": "correct horse battery staple",
-            "setup_token": "one-time-setup-token",
-        },
-    )
+    setup = _setup_private_identity(api)
     assert setup.status_code == 201
     payload = setup.json()
     assert payload["authenticated"] is True
@@ -722,9 +727,7 @@ def test_advanced_session_revocation(product_case):
         case.patch.setenv("POCKETLAB_IDENTITY_COOKIE_SECURE", "1")
         api = TestClient(load_fastapi_app(), base_url="https://testserver")
         try:
-            response = api.post("/api/lite/identity/setup", json={
-                "username": "owner", "display_name": "Fixture",
-                "password": "correct horse battery staple", "setup_token": "one-time-setup-token"})
+            response = _setup_private_identity(api)
             assert response.status_code == 201
             attributes = {value.split("=", 1)[0]: {x.strip().lower() for x in value.split(";")[1:]}
                           for value in response.headers.get_list("set-cookie")}

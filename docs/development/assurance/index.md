@@ -8,6 +8,7 @@ existing controller may be asked to prepare a disposable run.
 [Reference](../../generated/development/assurance/reference.md) · [Troubleshooting](troubleshooting.md)
 
 Start with [remote security qualification](remote.md) to choose the right perspective and identify missing proof.
+Use [advanced device validation](advanced.md) to connect a scenario to a product assertion, its limits and the evidence still needed.
 For a retained run, [review security evidence](security.md) or [compare edge measurements](edge.md).
 Use the [Increment D runbook](qualification-d.md) for independent verification. A plan, finding,
 measurement, trace or review proposal cannot grant execution authority.

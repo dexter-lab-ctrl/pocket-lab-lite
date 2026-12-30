@@ -532,3 +532,31 @@ def test_advanced_exception_expiry(product_case):
         now += timedelta(minutes=15)
         assert approvals.matching_exception(**scope) is None
         case.refused("expired", state())
+
+
+def test_advanced_fixture_refuses_uncertain_custody(tmp_path, monkeypatch, product_storage):
+    import pocket_lab_test_utils as utilities
+
+    foreign = tmp_path / "foreign"
+    foreign.mkdir()
+    marker = foreign / "retained"
+    marker.write_text("untouched")
+    outcome = {"cleanup": "UNKNOWN"}
+
+    def unavailable(*args):
+        raise RuntimeError("fixture_prepare_unavailable")
+
+    with monkeypatch.context() as fault:
+        fault.setattr(utilities, "prepare_sqlite_test_database", unavailable)
+        with pytest.raises(RuntimeError, match="fixture_prepare_unavailable"):
+            with product_storage(outcome):
+                pytest.fail("preparation must be mandatory")
+    assert outcome["cleanup"] == "UNKNOWN"
+    with pytest.raises(RuntimeError, match="product_fixture_ownership_changed"):
+        with product_storage(outcome) as (private, patch):
+            patch.setenv("POCKETLAB_LITE_DB_PATH", str(marker))
+    assert private.exists() and outcome["cleanup"] == "UNKNOWN" and marker.read_text() == "untouched"
+    with pytest.raises(InterruptedError):
+        with product_storage(outcome) as (owned, _):
+            raise InterruptedError("local fixture stop")
+    assert outcome["cleanup"] == "PASS" and not owned.exists() and private.exists()

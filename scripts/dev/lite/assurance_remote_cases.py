@@ -138,6 +138,23 @@ def coverage(reg, suite, lane=None, scenario=None):
 # Exact source links for the property exercised, never commands. Missing entries
 # retain the original adapter and explicit evidence gap. One scenario, many views.
 PRODUCT = {
+    "tailnet-service-exposure": ("security_assurance_360", "runtime_360_uses_only_fixed_runtime_targets", "Forwarded ports leave peer exposure partial"),
+    "hidden-route-and-debug-surface": ("security_assurance_360", "runtime_360_uses_only_fixed_runtime_targets", "Diagnostic response classification with doubles"),
+    "cross-origin-session-abuse": ("security_assurance_360", "runtime_360_uses_only_fixed_runtime_targets", "Ordinary fixture response only"),
+    "slow-client-resource-exhaustion": ("security_assurance_360", "runtime_360_reports_hostile_websocket_as_real_security_finding", "Availability classification only, no load"),
+    "malformed-api-state-machine": ("workload_admission", "request_size_limit_rejects_before_operation_or_nats_publish", "Size limit and no publish only"),
+    "dependency-confusion-and-lock-integrity": ("security_assurance_360", "runtime_360_deep_provenance_stays_fixed_and_explicit", "Provenance result double only"),
+    "runtime-env-secret-boundary": ("security_assurance_360", "runtime_360_deep_provenance_stays_fixed_and_explicit", "Partial evidence classification only"),
+    "browser-origin-control-plane-bypass": ("security_assurance_360", "browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets", "Browser source restrictions only"),
+    "service-worker-version-integrity": ("security_assurance_360", "browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets", "Origin check source only, version proof pending"),
+    "pwa-offline-secret-retention": ("security_assurance_360", "browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets", "Adapter scope only, see desktop offline fixture"),
+    "threat-model-integrity": ("security_assurance", "redaction_source_boundaries_and_attack_path_mapping", "Registered attack path coverage only"),
+    "tls-identity-drift": ("dev/assurance_remote_transport", "advanced_transport_keeps_certificate_and_name_checks", "SNI and TLS failure with a transport double"),
+    "security-evidence-poisoning": ("dev/assurance_remote", "advanced_product_xml_retains_initial_failure", "Reader binding and first failure"),
+    "websocket-auth-boundary": ("security_assurance_360", "runtime_360_reports_hostile_websocket_as_real_security_finding", "Finding classification with transport doubles"),
+    "browser-network-egress-contract": ("security_assurance_360", "browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets", "Adapter scope only"),
+    "app-package-provenance": ("security_assurance_360", "runtime_360_deep_provenance_stays_fixed_and_explicit", "Missing registered artifact remains unassessed"),
+    "unicode-log-and-ui-injection": ("security_f11_events_contract", "security_f11_sse_payload_is_bounded_and_sanitized", "Bounded event output only"),
     "duplicate-operation-flood": ("workload_admission", "advanced_admission_does_not_run_cancelled_queue_entry", "Single bounded queue only"),
     "audit-event-attribution": ("command_attention_audit_idempotency", "assurance_event_delivery_state", "Projection and audit cardinality"),
     "worker-reconnect-command-integrity": ("security_assurance", "run_lease_checkpoint_and_resume_keep_one_run_id", "Domain checkpoint only"),
@@ -187,7 +204,9 @@ def product_link(name):
     if name not in PRODUCT:
         return None
     module, test, property_name = PRODUCT[name]
-    return dict(path=f"tests/backend/test_lite_{module}.py", symbol="test_" + test,
+    path = (f"tests/dev/test_{module[4:]}.py" if module.startswith("dev/") else
+            f"tests/backend/test_lite_{module}.py")
+    return dict(path=path, symbol="test_" + test,
                 property=property_name)
 
 
@@ -201,7 +220,8 @@ RECOVERY = {
 
 def progression(reg, cases):
     from assurance_remote import PERSPECTIVES
-    require(set(PRODUCT) <= reg["scenarios"].keys() and NEEDS.keys() == PERSPECTIVES.keys())
+    require(set(PRODUCT) <= reg["scenarios"].keys() and NEEDS.keys() == PERSPECTIVES.keys()
+            and OBSERVATIONS.keys() <= PRODUCT.keys() and RECOVERY.keys() <= reg["scenarios"].keys())
     rows = {}
     for row in cases:
         name, required = row["id"], row["required"]
@@ -216,6 +236,9 @@ def progression(reg, cases):
         rows[name] = dict(pack=row["pack"], levels=levels, required=required, native=native,
                           experiments={key: EXPERIMENTS[key][0] for key in recovery},
                           definition=row["definition"], product=product,
+                          components=row["components"], adapter=row["adapter"],
+                          owners={key: PERSPECTIVES[key][5] for key in required},
+                          expected=OBSERVATIONS.get(name),
                           memory=row["fixture"][1] if row["fixture"] else None,
                           proof="SOURCE_LINK_ONLY" if product else "NO_PRODUCT_LINK",
                           assessed=False)
@@ -241,5 +264,5 @@ def product_definition(root, name):
     require(name in OBSERVATIONS)
     link = product_link(name)
     paths = (link["path"], "tests/backend/conftest.py", "scripts/dev/lite/assurance_remote_cases.py",
-             "security/assurance/scenarios.yaml", POLICY)
+             "scripts/dev/lite/assurance_trace.py", "security/assurance/scenarios.yaml", POLICY)
     return digest([name, link, OBSERVATIONS[name], [digest(read(root, path)) for path in paths]])

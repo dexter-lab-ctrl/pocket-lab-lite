@@ -169,6 +169,7 @@ HUBS: dict[str, dict[str, Any]] = {
         "links": [
             ("Qualification and assurance", "development/assurance/index.md", "Diagnose prerequisites and plan qualification."),
             ("Remote qualification", "development/assurance/remote.md", "Read scoped plans and separate device evidence."),
+            ("Advanced device validation", "development/assurance/advanced.md", "Compare product tests, isolated recovery and native evidence."),
             ("Edge qualification", "development/assurance/edge.md", "Separate browser, controller and physical evidence."),
             ("Assurance reference", "generated/development/assurance/reference.md", "Routes, run contracts and source owners."),
             ("Development Storage Framework", "development/storage/index.md", "Start with capacity, producer safety and interrupted work."),
@@ -336,7 +337,7 @@ TRACE_ACTION_FEATURE = {
 
 SEARCH_ALIASES = {
     "security findings": ["remediation", "ASVS", "SARIF", "evidence coverage"],
-    "remote qualification": ["development/assurance/remote.md", "development/assurance/qualification-remote.md"],
+    "remote qualification": ["device native validation", "advanced device validation", "product fixtures", "isolated recovery"],
     "edge qualification": ["matched performance", "Android baseline", "device roles"],
     "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["disk pressure", "storage doctor", "storage watch", "preflight", "interrupted producer"],
@@ -356,6 +357,7 @@ SEARCH_ALIASES = {
 }
 
 SEARCH_DESTINATIONS = {
+    "remote qualification": ["development/assurance/remote.md", "development/assurance/advanced.md", "development/assurance/qualification-remote.md"],
     "security findings": ["development/assurance/security.md", "development/assurance/qualification-d.md"],
     "edge qualification": ["development/assurance/edge.md", "development/assurance/qualification-d.md"],
     "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],

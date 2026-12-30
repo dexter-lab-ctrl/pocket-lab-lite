@@ -56,6 +56,29 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:report --options={{shellQuote .CLI_ARGS}}'
 
+  lite:dev:assurance:advanced:regression:
+    desc: 'Exercise disposable product security controls on the Dev-PC'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit
+        tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets
+        tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source
+        tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial
+        tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use
+        tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition
+        tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation
+        tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery
+        tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry
+
   lite:dev:assurance:remote:regression:
     desc: 'Exercise local remote qualification fixtures and ownership contracts'
     cmds:

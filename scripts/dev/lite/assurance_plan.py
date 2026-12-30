@@ -37,6 +37,7 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "scripts/dev/lite/check-ui-performance-evidence.mjs", "tests/e2e/lite-performance-helpers.ts",
           "contracts/assurance/security.schema.json", "contracts/assurance/review.schema.json",
           "contracts/assurance/edge.schema.json", "contracts/assurance/performance.schema.json",
+          "contracts/assurance/checkpoints.schema.json", "tests/backend/conftest.py",
           "scripts/dev/lite/assurance_remote.py", "scripts/dev/lite/security_assurance_runtime_tunnel.py",
           "security/policies/opa/pocketlab/pocketlab.rego", "contracts/assurance/remote.schema.json",
           "scripts/dev/lite/assurance_remote_cases.py", "scripts/dev/lite/assurance_remote_fixture.py",
@@ -47,8 +48,9 @@ JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualif
 MAX_CHANGES = 512
 BROAD = ("backend", "frontend", "stories", "visual", "accessibility", "parity",
          "consumer", "openapi", "breaking", "events", "trust", "registry", "isolated",
-         "docs-browser", "full", "security", "package", "resilience", "security-review", "edge-review", "remote-review")
+         "docs-browser", "full", "security", "package", "resilience", "security-review", "edge-review", "remote-review", "product-review")
 RULES = (
+    ("PRODUCT", r"assurance|harness|policy|identity|approv|invit|worker|workload_admission|runtime_promotion|trusted.lifecycle|conftest", "product-review"),
     ("REMOTE", r"assurance|harness|termux|android|qualification|security/|caddy|dev_storage", "remote-review"),
     ("EVIDENCE", r"assurance|security|auth|threat.model|policy|lockfile|validation_evidence", "security-review"),
     ("EDGE", r"runtime|worker|agent|supervisor|migration|sqlite|android|termux|assurance|performance|^src/", "edge-review"),

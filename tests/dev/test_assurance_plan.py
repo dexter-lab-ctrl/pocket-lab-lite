@@ -26,6 +26,8 @@ def choose(model, *paths, intent="development"):
 
 
 @pytest.mark.parametrize("path,required", [
+    ("tests/backend/test_lite_fleet_multi_role_invites_governance.py", "product-review remote-review"),
+    ("contracts/assurance/checkpoints.schema.json", "product-review remote-review"),
     ("src/lite/Button.jsx", "frontend stories mocked accessibility visual"),
     ("src/theme/tokens.css", "full security"),
     ("pocket-lab-final-structure/runtime/api_fastapi/routers/apps.py", "backend api consumer parity mocked openapi"),

@@ -269,3 +269,48 @@ flows:
       - [Results, measurements, Edge]
       - [Security, scoped observations, Report]
       - [Edge, compatible samples, Report]
+  levels:
+    title: Three levels across six perspectives
+    summary: L1 covers S1 source, S2 ordinary Caddy, S3 signed management and S5 physical observations. L2 needs an S4 disposable owner. L3 stays inside S6 on the Dev-PC.
+    steps:
+      - [Scenario, required observation, Observation]
+      - [Observation, source, Checkout]
+      - [Observation, ordinary client, Caddy]
+      - [Observation, signed client, Management]
+      - [Observation, physical role, Android]
+      - [Scenario, controlled workflow, Disposable]
+      - [Disposable, exact grant, Domain]
+      - [Disposable, missing owner, Deferred]
+      - [Scenario, resilience, Isolated]
+      - [Isolated, private claim, Controller]
+  product:
+    title: Expected control and state evidence
+    summary: A valid read establishes the baseline. A denied action must preserve state. Only an authorized effect can have a worker receipt. Each link requires its own proof.
+    steps:
+      - [PWA, ordinary request, Caddy]
+      - [Caddy, application route, FastAPI]
+      - [FastAPI, scoped decision, OPA]
+      - [OPA, positive read, Baseline]
+      - [OPA, denial, Unchanged]
+      - [OPA, admitted command, NATS]
+      - [NATS, delivery, Worker]
+      - [Worker, durable result, SQLite]
+      - [SQLite, prepared read, Projection]
+      - [Projection, compare, Invariant]
+      - [Baseline, expected state, Invariant]
+      - [Unchanged, check no new effect, Invariant]
+      - [Invariant, preserve first result, Terminal]
+      - [Terminal, verify separately, Cleanup]
+  boundaries:
+    title: Review native and isolated evidence separately
+    summary: The Dev-PC reads each receipt in its own custody. Unknown identity, resource scope or cleanup leaves an open obligation. Historical reports cannot authorize another run.
+    steps:
+      - [DevPC, private fixture, Product]
+      - [DevPC, separate admission, Isolated]
+      - [DevPC, exact approval, Android]
+      - [Product, scoped result, Review]
+      - [Isolated, containment and cleanup, Review]
+      - [Android, device and artifact proof, Review]
+      - [Review, missing observation, Deferred]
+      - [Review, uncertain effect, Recovery]
+      - [Review, matching scope, IndependentReview]

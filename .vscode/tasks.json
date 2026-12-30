@@ -4,6 +4,13 @@
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
   "tasks": [
     {
+      "label": "Pocket Lab Lite · Assurance: Disposable product tests",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:advanced:regression"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Remote doctor",
       "type": "process",
       "command": "task",

@@ -221,3 +221,28 @@ def test_inert_console(monkeypatch, capsys):
         assert "Collector" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         cli.options(["edge:preflight", "--lane", "../bad"])
+
+
+def test_pair_cannot_supply_narrow_native_or_installed_proof():
+    import assurance_remote_evidence as evidence
+
+    snap = digest("staged")
+    row = dict(commit=COMMIT, artifact=snap, run=digest(RUN))
+    doc = dict(candidate_sha=COMMIT, run_id=RUN, source_snapshot=dict(manifest_sha256=snap),
+               auth_profile=dict(profile="qualification-owner + fleet-role-qualifier",
+                                 owner_equivalent=True, test_auth_bypass=False),
+               server_phone=dict(status="PASS", api_process_owned=True, worker_process_owned=True,
+                                 api_loopback_only=True, production_pm2_used=False,
+                                 production_api_replaced=False, device="private-canary"),
+               secondary_phone=dict(status="NOT RUN"), scenarios={})
+    pair = evidence.physical_scope(ROOT, doc, row)
+    assert pair["server_phone"] == "PROCESS_OBSERVED" and pair["secondary_phone"] == "UNOBSERVED"
+    assert pair["role"] == "SEPARATE_OWNER_EQUIVALENT" and not pair["execution_authorization"]
+    assert pair["installed_artifact"] is pair["device_identity"] is pair["ordinary_origin"] is None
+    assert "private-canary" not in str(pair)
+    for change in (dict(endpoint_classes=dict(api="other")), dict(auth_profile=dict(profile="unknown")),
+                   dict(source_snapshot=dict(manifest_sha256=digest("foreign"))),
+                   dict(scenarios=dict(server_phone_candidate_runtime=dict(status="NOT RUN"))),
+                   dict(scenarios=dict(candidate_staging=dict(status="PASS", manifest_sha256=digest("wrong"))))):
+        with pytest.raises(ValueError):
+            evidence.physical_scope(ROOT, dict(doc, **change), row)

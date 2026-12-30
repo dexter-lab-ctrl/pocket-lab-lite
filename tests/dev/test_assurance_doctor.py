@@ -154,6 +154,7 @@ def test_completion_is_inert_and_preserves_storage(shell):
     result = cli.observe("completion", cli.options(["completion", "--shell", shell]))
     assert "lite:dev:storage:doctor" in result["script"]
     assert "lite:dev:assurance:contract:check" in result["script"]
+    assert "lite:dev:assurance:advanced:regression" in result["script"]
     assert result["execution_authorization"] is False
 
 

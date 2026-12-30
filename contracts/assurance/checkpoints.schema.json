@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Signed external suite preflight observations v1",
-  "type": "object", "additionalProperties": false, "required": ["before", "after"],
+  "type": "object", "additionalProperties": false, "required": ["binding", "before", "after"],
   "properties": {
+    "binding": {"$ref": "#/$defs/pin"},
     "before": {"$ref": "#/$defs/sample"},
     "after": {"anyOf": [{"$ref": "#/$defs/sample"}, {"type": "null"}]}
   },

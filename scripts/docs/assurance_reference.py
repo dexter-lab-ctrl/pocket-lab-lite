@@ -27,7 +27,8 @@ COMMANDS = {
     "remote:doctor": "Local only. Optional --suite NAME --perspective S1..S6 --scenario ID",
     "remote:plan": "Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate",
     "remote:status": "Local scope or --run ID with the remote report selectors",
-    "remote:report": "--run ID [--suite NAME] or --report physical|android|isolated|controller --run ID [--baseline-run PRIOR]",
+    "remote:report": "--run ID [--suite NAME] or --report pytest --run DIGEST or --report physical|android|isolated|controller --run ID [--baseline-run PRIOR]",
+    "advanced:regression": "Offline product tests with private scratch. No selector or live grants",
     "remote:regression": "Pytest local evidence, in-memory objects and mock transport only",
     "security:overview": "Optional --run ID --suite standard, deep or adversarial",
     "security:coverage": "Same suite selectors, observations only",
@@ -82,7 +83,7 @@ def architecture(src, model, render):
     if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
             "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation",
             "security", "review", "edge", "measurement", "authority", "remote", "components",
-            "perspectives", "session", "fixture", "receipts"}:
+            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -289,6 +290,26 @@ def remote_reference(src):
     lanes = src.literal(remote, "PERSPECTIVES")
     packs = src.literal(cases, "PACKS")
     fixtures = src.literal(cases, "FIXTURES")
+    tests = src.literal(cases, "PRODUCT")
+    controls = src.literal(cases, "OBSERVATIONS")
+    needs = src.literal(cases, "NEEDS")
+    recovery = src.literal(cases, "RECOVERY")
+    experiments = src.literal(DEV + "assurance_experiments.py", "EXPERIMENTS")
+    checkpoint = "contracts/assurance/checkpoints.schema.json"
+    spec = src.json(checkpoint)
+    jsonschema.Draft202012Validator.check_schema(spec)
+    if (spec.get("additionalProperties") is not False or set(spec["required"]) != {"binding", "before", "after"}
+            or needs.keys() != lanes.keys() or not controls.keys() <= tests.keys()):
+        raise ValueError("Advanced source contract drift")
+    src.read("tests/backend/conftest.py")
+    browser = "tests/e2e/lite-trusted-lifecycle.spec.ts"
+    if "offline historical trust cannot offer activation" not in src.read(browser):
+        raise ValueError("Missing offline workflow fixture")
+    other = ("security/policies/opa/pocketlab/pocketlab_test.rego",
+             "src/lite/components/TrustedLifecyclePanel.test.jsx")
+    if not set(other) <= src.tracked:
+        raise ValueError("Missing related policy or component test")
+    product_rows = []
     tools, registry, profiles = [src.yaml(p) for p in REGISTRIES]
     tool_ids = {v["id"] for v in tools["toolchain"]}
     names = {v["id"]: v for v in registry["scenarios"]}
@@ -323,11 +344,29 @@ def remote_reference(src):
                            "domain owner required" if "S4" in perspectives else
                            "physical proof required" if "S5" in perspectives else
                            "isolation required" if "S6" in perspectives else "owner evidence required")
+            views = perspectives.split()
+            levels = " + ".join(sorted({lanes[key][3] for key in views}))
+            related = recovery.get(name, ())
+            if related and ("S6" not in views or not set(related) <= experiments.keys()):
+                raise ValueError("Foreign recovery reference")
+            source = "No direct test link"
+            if name in tests:
+                module, symbol, scope = tests[name]
+                path = (f"tests/dev/test_{module[4:]}.py" if module.startswith("dev/") else
+                        f"tests/backend/test_lite_{module}.py")
+                symbol = "test_" + symbol
+                if not any(getattr(n, "name", None) == symbol for n in src.tree(path).body):
+                    raise ValueError("Missing product test " + symbol)
+                source = link(path, symbol) + " · " + scope
+            product_rows.append([pack, name, levels, perspectives, source,
+                                 " / ".join(controls[name]) if name in controls else "—",
+                                 ", ".join(related) or "—", disposition])
             coverage.append([pack, name, components, perspectives, spec["execution"],
                              spec["required_capability"], ", ".join(spec["controls"]),
                              ", ".join(spec.get("evidence_tools", [])) or "worker receipt",
                              "fixture only / " + fixture[1] + " / " + fixture[2] if fixture else disposition])
-    if assigned != names.keys() or not fixtures.keys() <= assigned:
+    if (assigned != names.keys() or not (fixtures.keys() | tests.keys() | recovery.keys()) <= assigned
+            or {r[0] for r in product_rows if r[1] in tests} != packs.keys()):
         raise ValueError("Incomplete remote associations")
     return [
         "## Remote perspectives {#remote-lanes}",
@@ -344,6 +383,19 @@ def remote_reference(src):
         "Contributors are candidates for evidence. Each perspective needs its own scope and cleanup proof.",
         table(["Pack", "Scenario", "Components", "Views", "Adapter", "Capability", "Controls",
                "Registered contributors", "Additional proof"], coverage),
+        "## Product evidence {#product-evidence}",
+        f"{len(tests)} source associations across {len(packs)} packs and {len(names)} distinct definitions. "
+        f"{len(controls)} have a scoped pytest property. {len(fixtures)} have a separate memory model. "
+        f"{len(tool_ids)} tools are registered. These counts overlap and convey no result or permission.",
+        "[How to read the evidence](../../../development/assurance/advanced.md) · "
+        + link(checkpoint, "Signed observations") + " · " + link(browser, "Desktop offline fixture")
+        + " · " + link(other[0], "OPA controls") + " · " + link(other[1], "Lifecycle component"),
+        table(["View", "Level", "Evidence owner", "Prerequisite or gap"],
+              [[k, lanes[k][3], lanes[k][5], need] for k, need in needs.items()]),
+        "Each link identifies the narrow property under test. The related experiment may only test recovery. "
+        "Retain every view in the component matrix, including human review and separate native evidence.",
+        table(["Pack", "Scenario", "Level", "Views", "Test and limit", "Fixture expectation",
+               "Related M07", "Still needed"], product_rows),
         "## Remote decisions {#remote-decisions}",
         table(["Reason", "Next safe step"], sorted(src.literal(remote, "REASONS").items())),
     ]

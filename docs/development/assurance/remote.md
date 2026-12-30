@@ -15,7 +15,7 @@ task lite:dev:assurance:remote:status -- --format json
 task lite:dev:assurance:remote:report -- --run RUN --suite standard
 ```
 
-The example asks whether a synthetic member can read its own object while another member cannot. Look for S4 and its companion S2. A passing local control establishes behavior of the in-memory model only. On a real deployment the domain owner must supply an approved object, the right member sessions, an authorized baseline read, a denial, unchanged state and cleanup. Missing proof leaves the live case open.
+The example asks whether a synthetic member can read its own object while another member cannot. Look for S4 and its companion S2. The D6 regression describes the memory model. The separate [product fixture](advanced.md) calls the approval service and reads the SQLite rows before and after denial. On a real deployment the domain owner must supply an approved object, the right member sessions, an authorized baseline read, a denial, unchanged state and cleanup. Missing proof leaves the live case open.
 
 | View | What to look for |
 |---|---|
@@ -31,12 +31,14 @@ The suite defaults to `standard`. Other choices are `smoke`, `deep` and `adversa
 Replace RUN with the original private identifier. The optional comparison uses another identifier from the same owner. No arbitrary paths are accepted. Leave suite and scenario selectors off device reports.
 
 ```bash
+task lite:dev:assurance:remote:report -- --report pytest --run DIGEST
 task lite:dev:assurance:remote:report -- --report physical --run RUN
 task lite:dev:assurance:remote:report -- --report android --run RUN
 task lite:dev:assurance:remote:report -- --report isolated --run RUN --baseline-run PRIOR
 task lite:dev:assurance:remote:status -- --report controller --run RUN
 ```
 
+- The pytest adapter accepts only the SHA-256 digest of the original pytest XML in the fixed validation directory. Compare each product property with its test owner and source. Only a private [independent run](qualification-remote.md) may supply that file. Comparison and live applicability are unavailable.
 - The [security adapter](security.md) checks the unified parent, child identity, member checksums, source tree and registry hashes. Smoke has no Dev-PC child. A missing child cannot prove a tool ran. A standalone external child cannot replace the parent. A historical discovery receipt without a lease remains unbound.
 - The [edge adapter](edge.md) distinguishes the physical Android pair, Android browser controls, isolated Dev-PC observations and controller preparation. It retains measured units and roles. A missing thermal or battery sample stays unknown. Review attempts, absolute gates, device, method, workload, cache, fixture and artifact pins before comparison. An isolated result cannot confirm phone behavior.
 - See [attempt tracing](debugging.md) for the original timeline, failures and retry signals. A summary lacking first-attempt detail cannot infer it. Review scoped findings and manual obligations under M08. A control decision, suppression, authorization or release verdict cannot be derived from the remote view.
@@ -88,6 +90,7 @@ These links explain design choices. They add no service dependencies, scanner re
 | [BrowserStack Local](https://www.browserstack.com/docs/local-testing/overview) and [Tailscale grants](https://tailscale.com/docs/features/access-control/grants) | Keep private connectivity limited to approved destinations. |
 | [Azure Pipelines agents](https://learn.microsoft.com/azure/devops/pipelines/agents/agents) and [infrastructure security](https://learn.microsoft.com/azure/devops/pipelines/security/infrastructure) | Put private execution on the authorized host. Keep hosted CI synthetic. |
 | [Android Debug Bridge](https://developer.android.com/tools/adb) and [OWASP MASTG](https://mas.owasp.org/MASTG/tests/index.html) | Distinguish real device evidence and applicable mobile observations. |
+| [Atomic Red Team case structure](https://github.com/redcanaryco/atomic-red-team/wiki/_About-Atomic-Red-Team) | Keep each case small with a prerequisite, expected result, evidence and cleanup. No commands are imported. |
 | [AWS FIS templates](https://docs.aws.amazon.com/fis/latest/userguide/experiment-templates.html) | Explicit targets, approved actions and stop conditions inform the inert experiment catalog. |
 | [OWASP ASVS](https://asvs.owasp.org/), [WSTG](https://wstg.owasp.org/) and [ZAP modes](https://www.zaproxy.org/docs/desktop/start/features/modes/) | Preserve scoped verification, existing edition-specific controls and safe provider limits. |
 | [OpenTelemetry context](https://opentelemetry.io/docs/concepts/context-propagation/) and [NIST SP 800-115](https://csrc.nist.gov/pubs/sp/800/115/final) | Correlate bounded observations within explicit rules of engagement and retain limitations. |
