@@ -200,6 +200,8 @@ def test_schema_upgrade_adds_owner_operation_tables_and_is_restart_idempotent(tm
     from api_fastapi.db.connection import read_connection, reset_sqlite_path_cache
     from api_fastapi.db.migrations import apply_migrations, latest_schema_version, migration_versions
 
+    expected_versions = migration_versions()
+    assert expected_versions[:40] == list(range(1, 41))
     legacy = tmp_path / "schema-before-owner-operations"
     legacy.mkdir()
     for source in SCHEMA.glob("*.sql"):
@@ -210,9 +212,11 @@ def test_schema_upgrade_adds_owner_operation_tables_and_is_restart_idempotent(tm
     monkeypatch.setenv("POCKETLAB_STATE_DIR", str(tmp_path))
     reset_sqlite_path_cache()
     assert apply_migrations(legacy) == list(range(1, 41))
-    assert apply_migrations() == [41, 42]
+    applied_current = apply_migrations()
+    assert applied_current[:2] == [41, 42]
+    assert applied_current == expected_versions[40:]
     assert apply_migrations() == []
-    assert latest_schema_version() == 42
+    assert latest_schema_version() == expected_versions[-1]
     with read_connection() as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {
