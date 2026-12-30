@@ -1953,12 +1953,110 @@
             "Release Delta",
             "Change Impact"
           ],
+          "path_prefix": "tests/backend/",
+          "potential_impacts": [
+            "product assertions",
+            "local fixture custody"
+          ],
+          "recommended_tests_tasks": [
+            "lite:dev:assurance:advanced:regression",
+            "lite:dev:assurance:remote:regression"
+          ],
+          "required_reviews": [
+            "qualification"
+          ],
+          "security_review": "risk-based"
+        },
+        {
+          "generated_artifacts": [
+            "Release Delta",
+            "Change Impact"
+          ],
+          "path_prefix": "scripts/dev/lite/security_assurance",
+          "potential_impacts": [
+            "transport ownership",
+            "security evidence"
+          ],
+          "recommended_tests_tasks": [
+            "lite:dev:assurance:remote:regression",
+            "lite:dev:assurance:security:regression"
+          ],
+          "required_reviews": [
+            "security"
+          ],
+          "security_review": "required"
+        },
+        {
+          "generated_artifacts": [
+            "Release Delta",
+            "Change Impact"
+          ],
+          "path_prefix": "security/assurance/",
+          "potential_impacts": [
+            "security evidence",
+            "control applicability"
+          ],
+          "recommended_tests_tasks": [
+            "lite:dev:assurance:remote:regression",
+            "lite:dev:assurance:security:regression",
+            "lite:security:assurance:check"
+          ],
+          "required_reviews": [
+            "security"
+          ],
+          "security_review": "required"
+        },
+        {
+          "generated_artifacts": [
+            "Release Delta",
+            "Change Impact"
+          ],
+          "path_prefix": "src/performance/",
+          "potential_impacts": [
+            "performance budgets",
+            "measurement compatibility"
+          ],
+          "recommended_tests_tasks": [
+            "lite:dev:assurance:edge:regression",
+            "lite:test:e2e:mocked"
+          ],
+          "required_reviews": [
+            "qualification"
+          ],
+          "security_review": "risk-based"
+        },
+        {
+          "generated_artifacts": [
+            "Release Delta",
+            "Change Impact"
+          ],
+          "path_prefix": "scripts/dev/lite/run-isolated-runtime",
+          "potential_impacts": [
+            "role and custody"
+          ],
+          "recommended_tests_tasks": [
+            "lite:dev:assurance:edge:regression"
+          ],
+          "required_reviews": [
+            "qualification"
+          ],
+          "security_review": "risk-based"
+        },
+        {
+          "generated_artifacts": [
+            "Release Delta",
+            "Change Impact"
+          ],
           "path_prefix": "scripts/dev/lite/assurance",
           "potential_impacts": [
             "diagnostics",
             "fixture contracts"
           ],
           "recommended_tests_tasks": [
+            "lite:dev:assurance:advanced:regression",
+            "lite:dev:assurance:remote:regression",
+            "lite:dev:assurance:security:regression",
+            "lite:dev:assurance:edge:regression",
             "lite:dev:assurance:resilience:regression",
             "lite:docs:check"
           ],
@@ -10870,6 +10968,7 @@
         "runtime_scope": "runtime or development depending on source",
         "secret": false,
         "source": [
+          "tests/backend/conftest.py",
           "tests/backend/test_lite_e1_e3_e4_transactional_prepared_scheduler.py",
           "tests/backend/test_lite_harness.py",
           "tests/backend/test_lite_security_assurance.py",
@@ -35788,7 +35887,7 @@
       }
     ],
     "documentation_search": {
-      "alias_groups": 20,
+      "alias_groups": 23,
       "contract": "contracts/generated/documentation-enterprise/documentation-search.json",
       "implementation_status": "implemented",
       "local_static": true,
@@ -35829,7 +35928,7 @@
         "security_classification": "internal metadata",
         "source_owner": [
           "pocket-lab-final-structure/runtime/api_fastapi/routers/events.py:134",
-          "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py:2956",
+          "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py:2983",
           "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:29",
           "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:562",
           "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:665",
@@ -45166,11 +45265,11 @@
     ],
     "information_architecture": {
       "contract": "contracts/generated/documentation-enterprise/information-architecture.json",
-      "cross_link_count": 921,
+      "cross_link_count": 925,
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 641,
+      "page_count": 647,
       "top_level": [
         "start-here",
         "use",
@@ -53065,10 +53164,10 @@
       "exact_tag": "lite-2026.08.12.2",
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
-        "asyncapi": "ee5184ffef8ef26126c043e7aefe7820acf37aefc511d5717b767635c7b816cd",
-        "documentation": "bcb3b3540f0d6b9e3f855d1ce6030657105d2efa91b50eed28ee89ebc1c8d516",
+        "asyncapi": "8c97ce492e34b2671e8155c0a6d11b3951f1a95c5c80f399c0bea24591755153",
+        "documentation": "194665692ae0ddb02573f6922717c1ce7afaf34c41015dc327ab1f35a5a78578",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
-        "operational_health": "fa8627e3fe86c8bb7e410b95fd1031c508f6053bdafab82246d16dad4fb7c83e"
+        "operational_health": "0479ef6da0956c1095ed97f78b6a0fa24eaee5237777667191516076df53c1d0"
       },
       "frontend_version": "1.0.0",
       "implementation_status": "implemented",
@@ -95348,6 +95447,12 @@
         "lite:runtime:termux:validate"
       ],
       "Security-analysis loop": [
+        "lite:dev:assurance:security:coverage",
+        "lite:dev:assurance:security:findings",
+        "lite:dev:assurance:security:overview",
+        "lite:dev:assurance:security:regression",
+        "lite:dev:assurance:security:remediation",
+        "lite:dev:assurance:security:sarif",
         "lite:docs:redaction",
         "lite:docs:security",
         "lite:docs:security-assurance:check",
@@ -107848,6 +107953,61 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition",
+          "tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation",
+          "tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry",
+          "tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody",
+          "tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope",
+          "tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use",
+          "tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate",
+          "tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source",
+          "tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery",
+          "tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets",
+          "tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit",
+          "tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding",
+          "tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets",
+          "tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial",
+          "tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry"
+        ],
+        "name": "lite:dev:assurance:advanced:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Exercise disposable product security controls on the Dev-PC",
+        "related_tasks": [],
+        "repository_mutation": true,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": true,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Release loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} -B scripts/dev/lite/assurance.py completion --options={{shellQuote .CLI_ARGS}}"
         ],
         "dependencies": [],
@@ -108047,6 +108207,130 @@
         "source": "tasks/Taskfile.lite.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:matrix --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:edge:matrix",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Distinguish defined routes from observed evidence",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:preflight --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:edge:preflight",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explain local capacity and authority limits",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_edge.py tests/dev/test_assurance_performance.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_assurance_edge.py",
+          "tests/dev/test_assurance_performance.py"
+        ],
+        "name": "lite:dev:assurance:edge:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Exercise bounded edge evidence fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
       },
       {
         "aliases": [],
@@ -108308,6 +108592,129 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:compare --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:performance:compare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Compare matched measurements without waiving gates",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:reproduce --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:performance:reproduce",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explain the existing owner route without dispatch",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:summary --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:performance:summary",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read a selected workload and original gates",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
           "{{.PYTHON}} -B scripts/dev/lite/assurance.py plan --options={{shellQuote .CLI_ARGS}}"
         ],
         "dependencies": [],
@@ -108427,6 +108834,213 @@
         "source": "tasks/Taskfile.lite.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Documentation loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:doctor --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:remote:doctor",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Show local prerequisites and unverified target roles",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:plan --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:remote:plan",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Map registered scenarios to source and required evidence",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py tests/dev/test_assurance_remote_fixture.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_assurance_remote.py",
+          "tests/dev/test_assurance_remote_fixture.py",
+          "tests/dev/test_assurance_remote_transport.py"
+        ],
+        "name": "lite:dev:assurance:remote:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Exercise local remote qualification fixtures and ownership contracts",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Runtime-evidence loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:report --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:remote:report",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Interpret retained private receipts without dispatch",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:status --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:remote:status",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read remote scope and cleanup gaps without connecting",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
       },
       {
         "aliases": [],
@@ -108593,6 +109207,252 @@
         "source": "tasks/Taskfile.lite.yml",
         "validation_outcome": "not-a-validation-task",
         "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py security:coverage --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:security:coverage",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect applicable controls and evidence gaps",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py security:findings --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:security:findings",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Show native contributors and matched deltas",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py security:overview --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:security:overview",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Review local tool history and measured cost",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_security.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_assurance_security.py"
+        ],
+        "name": "lite:dev:assurance:security:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Exercise bounded security evidence fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py security:remediation --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:security:remediation",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Inspect private review proposals",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py security:sarif --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:security:sarif",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Project supported tracked static locations on stdout",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Security-analysis loop"
       },
       {
         "aliases": [],
@@ -137910,5 +138770,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "0e8e0907e40bad7a7d320fd551068526cedce05325970b6322ba98ccf0c9e5ed"
+  "source_fingerprint": "1fbce6c5a540a6323bf59a0b82461ecb25930456325a54f4fd851b6c341caf2d"
 }

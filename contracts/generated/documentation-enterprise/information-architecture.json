@@ -22,7 +22,7 @@
     "derived",
     "human-review"
   ],
-  "cross_link_count": 921,
+  "cross_link_count": 925,
   "extensions": {
     "security_assurance_correlation": {
       "contract": "contracts/generated/documentation-enterprise/security-assurance-correlation.json",
@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 641,
+  "page_count": 647,
   "page_types": [
     "overview",
     "guide",
@@ -4834,6 +4834,34 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/advanced.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "devices",
+      "generated": false,
+      "id": "page:development/assurance/advanced",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/advanced.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "development/assurance/advanced.md",
+      "title": "Advanced device validation",
+      "url": "/development/assurance/advanced/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/architecture.md"
       ],
       "confidence": "source-derived",
@@ -4930,6 +4958,34 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/edge.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/edge",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/edge.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "development/assurance/edge.md",
+      "title": "Read an edge measurement",
+      "url": "/development/assurance/edge/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/index.md"
       ],
       "confidence": "source-derived",
@@ -5006,6 +5062,54 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/qualification-d.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/qualification-d",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification-d.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification-d.md",
+      "title": "Qualify Increment D",
+      "url": "/development/assurance/qualification-d/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/qualification-remote.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "security",
+      "generated": false,
+      "id": "page:development/assurance/qualification-remote",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification-remote.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification-remote.md",
+      "title": "Qualify remote security evidence",
+      "url": "/development/assurance/qualification-remote/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/qualification.md"
       ],
       "confidence": "source-derived",
@@ -5030,6 +5134,34 @@
       "additional_audiences": [],
       "authority": "canonical-source",
       "canonical_source_references": [
+        "development/assurance/remote.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "build-test"
+      ],
+      "domain": "security",
+      "generated": false,
+      "id": "page:development/assurance/remote",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/remote.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/build-test"
+      ],
+      "source_or_generator": "development/assurance/remote.md",
+      "title": "Remote security qualification",
+      "url": "/development/assurance/remote/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
         "development/assurance/resilience.md"
       ],
       "confidence": "source-derived",
@@ -5049,6 +5181,34 @@
       "source_or_generator": "development/assurance/resilience.md",
       "title": "Contracts and controlled resilience",
       "url": "/development/assurance/resilience/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/security.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [
+        "security-assurance"
+      ],
+      "domain": "security",
+      "generated": false,
+      "id": "page:development/assurance/security",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/security.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [
+        "page:generated/enterprise/hubs/security-assurance"
+      ],
+      "source_or_generator": "development/assurance/security.md",
+      "title": "Review a security run",
+      "url": "/development/assurance/security/"
     },
     {
       "additional_audiences": [],
@@ -21223,7 +21383,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "8bc6d50098fd1e430d24e48a655e36ebdbb6eec8032b5035ee194779326f0eeb",
+  "source_fingerprint": "8ac5a102ebcf424feb2b62f1877ea7084dd7633ef326e9d3922f590beb5edfa8",
   "top_level": [
     "start-here",
     "use",

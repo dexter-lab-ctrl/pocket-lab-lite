@@ -8,7 +8,7 @@ source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_platform_catalogs.py
 generator_version: 1
-source_fingerprint: a790de5df218842d2826b56cd25a87f9a6982a94690f112a07f138762a72ca8f
+source_fingerprint: 7c0b1bcfd4439c276e9c382da076096491381dcb7f7904f58a903ff06d1e7f5c
 schema_revision: 1
 validation_status: generated
 ---
@@ -25,6 +25,8 @@ No current environment values are read or emitted. Secret-like names are classif
 | Variable | Classification | Safe default | Production | Restart | Readers |
 | --- | --- | --- | --- | --- | --- |
 | `CHROME_PATH` | configuration | source-defined or empty | no | component-dependent | scripts/dev/check-lighthouse.sh, scripts/docs/generate_deployment_evidence.py |
+| `EDGE_FORMATS` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance.py |
+| `EDGE_READS` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance.py |
 | `EDGE_STYLES` | configuration | source-defined or empty | no | component-dependent | scripts/docs/graphviz/graphviz_renderer.py |
 | `LITE_ANDROID_APPS_BASELINE_REPETITIONS` | configuration | 3 | yes | component-dependent | scripts/dev/lite/run-ui-performance-android-apps.sh |
 | `LITE_ANDROID_APPS_OUTPUT_DIR` | configuration | source-defined or empty | yes | component-dependent | scripts/dev/lite/run-ui-performance-android-apps.sh |
@@ -1171,7 +1173,9 @@ No current environment values are read or emitted. Secret-like names are classif
 | `POCKET_LAB_POLICIES_DIR` | configuration | $POCKET_LAB_BASE_DIR/pocket_lab_policies | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh |
 | `POCKET_LAB_PWA_DIR` | configuration | $POCKET_LAB_BASE_DIR/pwa_dist | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-pwa-ui.sh, pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/lib/common.sh, pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/start-dashboard.sh, pocket-lab-final-structure/runtime/api_fastapi/services/release_runtime.py, scripts/dev/lite/coordinated_runtime_promotion.py, scripts/dev/lite/qualification_controller.py, scripts/dev/lite/run-coordinated-runtime-qualification.py, scripts/dev/lite/run-photo-backup-candidate-qualification.py |
 | `POCKET_LAB_SKIP_TERMUX_UPGRADE` | configuration | 0 | yes | component-dependent | pocket-lab-final-structure/pocket-lab-bootstrap-production-scripts-patched/scripts/install-termux-packages.sh |
+| `SOURCE_AND_OWNERSHIP_OBSERVED` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote_evidence.py |
 | `SOURCE_ASSET` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_lifecycle_release_execution.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_coordinated_preflight.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_package.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_provenance.py, pocket-lab-final-structure/runtime/api_fastapi/services/lite_release_trust_runtime.py, scripts/dev/lite/coordinated_runtime_promotion.py, scripts/dev/lite/publish_trusted_release.py, scripts/dev/lite/sign_trusted_release_candidate.py |
+| `SOURCE_CHANGE_REQUIRES_OPT_IN` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_performance.py, scripts/dev/lite/assurance_security.py |
 | `SOURCE_COMMIT` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/run-ui-performance-android-recovery.sh, scripts/dev/lite/validation_evidence.py, scripts/docs/enterprise/enterprise_completion.py, scripts/docs/enterprise/generate_enterprise_documentation.py, scripts/docs/graphviz/generate_lite_architecture.py, scripts/docs/graphviz/generate_lite_diagrams.py, scripts/docs/knowledge/generate_codebase_map.py, scripts/docs/knowledge/generate_knowledge.py, scripts/docs/lite/generate_contracts.py, scripts/docs/lite/generate_docs.py, scripts/docs/lite/generate_platform_catalogs.py, scripts/docs/runtime/generate_termux_runtime_docs.py, scripts/docs/sqlite/generate_schemaspy.py, scripts/test/parity/parity_evidence.py |
 | `SOURCE_CONTRACT_FAILURE_CODE` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |
 | `SOURCE_COVERAGE_INVALID` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/release_source_sbom.py |
@@ -1180,19 +1184,24 @@ No current environment values are read or emitted. Secret-like names are classif
 | `SOURCE_GENERATED_AT` | configuration | source-defined or empty | no | component-dependent | scripts/docs/graphviz/generate_lite_architecture.py, scripts/docs/graphviz/generate_lite_diagrams.py, scripts/docs/knowledge/generate_knowledge.py, scripts/docs/lite/generate_contracts.py, scripts/docs/lite/generate_docs.py, scripts/docs/lite/generate_platform_catalogs.py, scripts/docs/runtime/generate_termux_runtime_docs.py, scripts/docs/sqlite/generate_schemaspy.py |
 | `SOURCE_GLOBS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/generate_policy_evidence.py |
 | `SOURCE_HEAD` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_c3_custodian.py, scripts/dev/lite/dev_storage_c3_retained.py |
+| `SOURCE_LINK_ONLY` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote_cases.py |
 | `SOURCE_MATERIALIZATION_RELATIVE` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |
 | `SOURCE_MATERIALIZATION_REUSED` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |
 | `SOURCE_MATERIALIZED` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |
 | `SOURCE_NAMES` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_system_health.py |
+| `SOURCE_ONLY` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote_cases.py |
+| `SOURCE_OR_ARTIFACT_UNKNOWN` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_performance.py |
 | `SOURCE_PATHS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/generate_observability_evidence.py |
 | `SOURCE_PATTERNS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/threat_model_drift_lib.py |
 | `SOURCE_PROVENANCE_SCHEMA` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_package_authority.py, scripts/dev/lite/release_source_package.py, scripts/dev/lite/release_source_sbom.py |
 | `SOURCE_REAL` | configuration | source-defined or empty | no | component-dependent | scripts/dev/sync-wsl-to-windows.sh |
 | `SOURCE_REFERENCES` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/r01_package_d_trust.py, scripts/dev/lite/r01_package_e_filesystem.py |
 | `SOURCE_RELEASE_BADGE` | configuration | source-defined or empty | no | component-dependent | scripts/docs/knowledge/generate_knowledge.py |
+| `SOURCE_REVIEW` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote_cases.py |
 | `SOURCE_ROOT` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/run-r01-live-qualification.py, scripts/dev/setup-wsl-ubuntu-dev.sh |
 | `SOURCE_SCAN_EXCLUDES` | configuration | source-defined or empty | no | component-dependent | scripts/docs/enterprise/supply_chain_automation.py |
 | `SOURCE_SYNC_SUMMARY` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_policy_source_sync.py |
 | `SOURCE_TREE` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_c3_custodian.py, scripts/dev/lite/dev_storage_c3_retained.py |
 | `SOURCE_TREE_HASH` | configuration | source-defined or empty | no | component-dependent | scripts/docs/enterprise/enterprise_completion.py, scripts/docs/enterprise/generate_enterprise_documentation.py |
 | `SOURCE_TYPE_LABELS` | configuration | source-defined or empty | no | component-dependent | pocket-lab-final-structure/runtime/api_fastapi/services/lite_app_storage.py |
+| `SOURCE_UNPROVEN` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote.py, scripts/dev/lite/assurance_remote_view.py |

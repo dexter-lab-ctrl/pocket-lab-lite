@@ -93,8 +93,9 @@ def owner(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
-    # Never use a host primitive, even on a negative branch.
-    monkeypatch.setattr(module, "os", SimpleNamespace(killpg=Mock()))
+    # Keep read-only path containment on the real os.path module while
+    # doubling the process-group primitive. No host process may be touched.
+    monkeypatch.setattr(module.os, "killpg", Mock())
     monkeypatch.setattr(module, "subprocess", SimpleNamespace(Popen=Mock(side_effect=AssertionError),
                                                            TimeoutExpired=TimeoutError))
     monkeypatch.setattr(module, "_proc_start_ticks", lambda pid: 42)

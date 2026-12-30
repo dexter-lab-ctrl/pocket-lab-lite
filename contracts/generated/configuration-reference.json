@@ -26,6 +26,42 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "EDGE_FORMATS",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "EDGE_READS",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "EDGE_STYLES",
       "production": false,
       "required": false,
@@ -22045,6 +22081,24 @@
       "allowed_values": "source-defined",
       "android_termux": true,
       "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_AND_OWNERSHIP_OBSERVED",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_remote_evidence.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
         "pocket-lab-final-structure",
         "scripts"
       ],
@@ -22062,6 +22116,25 @@
         "scripts/dev/lite/coordinated_runtime_promotion.py",
         "scripts/dev/lite/publish_trusted_release.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_CHANGE_REQUIRES_OPT_IN",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_performance.py",
+        "scripts/dev/lite/assurance_security.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -22239,6 +22312,24 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "SOURCE_LINK_ONLY",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_remote_cases.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "SOURCE_MATERIALIZATION_RELATIVE",
       "production": false,
       "required": false,
@@ -22299,6 +22390,42 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "pocket-lab-final-structure/runtime/api_fastapi/services/lite_system_health.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_ONLY",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_remote_cases.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_OR_ARTIFACT_UNKNOWN",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_performance.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -22422,6 +22549,24 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "SOURCE_REVIEW",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_remote_cases.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "SOURCE_ROOT",
       "production": false,
       "required": false,
@@ -22525,10 +22670,29 @@
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
       "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_UNPROVEN",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_remote.py",
+        "scripts/dev/lite/assurance_remote_view.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
     }
   ],
   "metadata": {
-    "aggregate_fingerprint": "ffd18a032206af4d0f8e2e1f68b92f2eb2aea75fdb69b6fb0f565af1ce547eca",
+    "aggregate_fingerprint": "991a0f814cfeaf6db8bc32e23ecd373f19cc22de121e52da87f56463c79f6780",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -22576,7 +22740,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/routers/release.py": "38dc49d1afacb269f2b3235eac8ab85688064a26e30a8a4572fdafd329fad67b",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/runbooks.py": "9e2680237f52b197f080423e66932e00aad4d5856fed745f5576ba10627c2c12",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/security.py": "1e062e799b2429d63f406a4dcdb01977f50af08646f5f300823cb6ee5fd7c4a5",
-      "pocket-lab-final-structure/runtime/api_fastapi/routers/security_assurance.py": "3037aa16c179b067d49e4bdb72baaf7fed207f83854d3a9c93ddb1b7bbf0d608",
+      "pocket-lab-final-structure/runtime/api_fastapi/routers/security_assurance.py": "22896b65388fccdd06abcf8c9bae116bab75f48e3f63bca3a4bbe62ffb39c9c4",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/settings.py": "097f5b821aefdf4be1c11bd0ab5324c7db8db2b1de86b65919d21149452b28a4",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/telemetry.py": "dbd6dbffff711a8e859de1dcfe63512ae18164969dc1843f388b8da6110c20dc",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/websocket.py": "8c3059d3ea63b899bde02345a2fdc2dfa4fcf9fc1cc8f3440089b32952011f8c",
@@ -22696,7 +22860,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_runtime_services.py": "712eecd5baf85fc4deab04cb2aedc65b3fa698c2173d88c37979dc118e6499fa",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_safe_read_headers.py": "f8daa3d6fb7092a999bc5d2a450ebaf2c8a45850834fd60f7c9b8efdfa4f034b",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security.py": "c774c3f1b969c9521ad77bbab077f0aad5387c561e7f05f6199ac334eca56169",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py": "4767c0a07c2982f57cd8e7f42f2e8d0d2497f16d52ca9272d60e6a309c28d43b",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py": "942b196c35665cfedb554d239027f7e9f68fbdbf41b5f811caf3650a0915742f",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_evidence.py": "3c5a4c9bc7ede905706fe77d781528e46462e19c58906cdd142d17edc2f2a907",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_generation.py": "5bcd9ce99c8247703fb3c226fb1e3a0cf98cd1f0902a959ba5f903b9111f0721",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_maintenance.py": "7c3749fce364d04b986fe2218af244cd761021622b2d8de3b88723090f355942",
@@ -22840,7 +23004,7 @@
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",
       "scripts/dev/lite/run-playwright-mocked.sh": "9293ca6becf155ebefd5348901302e694eae8cca478ed0012b91e3a0dc68fd16",
       "scripts/dev/lite/run-ui-performance-android-apps.sh": "56e046b340ff162c7467b580d38707073d5b461530c7e283ae4bf7bec16eb0db",
-      "scripts/dev/lite/run-ui-performance-android-baseline.sh": "0ed45ba96bf4754b3ee40ca62a2d96ca97c2c58d0a29abebc38ec88164d0add0",
+      "scripts/dev/lite/run-ui-performance-android-baseline.sh": "97f0e0c9a24f2832acb13e815a5855d6eb97bf3df313d9d6ffee67d3489838f7",
       "scripts/dev/lite/run-ui-performance-android-candidate.sh": "8042cf48feb5aeeb57984c33324165d8d00551ef5f980c1a3bebd657e9defeb6",
       "scripts/dev/lite/run-ui-performance-android-cdp.sh": "8650abb4312dea36da7a9a852259d07dfc3f9a9386e90aa15d9ca105b75c6f02",
       "scripts/dev/lite/run-ui-performance-android-devices.sh": "601a3f03d6bcab4dbe657f648427fc8a82dc5943b0d83b7cbd831169392b7334",

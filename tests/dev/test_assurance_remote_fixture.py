@@ -26,7 +26,7 @@ def test_positive_negative_terminal_and_owned_disposal(name, record_property):
     realm = Realm(scope)
     try:
         with example(FIXTURES[name][2], scope.seed, [0, 1, 2], record_property) as (trace, steps):
-            for step in steps():
+            for step in steps:
                 if step == 0:
                     realm.prepare(scope, 20)
                 elif step == 1:

@@ -10070,7 +10070,7 @@
       "source_refs": [
         "contracts/generated/lite-asyncapi.json",
         "pocket-lab-final-structure/runtime/api_fastapi/routers/events.py:134",
-        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py:2956",
+        "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py:2983",
         "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:29",
         "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:562",
         "pocket-lab-final-structure/runtime/api_fastapi/services/nats_bus.py:665",
@@ -16880,6 +16880,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_edge.py",
+      "name": "tests/dev/test_assurance_edge.py",
+      "source_refs": [
+        "tests/dev/test_assurance_edge.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_experiments.py",
       "name": "tests/dev/test_assurance_experiments.py",
       "source_refs": [
@@ -16902,6 +16913,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_performance.py",
+      "name": "tests/dev/test_assurance_performance.py",
+      "source_refs": [
+        "tests/dev/test_assurance_performance.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_plan.py",
       "name": "tests/dev/test_assurance_plan.py",
       "source_refs": [
@@ -16913,10 +16935,54 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote.py",
+      "name": "tests/dev/test_assurance_remote.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote_fixture.py",
+      "name": "tests/dev/test_assurance_remote_fixture.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote_fixture.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote_transport.py",
+      "name": "tests/dev/test_assurance_remote_transport.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote_transport.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_results.py",
       "name": "tests/dev/test_assurance_results.py",
       "source_refs": [
         "tests/dev/test_assurance_results.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_security.py",
+      "name": "tests/dev/test_assurance_security.py",
+      "source_refs": [
+        "tests/dev/test_assurance_security.py"
       ],
       "type": "test"
     },
@@ -71315,6 +71381,20 @@
         "method": "deterministic-canonical-correlation"
       },
       "evidence": [
+        "tests/backend/conftest.py"
+      ],
+      "id": "rel:c9835d749b020b26",
+      "source": "reason:interrupted",
+      "target": "test:tests/backend/conftest.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
         "tests/backend/test_lite_development_documentation_platform.py"
       ],
       "id": "rel:c99a3940174d7943",
@@ -76335,6 +76415,20 @@
       "id": "rel:dc485bf7f8cd5eb0",
       "source": "api:post:/api/lite/enterprise/identity/passkeys/login/verify",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_remote.py"
+      ],
+      "id": "rel:dc4f221b0b476fb7",
+      "source": "reason:approval_read_forbidden",
+      "target": "test:tests/dev/test_assurance_remote.py",
       "type": "verified_by"
     },
     {
@@ -81603,6 +81697,20 @@
       "source": "component:app-lifecycle-worker",
       "target": "subject:pocketlab.events.release.check_degraded",
       "type": "publishes"
+    },
+    {
+      "derivation": {
+        "generator": "scripts/docs/knowledge/generate_knowledge.py",
+        "generator_version": 3,
+        "method": "deterministic-canonical-correlation"
+      },
+      "evidence": [
+        "tests/dev/test_assurance_remote_fixture.py"
+      ],
+      "id": "rel:f195fe397dc64daf",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_remote_fixture.py",
+      "type": "verified_by"
     },
     {
       "derivation": {

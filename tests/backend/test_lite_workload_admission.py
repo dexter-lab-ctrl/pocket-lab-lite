@@ -471,9 +471,10 @@ def test_advanced_admission_does_not_run_cancelled_queue_entry():
                 raise AssertionError("fixture stop deadline")
             effects.append("admitted")
 
-        async def submit(work):
+        async def submit(work, *, admission_timeout_seconds=2):
             await manager.run("security.details.reconstruction", work,
-                              admission_timeout_seconds=2, deadline_seconds=4)
+                              admission_timeout_seconds=admission_timeout_seconds,
+                              deadline_seconds=4)
 
         def counts():
             return manager.snapshot()["classes"]["maintenance_read"]
@@ -490,7 +491,10 @@ def test_advanced_admission_does_not_run_cancelled_queue_entry():
                 await asyncio.sleep(0.005)
             assert counts()["queued"] == 1 and counts()["active"] == 1
             with pytest.raises(AdmissionQueueFull):
-                await submit(lambda: effects.append("refused"))
+                await submit(
+                    lambda: effects.append("refused"),
+                    admission_timeout_seconds=0,
+                )
             queued.cancel()
             with pytest.raises(asyncio.CancelledError):
                 await queued

@@ -8593,6 +8593,7 @@
       "runtime_scope": "runtime or development depending on source",
       "secret": false,
       "source": [
+        "tests/backend/conftest.py",
         "tests/backend/test_lite_e1_e3_e4_transactional_prepared_scheduler.py",
         "tests/backend/test_lite_harness.py",
         "tests/backend/test_lite_security_assurance.py",

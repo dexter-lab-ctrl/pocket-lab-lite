@@ -2193,6 +2193,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_edge.py",
+      "name": "tests/dev/test_assurance_edge.py",
+      "source_refs": [
+        "tests/dev/test_assurance_edge.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_experiments.py",
       "name": "tests/dev/test_assurance_experiments.py",
       "source_refs": [
@@ -2213,6 +2223,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_performance.py",
+      "name": "tests/dev/test_assurance_performance.py",
+      "source_refs": [
+        "tests/dev/test_assurance_performance.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_plan.py",
       "name": "tests/dev/test_assurance_plan.py",
       "source_refs": [
@@ -2223,10 +2243,50 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote.py",
+      "name": "tests/dev/test_assurance_remote.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote_fixture.py",
+      "name": "tests/dev/test_assurance_remote_fixture.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote_fixture.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_remote_transport.py",
+      "name": "tests/dev/test_assurance_remote_transport.py",
+      "source_refs": [
+        "tests/dev/test_assurance_remote_transport.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_results.py",
       "name": "tests/dev/test_assurance_results.py",
       "source_refs": [
         "tests/dev/test_assurance_results.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_security.py",
+      "name": "tests/dev/test_assurance_security.py",
+      "source_refs": [
+        "tests/dev/test_assurance_security.py"
       ],
       "type": "test"
     },
@@ -4657,6 +4717,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a"
+    "source_fingerprint": "8676ca699e3ddaa78d406b2a54639670697f8ce852f6b2cecd296e5d2f1e270b"
   }
 }

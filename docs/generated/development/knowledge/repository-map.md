@@ -16,7 +16,7 @@ generator_version: 3
 
 > Need physical repository structure, execution ownership, Uses/Used-by, symbols, and bounded impact? Open the separate [Codebase Map](codebase-map.md). This Repository Map retains reverse source→Knowledge semantics.
 
-<div class="pl-repo-summary"><div><span>architecture</span><strong>3</strong><small>mapped sources</small></div><div><span>contracts</span><strong>21</strong><small>mapped sources</small></div><div><span>docs</span><strong>5</strong><small>mapped sources</small></div><div><span>pocket-lab-final-structure</span><strong>138</strong><small>mapped sources</small></div><div><span>runbooks</span><strong>4</strong><small>mapped sources</small></div><div><span>scripts</span><strong>28</strong><small>mapped sources</small></div><div><span>src</span><strong>23</strong><small>mapped sources</small></div><div><span>tasks</span><strong>1</strong><small>mapped sources</small></div><div><span>tests</span><strong>463</strong><small>mapped sources</small></div></div>
+<div class="pl-repo-summary"><div><span>architecture</span><strong>3</strong><small>mapped sources</small></div><div><span>contracts</span><strong>21</strong><small>mapped sources</small></div><div><span>docs</span><strong>5</strong><small>mapped sources</small></div><div><span>pocket-lab-final-structure</span><strong>138</strong><small>mapped sources</small></div><div><span>runbooks</span><strong>4</strong><small>mapped sources</small></div><div><span>scripts</span><strong>28</strong><small>mapped sources</small></div><div><span>src</span><strong>23</strong><small>mapped sources</small></div><div><span>tasks</span><strong>1</strong><small>mapped sources</small></div><div><span>tests</span><strong>469</strong><small>mapped sources</small></div></div>
 
 ## architecture
 
@@ -501,10 +501,16 @@ generator_version: 3
 <article class="pl-repository-card"><code>tests/dev/storage_watch_native_contract.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/storage_watch_native_contract.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_contract.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_contract.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_doctor.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_doctor.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_edge.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_edge.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_experiments.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_experiments.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_invariants.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_invariants.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_performance.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_performance.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_plan.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_plan.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_remote.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_remote_fixture.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote_fixture.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_remote_transport.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote_transport.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_results.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_results.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_security.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_security.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_trace.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_trace.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_dev_scratch_policy.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_dev_scratch_policy.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_dev_storage_adapters.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_dev_storage_adapters.py</span></div></article>

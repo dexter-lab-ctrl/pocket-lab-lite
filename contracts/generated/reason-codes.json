@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "aggregate_fingerprint": "af6296ff4c54d37489580c8abbef3f8ef704a6ebf2164db12b2e3cb2996457c2",
+    "aggregate_fingerprint": "3c9aef3d1766fa1a7be4ae8d9536fd6087f9269a7e815fa52afa54871944af22",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -42,7 +42,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/routers/release.py": "38dc49d1afacb269f2b3235eac8ab85688064a26e30a8a4572fdafd329fad67b",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/runbooks.py": "9e2680237f52b197f080423e66932e00aad4d5856fed745f5576ba10627c2c12",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/security.py": "1e062e799b2429d63f406a4dcdb01977f50af08646f5f300823cb6ee5fd7c4a5",
-      "pocket-lab-final-structure/runtime/api_fastapi/routers/security_assurance.py": "3037aa16c179b067d49e4bdb72baaf7fed207f83854d3a9c93ddb1b7bbf0d608",
+      "pocket-lab-final-structure/runtime/api_fastapi/routers/security_assurance.py": "22896b65388fccdd06abcf8c9bae116bab75f48e3f63bca3a4bbe62ffb39c9c4",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/settings.py": "097f5b821aefdf4be1c11bd0ab5324c7db8db2b1de86b65919d21149452b28a4",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/telemetry.py": "dbd6dbffff711a8e859de1dcfe63512ae18164969dc1843f388b8da6110c20dc",
       "pocket-lab-final-structure/runtime/api_fastapi/routers/websocket.py": "8c3059d3ea63b899bde02345a2fdc2dfa4fcf9fc1cc8f3440089b32952011f8c",
@@ -162,7 +162,7 @@
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_runtime_services.py": "712eecd5baf85fc4deab04cb2aedc65b3fa698c2173d88c37979dc118e6499fa",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_safe_read_headers.py": "f8daa3d6fb7092a999bc5d2a450ebaf2c8a45850834fd60f7c9b8efdfa4f034b",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security.py": "c774c3f1b969c9521ad77bbab077f0aad5387c561e7f05f6199ac334eca56169",
-      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py": "4767c0a07c2982f57cd8e7f42f2e8d0d2497f16d52ca9272d60e6a309c28d43b",
+      "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_assurance.py": "942b196c35665cfedb554d239027f7e9f68fbdbf41b5f811caf3650a0915742f",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_evidence.py": "3c5a4c9bc7ede905706fe77d781528e46462e19c58906cdd142d17edc2f2a907",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_generation.py": "5bcd9ce99c8247703fb3c226fb1e3a0cf98cd1f0902a959ba5f903b9111f0721",
       "pocket-lab-final-structure/runtime/api_fastapi/services/lite_security_maintenance.py": "7c3749fce364d04b986fe2218af244cd761021622b2d8de3b88723090f355942",

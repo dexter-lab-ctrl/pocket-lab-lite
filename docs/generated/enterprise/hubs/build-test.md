@@ -13,6 +13,9 @@ confidence: generated
 
 <div class="pl-card-grid">
 <article class="pl-card"><span class="pl-card-kicker">Qualification and assurance</span><p>Diagnose prerequisites and plan qualification.</p><a class="pl-intent-link" href="../../../../development/assurance/">Open Qualification and assurance</a></article>
+<article class="pl-card"><span class="pl-card-kicker">Remote qualification</span><p>Read scoped plans and separate device evidence.</p><a class="pl-intent-link" href="../../../../development/assurance/remote/">Open Remote qualification</a></article>
+<article class="pl-card"><span class="pl-card-kicker">Advanced device validation</span><p>Compare product tests, isolated recovery and native evidence.</p><a class="pl-intent-link" href="../../../../development/assurance/advanced/">Open Advanced device validation</a></article>
+<article class="pl-card"><span class="pl-card-kicker">Edge qualification</span><p>Separate browser, controller and physical evidence.</p><a class="pl-intent-link" href="../../../../development/assurance/edge/">Open Edge qualification</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Assurance reference</span><p>Routes, run contracts and source owners.</p><a class="pl-intent-link" href="../../../development/assurance/reference/">Open Assurance reference</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Development Storage Framework</span><p>Start with capacity, producer safety and interrupted work.</p><a class="pl-intent-link" href="../../../../development/storage/">Open Development Storage Framework</a></article>
 <article class="pl-card"><span class="pl-card-kicker">Developer onboarding</span><p>Development entry point and current engineering surface.</p><a class="pl-intent-link" href="../../../development/">Open Developer onboarding</a></article>
