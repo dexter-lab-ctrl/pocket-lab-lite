@@ -8,7 +8,7 @@ import re
 import time
 
 from assurance_controls import assess, definitions
-from assurance_inputs import MAX_ROWS, SECURITY, checkout, member, parse_json, read_owned
+from assurance_inputs import MAX_ROWS, SECURITY, member, parse_json, read_owned
 from assurance_results import adapt
 from assurance_source import DIGEST, SHA, canonical, digest, git
 from assurance_trace import require
@@ -64,6 +64,9 @@ def coordinate(row):
                 and len(static["path"]) <= 220 and PATH.fullmatch(static["path"])
                 and uint(static["line"], 1_000_000) > 0
                 and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}", static["rule"]))
+        if not (re.fullmatch(r"B[0-9]{3}", static["rule"]) if tool == "bandit" else
+                static["rule"].split(".")[-1] in ("pocketlab-no-shell-from-api", "pocketlab-no-direct-nats-from-frontend")):
+            return "SAST", None, "NATIVE_ONLY"
         return "SAST", [tool, static], "TOOL_RULE_LOCATION"
     package = row.get("package_v1")
     if package is not None:
@@ -115,7 +118,7 @@ def group(reg, suite, records, bound):
             confidence=confidence if confidence in ("high", "medium", "low") else "unknown",
             scenario=scenario, stride=refs("stride"), owasp=refs("owasp"), controls=refs("controls"),
             attack_paths=refs("attack_paths"), provider_score=None, reachable=None,
-            static=row.get("static_v1"), package=identity[:5] if reason == "SAME_MANIFEST_VERSION_CVE" else None))
+            static=row.get("static_v1") if reason == "TOOL_RULE_LOCATION" else None, package=identity[:5] if reason == "SAME_MANIFEST_VERSION_CVE" else None))
     for item in groups.values():
         severities = {r["severity"] for r in item["records"]}
         item["conflicting"] = len(severities) > 1
@@ -298,7 +301,7 @@ def sarif(root, report):
         loc = row["static"]
         if loc["path"] not in tracked or not report["tools"][row["tool"]]["comparable"]:
             continue
-        rule = row["tool"] + "." + loc["rule"]
+        rule = row["tool"] + "." + loc["rule"].split(".")[-1]
         result = dict(ruleId=rule, message=dict(text="Review the normalized static finding in local custody."),
                       partialFingerprints={"pocketLabStatic/v1": group["id"]},
                       locations=[dict(physicalLocation=dict(artifactLocation=dict(uri=loc["path"]),
@@ -315,3 +318,111 @@ def sarif(root, report):
                                  execution_authorization=False))])
     require(len(canonical(value)) <= 131072)
     return value
+
+COMMANDS = ("security:overview", "security:findings", "security:coverage", "security:remediation", "security:sarif")
+
+
+def view(root, args, command):
+    from assurance_review import binding, review
+    from assurance_plan import incoming, schema
+    import sys
+
+    reg = definitions(root)
+    suite = args.suite
+    now = load(root, reg, args.run, suite) if args.run else None
+    if command == "security:sarif":
+        require(now is not None and args.format == "json")
+        return sarif(root, now)
+    require(now or not (args.baseline_run or args.review or args.case))
+    prior = load(root, reg, args.baseline_run, suite) if args.baseline_run else None
+    changes = delta(now, prior, args.compare_source) if prior else {}
+    report = dict(schema_version="assurance-security/v1", command=command, suite=suite,
+                  execution_authorization=False, inventory={key: len(reg[key]) for key in
+                  ("tools", "suites", "scenarios")}, scope=now["scope"] if now else None,
+                  baseline=prior["scope"] if prior else None, counts=now["counts"] if now else None,
+                  assessment=now["assessment"] if now else assess(reg, {}, current=False),
+                  page=args.page, selected=0, more=False, findings=[], changes=[], tools=[],
+                  observations=[], review=None, missing=[], health=now["native_health"] if now else None,
+                  guidance="Definitions only. Select an existing unified --run and --suite. No scanner started.")
+    if now:
+        report.update(missing=now["missing_tools"] + now["missing_scenarios"],
+                      guidance="Review missing or failed evidence before requesting a new authorized suite."
+                      if not now["scope"]["linked"] or now["scope"]["state"] != "PASS" else
+                      "Historical suite only. Check tool versions, DB freshness and applicability separately.")
+    if args.review:
+        report["review"] = review(root, incoming(sys.stdin.buffer), prior or now, now, changes)
+    if command == "security:overview":
+        for name, tool in sorted(reg["tools"].items()):
+            observation = now["tools"].get(name) if now else None
+            report["tools"].append(dict(id=name, suites=tool["suite_membership"],
+                lane=tool["execution_lane"], budget_seconds=tool["timeout_seconds"],
+                capability=tool["required_capability"], resource_class=tool["resource_class"],
+                observation=observation))
+    if command == "security:coverage":
+        profile = reg["suites"][suite]
+        for key in sorted(set(profile["scenarios"]) | set(profile.get("external_scenarios", []))):
+            spec = reg["scenarios"][key]
+            report["observations"].append(dict(id=key, method=spec["safety_class"],
+                status=now["scenarios"].get(key, "NOT_ASSESSED") if now else "NOT_ASSESSED",
+                tools=spec.get("evidence_tools", []), controls=spec["controls"]))
+    if now and command in ("security:findings", "security:remediation"):
+        if args.tool:
+            require(args.tool in reg["tools"])
+        selected = []
+        # Page by native contributor so one heavily repeated finding cannot starve later pages.
+        for key in sorted(now["groups"].keys() | changes.keys()):
+            owner = now if key in now["groups"] else prior
+            group = owner["groups"][key]
+            if args.case and args.case != key:
+                continue
+            for record in group["records"]:
+                if (args.tool and args.tool != record["tool"]) or (
+                        args.severity and args.severity != record["severity"]):
+                    continue
+                selected.append((key, owner, group, record))
+        start = 32 * (args.page - 1)
+        report.update(selected=len(selected), more=start + 32 < len(selected))
+        for key, owner, group, record in selected[start:start+32]:
+            report["findings"].append(dict(group=key, binding=binding(owner, key),
+                family=group["family"], action=group["action"], reason=group["reason"],
+                severity=group["severity"], conflict=group["conflicting"], native=record,
+                current=owner is now, applicability="UNKNOWN", contributors=group["tools"]))
+            report["changes"].append(changes.get(key, dict(state="UNKNOWN", reasons=["NO_BASELINE"])))
+    schema(root, "security", report)
+    return report
+
+
+def render(view, report, tone):
+    view.line(report["guidance"], "warn")
+    view.line(f'{report["suite"]} | source inventory {report["inventory"]}')
+    scope = report["scope"]
+    if scope:
+        view.field("Native suite", scope["state"], tone(scope["state"]))
+        view.line(f'{scope["commit"]} / {scope["completed"]} / {scope["freshness"]}')
+        view.line("Receipt | " + scope["receipt"])
+        view.line("Findings | " + str(report["counts"]))
+        view.line("Missing | " + (", ".join(report["missing"]) or "none recorded"))
+    for item in report["tools"]:
+        obs = item["observation"]
+        view.field(item["id"], obs["status"] if obs else "UNOBSERVED")
+        view.line(f'{item["lane"]} / {item["resource_class"]} / limit {item["budget_seconds"]} s')
+        if obs:
+            view.line(f'Version {obs["version"] or "unknown"} | exit {obs["exit"]} | '
+                      + (str(obs["duration_ms"]) + " ms" if obs["duration_ms"] is not None else "time unknown"))
+    for item in report["observations"]:
+        view.field(item["id"], item["status"], tone(item["status"]))
+    assessment = report["assessment"]
+    view.line(f'ASVS {assessment["edition"]} | assessed {assessment["assessed"]}/{assessment["applicable"]} local mappings')
+    for item in assessment["controls"]:
+        view.field(item["id"], item["status"], tone(item["status"]))
+        view.line(item["scope"] + " | " + (item["requires"] or "Selected observations only"))
+    for item, change in zip(report["findings"], report["changes"]):
+        row = item["native"]
+        view.field(row["tool"], row["severity"] + " / " + change["state"])
+        view.line(f'{row["id"]} | confidence {row["confidence"]} | applicability unknown')
+        view.line(item["group"] + " / " + item["reason"])
+        view.line(item["action"] + " " + ", ".join(change["reasons"]))
+    if report["more"]:
+        view.line("More records available with --page " + str(report["page"] + 1))
+    if report["review"]:
+        view.line("Advisory only | " + report["review"]["state"] + " / " + report["review"]["reason"], "warn")

@@ -10,7 +10,9 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", "help")
+from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
+
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -25,6 +27,10 @@ def options(args):
     from assurance_inputs import FORMATS
     parser.add_argument("--report", choices=FORMATS, default="controller")
     parser.add_argument("--run", default="")
+    parser.add_argument("--suite", choices=SUITES, default="standard")
+    parser.add_argument("--tool")
+    parser.add_argument("--severity", choices=SEVERITIES)
+    parser.add_argument("--review", action="store_true")
     parser.add_argument("--experiment")
     parser.add_argument("--case")
     parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
@@ -47,6 +53,12 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.review and (parsed.command != "security:remediation" or not parsed.run):
+        parser.error("requires a selected review")
+    if parsed.command == "security:sarif":
+        if parsed.format not in (None, "json") or not parsed.run:
+            parser.error("requires a selected suite")
+        parsed.format = "json"
     if parsed.case:
         from assurance_source import DIGEST
         if not DIGEST.fullmatch(parsed.case):
@@ -68,6 +80,9 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in SECURITY_READS:
+        import assurance_security
+        return assurance_security.view(ROOT, args, command)
     if command in ("experiments", "experiments:describe"):
         from assurance_experiments import catalog as experiment_catalog
         return experiment_catalog(ROOT, args, command)
@@ -129,6 +144,11 @@ def render(view, report, details):
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if report.get("schema_version") == "assurance-security/v1":
+        import assurance_security
+        assurance_security.render(view, report, outcome_tone)
+        view.line("Read only. No scan, approval or upload.", "info")
+        return
     if "guidance" in report:
         view.line(report["guidance"], "warn")
     for row in report.get("catalog", report).get("experiments", []):
@@ -242,6 +262,9 @@ def render(view, report, details):
 
 def display(command, args, view=None):
     try:
+        if command == "security:sarif" and args.command == "console":
+            print("Use the explicit security:sarif task with --run for JSON output.")
+            return 0
         report = observe(command, args)
         raw = canonical(report)
         if len(raw) > MAX_REPORT:

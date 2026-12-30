@@ -2,6 +2,45 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:security:overview:
+    desc: 'Review local tool history and measured cost'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:overview --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:coverage:
+    desc: 'Inspect applicable controls and evidence gaps'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:coverage --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:findings:
+    desc: 'Show native contributors and matched deltas'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:findings --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:remediation:
+    desc: 'Inspect private review proposals'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:remediation --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:sarif:
+    desc: 'Project supported tracked static locations on stdout'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:sarif --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:regression:
+    desc: 'Exercise bounded security evidence fixtures'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_security.py
+
   lite:dev:assurance:trace:
     desc: 'Show one bounded receipt or browser attempt'
     silent: true
