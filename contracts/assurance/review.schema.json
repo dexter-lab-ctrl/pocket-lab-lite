@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "execution_authorization",
+    "group",
+    "scope",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "assurance-review/v1"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "previous",
+          "created",
+          "expires",
+          "reviewer",
+          "evidence",
+          "reason",
+          "state",
+          "fix",
+          "tests"
+        ],
+        "properties": {
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "expires": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reviewer": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "evidence": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "reason": {
+            "enum": [
+              "INVESTIGATE",
+              "FIX_REQUIRED",
+              "VERSION_EXCLUDED",
+              "FEATURE_DISABLED",
+              "COMPENSATING_CONTROL",
+              "WAIT_FOR_OWNER",
+              "RETEST",
+              "RETURNED"
+            ]
+          },
+          "state": {
+            "enum": [
+              "UNDER_REVIEW",
+              "CONFIRMED",
+              "REMEDIATION_PLANNED",
+              "FIX_PROPOSED",
+              "NOT_AFFECTED",
+              "EXCEPTION_PROPOSED",
+              "DEFERRED",
+              "REOPENED"
+            ]
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tests": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "positive",
+                  "negative",
+                  "receipt"
+                ],
+                "properties": {
+                  "positive": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "negative": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "receipt": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 32,
+      "minItems": 1
+    }
+  }
+}
