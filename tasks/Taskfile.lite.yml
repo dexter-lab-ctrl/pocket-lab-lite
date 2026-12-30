@@ -2,6 +2,92 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:trace:
+    desc: 'Show one bounded receipt or browser attempt'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py trace --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:trace:explain:
+    desc: 'Explain absent or ambiguous receipt joins'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py trace:explain --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:results:
+    desc: 'Inspect existing local evidence and retry health'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py results --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:results:compare:
+    desc: 'Compare compatible pinned reports'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py results:compare --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:failures:
+    desc: 'Show failures without retrying'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py failures --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:reproduce:
+    desc: 'Explain fixed investigation routes without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py reproduce --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:experiments:
+    desc: 'List reviewed disposable scenarios without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py experiments --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:experiments:describe:
+    desc: 'Describe a fixed scenario and optionally inspect its existing receipt'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py experiments:describe --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:diagnostics:regression:
+    desc: 'Run bounded diagnostics fixtures without live service access'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_trace.py
+        tests/dev/test_assurance_results.py
+
+  lite:dev:assurance:invariants:regression:
+    desc: 'Run bounded invariants fixtures without live service access'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_invariants.py
+        tests/dev/test_assurance_contract.py::test_assurance_diagnostics_never_replace_admission
+        tests/backend/test_lite_harness.py::test_assurance_session_transitions
+        tests/backend/test_lite_harness.py::test_assurance_policy_consumer_preserves_denial
+        tests/backend/test_lite_harness.py::test_default_off_and_production_startup_are_fail_closed
+        tests/backend/test_lite_harness.py::test_session_expiry_revocation_and_principal_revocation_are_immediate
+        tests/backend/test_lite_harness.py::test_bootstrap_rejects_wrong_key_and_forwarded_transport
+        tests/backend/test_lite_command_attention_audit_idempotency.py::test_assurance_event_delivery_state
+        tests/backend/test_lite_sqlite_migrations.py::test_assurance_migration_transitions
+
+  lite:dev:assurance:resilience:regression:
+    desc: 'Run bounded resilience fixtures without live service access'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_experiments.py
+        tests/backend/test_lite_backend_runtime_promotion.py::test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint
+        tests/backend/test_lite_backend_runtime_promotion.py::test_reconciliation_blocks_missing_malformed_and_linked_journals
+
   lite:dev:assurance:regression:
     desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
     cmds:

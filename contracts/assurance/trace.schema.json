@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "assurance-trace/v1"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          ]
+        },
+        "case": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "owner": {
+          "enum": ["fixture", "controller", "playwright", "isolated", "invariants", "resilience"]
+        },
+        "target": {
+          "enum": ["fixture", "disposable", "mocked", "unknown", "live-report"]
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tree": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "contract": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["run", "case", "attempt", "owner", "target", "commit", "tree", "receipt", "contract", "plan"]
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "maxItems": 128
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "maxItems": 128
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage"
+      },
+      "maxItems": 128
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "maxItems": 128
+    },
+    "rejected": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "interrupted": {
+      "type": "boolean"
+    },
+    "identity": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "completeness": {
+      "enum": ["PARTIAL", "OBSERVED_SCOPE"]
+    }
+  },
+  "required": ["schema_version", "execution_authorization", "scope", "stages", "nodes", "missing", "gaps", "rejected", "truncated", "interrupted", "identity", "completeness"],
+  "additionalProperties": false,
+  "$defs": {
+    "stage": {
+      "enum": ["runner", "browser", "api", "policy", "command", "event", "worker", "agent", "supervisor", "ack", "journal", "projection", "assertion", "recovery", "cleanup"]
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/stage"
+        },
+        "owner": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "enum": ["PASS", "FAIL", "OBSERVED", "BLOCKED", "PARTIAL", "SKIPPED", "DEFERRED", "INTERRUPTED", "NOT_ASSESSED", "UNKNOWN", "RUNNING", "PREPARED", "AWAITING_OPERATOR"]
+        },
+        "reason": {
+          "enum": ["ASSERTION", "DENIED", "REPLAY", "MISSING", "TIMEOUT", "CONFLICT", "INVALID", "INTERRUPTED", "UNKNOWN", "RETRY", "REFUSED", "CHECKPOINT", "UNAVAILABLE"]
+        },
+        "refs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "case": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "step": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "request_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "operation_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "command_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "trace_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "decision_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "event_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "route": {"enum": ["harness-session", "session-revoke", "status", "command-attention"]},
+            "status_code": {"type": "integer", "minimum": 100, "maximum": 599},
+            "reason_code": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "expected": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "observed": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+            "delivery": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": []
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "enum": ["trace", "screenshot", "video"]
+          },
+          "maxItems": 8
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wall_utc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clock": {
+          "enum": ["source-second-uncertain", "unobserved"]
+        },
+        "elapsed_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relation": {
+          "enum": ["unobserved", "ambiguous", "shared-reference"]
+        },
+        "basis": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["stage", "owner", "status", "reason", "refs", "artifacts", "ordinal", "wall_utc", "clock", "elapsed_ms", "duration_ms", "id", "parent", "relation", "basis"]
+    }
+  }
+}

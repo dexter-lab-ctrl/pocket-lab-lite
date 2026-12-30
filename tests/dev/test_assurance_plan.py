@@ -140,3 +140,13 @@ def test_missing_advisor_retains_mandatory_gates(monkeypatch):
     assert not rules and "ROUTE_OR_GRAPH_GAP" in issues
     result, _ = app.select(rows, rules, [("M", ["src/leaf.ts"], "x")], "qualification", issues)
     assert {"full", "isolated", "registry", "assurance"} <= {r["id"] for r in result if r["required"]}
+
+
+@pytest.mark.parametrize("path", [
+    "scripts/dev/lite/assurance_experiments.py", "runtime/workers/worker.py",
+    "contracts/operation-event.json", "scripts/dev/lite/qualification_webdav.py"])
+def test_bc_dependency_closure_preserves_required_jobs(model, path):
+    rows = choose(model, path, intent="qualification")
+    assert set(("assurance", "diagnostics", "invariants", "resilience")) <= rows.keys()
+    assert rows["isolated"]["required"] and rows["registry"]["required"]
+    assert rows["isolated"]["disposition"] == "deferred"

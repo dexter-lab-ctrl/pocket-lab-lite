@@ -8,6 +8,10 @@ components:
   policy: [Run contract, semantic-decision, local, Compares exact expectations, scripts/dev/lite/assurance_contract.py]
   controller: [Coordinated controller, semantic-worker, local, Owns isolated execution, scripts/dev/lite/qualification_controller.py]
   allocation: [Storage admission, semantic-durable-state, local, Reserves full demand under existing locks, scripts/dev/lite/dev_storage_reservation.py]
+  trace: [Attempt trace, semantic-evidence, local, Joins only typed references, scripts/dev/lite/assurance_trace.py]
+  reports: [Evidence adapters, semantic-projection, local, Preserve outcomes and compare compatible reports, scripts/dev/lite/assurance_results.py]
+  invariants: [Invariant fixtures, semantic-workflow, local, Exercise bounded transitions, scripts/dev/lite/assurance_invariants.py]
+  experiments: [Experiment catalog, semantic-decision, local, Describes fixed disposable scenarios, scripts/dev/lite/assurance_experiments.py]
   history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
 map:
   title: Qualification responsibilities
@@ -23,6 +27,12 @@ map:
     - [controller, requests, allocation]
     - [controller, records, history]
     - [history, informs, doctor]
+    - [history, identifies, trace]
+    - [invariants, records, trace]
+    - [experiments, references, invariants]
+    - [trace, correlates, reports]
+    - [terminal, reads, reports]
+    - [terminal, describes, experiments]
 flows:
   doctor:
     title: Readiness for one lane
@@ -57,3 +67,57 @@ flows:
       - [Manifest, independent grants and recheck, Runtime]
       - [Runtime, owner evidence, Cleanup]
       - [Runtime, interruption, Recovery]
+  correlation:
+    title: Trace a single attempt
+    summary: These fixture observations require explicit common fields. Ambiguous edges remain gaps.
+    steps:
+      - [Attempt, scoped case, Browser]
+      - [Browser, request reference, API]
+      - [API, decision reference, Policy]
+      - [API, command reference, Command]
+      - [Command, shared correlation, Event]
+      - [Event, delivery reference, Worker]
+      - [Worker, verified delivery, Ack]
+      - [Event, recorded event, Projection]
+      - [Projection, matching generation, Assertion]
+  diagnosis:
+    title: Read a failure
+    summary: Preserve every original outcome and offer only advisory reproduction.
+    steps:
+      - [Receipt, bounded read, Scope]
+      - [Scope, unknown inputs, Incomparable]
+      - [Scope, compatible pins, Delta]
+      - [Delta, keep first failure, Reason]
+      - [Incomparable, inspect evidence, Reason]
+      - [Reason, fixed advice, Doctor]
+  examples:
+    title: Exercise a contract
+    summary: A fixed seed determines a bounded sequence. A failing example ends at the first failing prefix.
+    steps:
+      - [Seed, fixed generator, Sequence]
+      - [Sequence, next step, Fixture]
+      - [Fixture, actual transition, Oracle]
+      - [Oracle, mismatch, Prefix]
+      - [Oracle, remaining budget, Sequence]
+      - [Oracle, exhausted steps, Evidence]
+  experiment:
+    title: Observe a disposable experiment
+    summary: The catalog has no execution edge. Existing owners retain control of admission and cleanup.
+    steps:
+      - [Owner, exact authority and capacity, Steady]
+      - [Steady, one fixed action, Observation]
+      - [Observation, test invariant, Recovery]
+      - [Recovery, exact owner proof, Cleanup]
+      - [Steady, uncertainty, Stop]
+      - [Cleanup, incomplete, Stop]
+      - [Stop, preserve claim, Retained]
+  isolation:
+    title: Keep execution separate
+    summary: A local diagnostic projection cannot authorize a protected mutation.
+    steps:
+      - [Developer, read only, Console]
+      - [Console, private selectors, Evidence]
+      - [Owner, independent request, Admission]
+      - [Admission, scoped authority, Disposable]
+      - [Disposable, original receipt, Evidence]
+      - [Admission, unavailable, Blocked]

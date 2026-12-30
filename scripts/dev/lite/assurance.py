@@ -10,7 +10,7 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -22,6 +22,15 @@ class Options(argparse.ArgumentParser):
 def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
+    from assurance_inputs import FORMATS
+    parser.add_argument("--report", choices=FORMATS, default="controller")
+    parser.add_argument("--run", default="")
+    parser.add_argument("--experiment")
+    parser.add_argument("--case")
+    parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
+    parser.add_argument("--baseline-run")
+    parser.add_argument("--compare-source", action="store_true")
+    parser.add_argument("--attempt", type=int, choices=range(1, 33), default=1)
     parser.add_argument("--format", choices=ui.FORMATS)
     parser.add_argument("--intent", choices=("development", "qualification", "release"), default=None)
     parser.add_argument("--export", action="store_true")
@@ -38,6 +47,10 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.case:
+        from assurance_source import DIGEST
+        if not DIGEST.fullmatch(parsed.case):
+            parser.error("invalid case")
     if parsed.command.startswith("contract:"):
         if parsed.intent and parsed.intent != "qualification":
             parser.error("requires qualification")
@@ -55,6 +68,31 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in ("experiments", "experiments:describe"):
+        from assurance_experiments import catalog as experiment_catalog
+        return experiment_catalog(ROOT, args, command)
+    if command in ("results", "results:compare", "failures", "reproduce"):
+        import assurance_results
+        from assurance_inputs import FILES
+        from assurance_plan import schema
+        if not args.run and args.report not in FILES:
+            return dict(report, guidance="Use --report playwright or select --run from history. "
+                        "Formats include " + ", ".join(assurance_results.ADAPTERS))
+        result = assurance_results.view(ROOT, args, command)
+        schema(ROOT, "results", result)
+        return result
+    if command in ("trace", "trace:explain"):
+        from assurance_inputs import trace
+        from assurance_plan import schema
+        if not args.run:
+            return dict(report, guidance="Select --report and --run from history or results. Browser needs --case.")
+        value = trace(ROOT, args.report, args.run, args.case, args.attempt)
+        schema(ROOT, "trace", value)
+        report.update(timeline=value)
+        if command == "trace:explain":
+            report.update(explanation="Only shared typed references form links. Missing stages are unobserved. "
+                          "Repeated parents are ambiguous. Artifact labels indicate private report references only.")
+        return report
     if command.startswith("contract:"):
         import assurance_contract
         from argparse import Namespace
@@ -81,11 +119,77 @@ def observe(command, args):
     return report
 
 
+def outcome_tone(status):
+    return {"FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
+            "NOT_ASSESSED": "muted", "OBSERVED": "info"}.get(status, ui.role(status))
+
+
 def render(view, report, details):
     if "script" in report:
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if "guidance" in report:
+        view.line(report["guidance"], "warn")
+    for row in report.get("catalog", report).get("experiments", []):
+        view.field(row["id"], row["native"])
+        view.line(f"{row['invariant']} | {row['workload']} | {row['target']}")
+        if details or report["command"] == "experiments:describe":
+            view.line(f"Steady | {row['steady']} / recovery | {row['recovery']}")
+            view.line("Needs | " + ", ".join(row["prerequisites"]))
+            view.line("Stop | " + ", ".join(row["stop"]), "warn")
+            view.line(row["cleanup"])
+    if "observation" in report:
+        view.line(canonical(report["observation"]).decode())
+    if "health" in report:
+        meta = report["meta"]
+        view.field(meta["owner"], meta["completeness"])
+        view.line(f"Run {meta['run']} | checkout {meta['commit']} / {meta['tree']} | {meta['linkage']}")
+        view.line("Missing | " + ", ".join(meta["missing"]), "warn")
+        health = report["health"]
+        view.line(f"Cases {health['observed']} | first pass {health['first_pass']} | "
+                  f"eventual {health['eventual_pass']} | retries {health['retries']}")
+        view.line(f"Page {report['page']} | {report['total']} selected observations")
+        for row in report["rows"]:
+            view.field(f"{row['case']} / {row['attempt']}", row["status"], outcome_tone(row["status"]))
+            if row.get("fixture"):
+                fixture = row["fixture"]
+                view.line(f"{fixture['rule']} / seed {fixture['seed']} / {fixture['owner']}")
+            view.line(f"  {row['native']} | {row['reason']} | {row['category']} | "
+                      + (f"{row['duration_ms']} ms" if row["duration_ms"] is not None else "time unknown"))
+        for item in report["recipes"]:
+            view.line(" ".join(item["advisory"]) + " | " + item["admission"], "info")
+        comparison = report["comparison"]
+        if comparison:
+            view.field("Comparison", "ELIGIBLE" if comparison["eligible"] else "INCOMPARABLE")
+            view.line(", ".join(comparison["reasons"]))
+            for item in comparison["deltas"]:
+                view.field(item["case"], item["disposition"])
+        if details:
+            view.line("Receipt | " + meta["receipt"])
+            view.line("Pins | " + canonical(meta["pins"]).decode())
+            view.line("Observed | " + canonical(meta["resources"]).decode())
+            if comparison and comparison["baseline"]:
+                prior = comparison["baseline"]
+                view.line(f"Prior {prior['run']} | {prior['commit']} / {prior['tree']}")
+    if "timeline" in report:
+        trace = report["timeline"]
+        view.field("Diagnostic coverage", trace["completeness"])
+        scope = trace["scope"]
+        view.line(f"Run {scope['run']} / {scope['owner']} / {scope['target']}")
+        view.line(f"Case {scope['case']} / attempt {scope['attempt']}")
+        view.line(f"Source {scope['commit']} / {scope['tree']}")
+        view.line(f"Report {scope['receipt']} / trace {trace['identity']}")
+        for n in trace["nodes"]:
+            view.field(f"{n['ordinal']:02}  {n['stage']}", n["status"], outcome_tone(n["status"]))
+            view.line(f"  {n['wall_utc'] or 'time unknown'} | {n['relation']} | {n['basis'] or 'no edge'}"
+                      f" | {n['reason']} | {' '.join(n['artifacts'])}")
+            if details:
+                view.line(canonical(n).decode())
+        view.line("Unobserved | " + ", ".join(trace["missing"]), "warn")
+        view.line(f"Rejected {trace['rejected']} | truncated {trace['truncated']} | gaps {trace['gaps']}")
+        if "explanation" in report:
+            view.line(report["explanation"])
     if "error" in report:
         view.line("BLOCKED | " + report["error"], "danger")
     if "source" in report:
@@ -131,6 +235,8 @@ def render(view, report, details):
                 view.field(row["id"], row["task"] if row["registered"] else "UNREGISTERED")
                 view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"
                           f" | evidence {row['evidence']}")
+    if "readiness" in report or "history" in report or "plan_id" in report:
+        view.line("Inspect existing evidence | task " + PREFIX + ":results -- --report controller --run ID")
     view.line(DOCS + " | Advisory only. No task dispatched or authorized.", "info")
 
 

@@ -60,6 +60,9 @@ jobs:
           printf '%s  %s\n' '4ae5eeec241c9f5df7c5f566fe96e26336ce186f8c773c46ffdf10b48189a520' "$opa_path" | sha256sum --check --status
           chmod 0755 "$opa_path"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Exercise synthetic scope denials using the pinned policy evaluator
+        timeout-minutes: 2
+        run: opa test security/policies/opa/pocketlab -r 'test_diagnostic_context'
       - name: Run full isolated candidate qualification
         run: task lite:photo-backup:candidate:full CANDIDATE_SHA="$CANDIDATE_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -180,6 +183,17 @@ jobs:
       - name: Exercise offline assurance discovery, planning and controller contracts
         timeout-minutes: 5
         run: task lite:dev:assurance:regression
+      - name: Exercise assurance diagnostics and comparison safety
+        timeout-minutes: 3
+        run: task lite:dev:assurance:diagnostics:regression
+      - name: Exercise fixed contract and disposable state fixtures
+        timeout-minutes: 5
+        run: |
+          task lite:dev:assurance:invariants:regression
+          npm exec --offline -- vitest run src/lite/components/TrustedLifecyclePanel.test.jsx
+      - name: Exercise controlled resilience doubles and recovery simulation
+        timeout-minutes: 5
+        run: task lite:dev:assurance:resilience:regression
       - name: Check tracked assurance reference before regeneration
         timeout-minutes: 3
         run: task lite:docs:assurance:check

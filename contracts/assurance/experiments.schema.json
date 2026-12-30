@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "assurance-experiments/v1"
+    },
+    "execution_authorization": {
+      "const": false
+    },
+    "command": {
+      "enum": ["experiments", "experiments:describe"]
+    },
+    "experiments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": ["api-restart", "worker-restart", "agent-restart", "nats-restart", "webdav-503", "denial", "delayed-view", "migration-abort", "newer-write"]
+          },
+          "version": {
+            "const": 1
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "invariant": {
+            "type": "string",
+            "pattern": "^INV-[0-9]{2}$"
+          },
+          "steady": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "workload": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "recovery": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "test": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "target": {
+            "const": "disposable-fixture"
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "maxItems": 7
+          },
+          "stop": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "maxItems": 7
+          },
+          "concurrency": {
+            "const": 1
+          },
+          "attempts": {
+            "const": 1
+          },
+          "fixture_timeout_seconds": {
+            "const": 45
+          },
+          "dispatch": {
+            "const": false
+          },
+          "cleanup": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "native": {
+            "enum": ["OWNER_ONLY_DEFERRED", "UNSUPPORTED"]
+          },
+          "owner_route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["id", "version", "scenario", "invariant", "steady", "workload", "recovery", "test", "target", "prerequisites", "stop", "concurrency", "attempts", "fixture_timeout_seconds", "dispatch", "cleanup", "evidence", "native", "owner_route"]
+      },
+      "maxItems": 9,
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": ["schema_version", "execution_authorization", "command", "experiments"],
+  "additionalProperties": false,
+  "$defs": {}
+}

@@ -113,3 +113,21 @@ it('shows a failed offline cutover as requiring reconciliation, never recovery s
   expect(screen.getByText('Reconciliation required. No live recovery is confirmed.')).toBeTruthy();
   expect(screen.queryByRole('button',{name:'Revoke preparation permission'})).toBeNull();
 });
+
+
+it.each(['metadata_expired', 'current_trust_unconfirmed', undefined])(
+  'keeps delayed trust %s read-only and exposes a fresh decision separately', state => {
+    const review = vi.fn();
+    const stale = { ...data, release_trust: { state, current_review_eligible: false } };
+    const { rerender } = render(<LifecycleContent data={stale} readOnly onReview={review} />);
+    const button = screen.getByRole('button', { name: 'Review Recommended' });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(review).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /review activation/i })).toBeNull();
+    expect(screen.getByText('Review required')).toBeTruthy();
+    rerender(<LifecycleContent data={data} onReview={review} />);
+    expect(screen.getByRole('button', { name: 'Review Recommended' }).disabled).toBe(false);
+    expect(screen.getByText('Not enabled by this foundation')).toBeTruthy();
+  },
+);

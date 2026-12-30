@@ -193,7 +193,9 @@ def claim(value, reservation, run_id):
             and reservation["source_head"] == source["candidate_commit"]
             and reservation["source_tree"] == source["candidate_tree"]
             and reservation["scope"] == policy.digest(run_id)
-            and reservation["r03_binding_digest"] and reservation["admission_mode"] == "full-peak"
+            and isinstance(reservation.get("r03_binding_digest"), str)
+            and DIGEST.fullmatch(reservation["r03_binding_digest"])
+            and reservation["admission_mode"] == "full-peak"
             and reservation["peak_bytes"] == expected["peak_bytes"]
             and reservation["peak_inodes"] == expected["peak_inodes"]
             and bool(reservation.get("r04_transaction_id")) == expected["fence"]["coordinated"],

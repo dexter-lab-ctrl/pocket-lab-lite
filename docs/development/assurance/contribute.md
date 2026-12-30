@@ -22,3 +22,11 @@
 
 The [generated reference](../../generated/development/assurance/reference.md#contracts) joins source,
 schemas and tests. A schema-valid proposal still needs comparison against freshly observed inputs.
+
+## Add evidence or a disposable scenario
+
+- Add the fixed selector to `assurance_inputs.py` and the format and reason mapping to `assurance_results.py`. Require a bounded owner read. Test private paths, duplicate fields, empty reports, native failure and incompatible history. Never use report text to choose a command.
+- For a new trace stage, add only typed fields to LAYERS, declare the matching basis in LINKS and update the trace schema. Include an ambiguous pair and a missing edge. Never add a proxy header to improve a diagram.
+- Register the rule and its actual provider and exercising test in `assurance_invariants.py`. Include a positive sequence, a refusal and an independent oracle. Bind examples to fixed seeds and keep the failing prefix.
+- Register a scenario in `assurance_experiments.py` and its closed schema. Link only a real existing manifest scenario or use fixture-only scope. Document how the original owner stops and preserves evidence. Test unknown inputs and loss of ownership just before a step.
+- Keep discovery, impact reasons, source diagrams and reviewed fixed Task wrappers in the same change. Follow the [B and C handover](qualification-bc.md) for independent evidence.

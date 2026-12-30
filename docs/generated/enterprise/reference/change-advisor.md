@@ -15,6 +15,9 @@ This advisor predicts consequences; it never mutates source/runtime. Inputs: sou
 
 | Changed path | Potential impacts | Tests/tasks | Generated artifacts | Reviews | Security |
 | --- | --- | --- | --- | --- | --- |
+| scripts/dev/lite/assurance | diagnostics, fixture contracts | lite:dev:assurance:resilience:regression, lite:docs:check | Release Delta, Change Impact | qualification | risk-based |
+| contracts/assurance/ | evidence schemas | lite:dev:assurance:diagnostics:regression, lite:dev:assurance:invariants:regression | Documentation Intelligence, Release Delta, Knowledgebase | qualification | risk-based |
+| tests/dev/test_assurance | evidence and recovery | lite:dev:assurance:resilience:regression | Release Delta, Change Impact | qualification | risk-based |
 | pocket-lab-final-structure/runtime/api_fastapi/ | OpenAPI, API/UI trace, Schemathesis, parity, reason codes, events, docs, release compatibility | lite:api:check, lite:api:schemathesis, lite:api:breaking-changes, lite:docs:check, lite:check | Release Delta, Change Impact | backend/API, security when auth/evidence changes | risk-based |
 | src/ | frontend build, API usage, Playwright, accessibility, safe snapshots, documentation | lite:test:frontend, lite:test:e2e:mocked, lite:test:a11y, lite:docs:check | Release Delta, Change Impact | frontend, backend API owner for contract changes | risk-based |
 | pocket-lab-final-structure/runtime/agents/ | device commands, heartbeats, supervisor recovery, fleet states, threat model | lite:check, lite:docs:check | Release Delta, Change Impact | device runtime, security | risk-based |

@@ -92,3 +92,27 @@ def test_existing_ci_obligations_and_effects(tracked):
     for step in steps:
         if step.get("run") == "task lite:dev:assurance:regression":
             assert step["timeout-minutes"] <= 5
+
+
+def test_bc_static_contracts_and_no_dispatch(tracked):
+    source = Sources(tracked)
+    text = docs.build(source, render=fake)[docs.DOC]
+    for anchor in ("trace-coverage", "adapters", "invariants", "experiments", "flow-experiment",
+                   "flow-isolation", "flow-correlation", "flow-examples", "flow-diagnosis"):
+        assert text.count("{#" + anchor + "}") == 1
+    for item in source.literal("scripts/dev/lite/assurance_experiments.py", "EXPERIMENTS"):
+        assert item in text
+    for item in source.literal("scripts/dev/lite/assurance_invariants.py", "INVARIANTS"):
+        assert item in text
+    assert resolve_python_import("assurance_trace", tracked, "tests/backend/test_lite_harness.py") == (
+        "scripts/dev/lite/assurance_trace.py")
+    for bad in ("<script>alert(1)</script>", "Bearer " + "x" * 24, "/home/example/private"):
+        with pytest.raises(ValueError):
+            clean(bad)
+    assert clean("pwa-offline-secret-retention") == "pwa-offline-secret-retention"
+    routes, _ = docs.inventory(source)
+    for row in routes:
+        if ":regression" not in row[0]:
+            assert row[3] == "Read-only"
+    with pytest.raises(ValueError):
+        docs.diagnostics(Sources(tracked - {"tests/backend/test_lite_harness.py"}))

@@ -24,6 +24,14 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "experiments": "Optional --experiment ID",
+    "experiments:describe": "--experiment ID [--run ID --candidate REF]",
+    "results": "--report FORMAT [--run ID] [--page N]",
+    "results:compare": "--report FORMAT --run ID --baseline-run ID [--compare-source]",
+    "failures": "Results selectors plus optional --case DIGEST",
+    "reproduce": "Failures selectors. Fresh admission required for effects",
+    "trace": "--report controller|isolated|playwright|pytest --run ID [--case DIGEST --attempt N]",
+    "trace:explain": "Same selectors as trace. No producer dispatch",
     "": "Select a number or Q on a TTY. Pipes return help.",
     "doctor": "--lane ID --base REF --candidate REF",
     "status": "--candidate REF",
@@ -35,8 +43,11 @@ COMMANDS = {
     "contract:describe": "--base REF --candidate REF --lane controller. Optional --export",
     "contract:check": "Matching refs and controller proposal on stdin",
     "regression": "Bounded synthetic fixtures only",
+    "diagnostics:regression": "Pytest trace and report contracts",
+    "invariants:regression": "Pytest fixed seeds and disposable database",
+    "resilience:regression": "Pytest fixed doubles and recovery simulation",
 }
-CASES = ("doctor", "plan", "contract")
+CASES = ("doctor", "plan", "contract", "trace", "results", "experiments")
 
 
 def architecture(src, model, render):
@@ -51,7 +62,8 @@ def architecture(src, model, render):
         lines.extend([f"### {title} {{#component-{key}}}", f"{role}. {link(source)}"])
     view = model["map"]
     nodes = {n for left, _, right in view["edges"] for n in (left, right)}
-    if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {"doctor", "selection", "admission"}:
+    if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
+            "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -80,7 +92,7 @@ def inventory(src):
         example = "task " + name
         if row["internal"] or row["deps"] or len(row["commands"]) != 1:
             raise ValueError("Unreviewed assurance dependency")
-        if key == "regression":
+        if key == "regression" or key.endswith(":regression"):
             effect = "Fixture tests and disposable scratch"
             if "pytest" not in row["commands"][0] or "CLI_ARGS" in row["commands"][0]:
                 raise ValueError("Unexpected regression route")
@@ -100,6 +112,72 @@ def inventory(src):
                        ", ".join(lane.deps) or "—", ", ".join(lane.required) or "impact",
                        lane.effect, lane.evidence, lane.producer or "—"])
     return sections, routes
+
+
+def diagnostics(src):
+    layers = src.literal(DEV + "assurance_trace.py", "LAYERS")
+    joins = src.literal(DEV + "assurance_trace.py", "LINKS")
+    adapters = src.literal(DEV + "assurance_results.py", "ADAPTERS")
+    reasons = src.literal(DEV + "assurance_results.py", "REASONS")
+    rules = src.literal(DEV + "assurance_invariants.py", "INVARIANTS")
+    seeds = src.literal(DEV + "assurance_invariants.py", "SEEDS")
+    registry = DEV + "assurance_experiments.py"
+    experiments = src.literal(registry, "EXPERIMENTS")
+    src.read(DEV + "assurance_inputs.py")
+    src.read("tests/dev/test_assurance_invariants.py")
+    src.read("playwright.config.ts")
+    src.read(DEV + "validation_evidence.py")
+    src.read(DEV + "run-isolated-runtime-qualification.py")
+    if set(layers) != set(src.json("contracts/assurance/trace.schema.json")["$defs"]["stage"]["enum"]):
+        raise ValueError("Trace stage drift")
+    ids = src.json("contracts/assurance/experiments.schema.json")["properties"]["experiments"]["items"]
+    if set(experiments) != set(ids["properties"]["id"]["enum"]):
+        raise ValueError("Experiment identity drift")
+    if set(rules) != {f"INV-{n:02}" for n in range(1, 11)}:
+        raise ValueError("Invariant identity drift")
+
+    def source(path):
+        if path not in src.tracked or not re.fullmatch(r"[A-Za-z0-9_./-]+", path) or ".." in path:
+            raise ValueError("Missing invariant source")
+        # Only static links for product code outside the handbook reader's allowlist.
+        return link(path)
+
+    checks = [(key, label, source(provider), source(test))
+              for key, (label, provider, test) in sorted(rules.items())]
+    cases = []
+    for key, (scenario, rule, steady, fault, recovery, test) in sorted(experiments.items()):
+        if rule not in rules:
+            raise ValueError("Unknown invariant")
+        cases.append((key, scenario or "fixture only", rule, steady, fault, recovery, source(test)))
+    for child, parents in joins.items():
+        for parent, keys in parents:
+            if not set(keys.split()) <= set(layers[child][1].split()) & set(layers[parent][1].split()):
+                raise ValueError("Unbound trace link")
+    return [
+        "## Attempt evidence {#trace-coverage}",
+        "Only typed references can join. A clock or successful cleanup cannot fill a gap. "
+        "Only explicit fixture observations can cross the request and decision boundary.",
+        table(["Stage", "Owner", "Safe reference inputs", "Possible parent and basis"],
+              [(k, owner, fields, ", ".join(p + " / " + keys for p, keys in joins.get(k, ())) or "none")
+               for k, (owner, fields) in layers.items()]),
+        "## Report formats and failure signals {#adapters}",
+        table(["Report", "Scope and source"], sorted(adapters.items())),
+        "Incomplete scope, mixed pins, equal receipts and different sources without consent prevent a delta. "
+        "A second attempt never removes a first failure. Unknown signals require investigation.",
+        table(["Evidence code", "Derived category"], sorted(reasons.items())),
+        "## Contract fixtures {#invariants}",
+        "Fixed seeds " + ", ".join(map(str, seeds)) + ". The first failing prefix is retained.",
+        table(["Rule", "Invariant", "Provider", "Consumer"], checks),
+        "## Disposable scenarios {#experiments}",
+        "All descriptions are read only. One fixture at a time, one action, 45 seconds per test. "
+        "Existing isolated owner observations require independent evidence. Retain incomplete claims.",
+        "Prerequisites · " + ", ".join(src.literal(registry, "REQUIRES")),
+        "Stop conditions · " + ", ".join(src.literal(registry, "STOP")),
+        table(["ID", "Owner scenario", "Rule", "Steady state", "Transition", "Recovery", "Fixture"], cases),
+        "[Debugging](../../../development/assurance/debugging.md) · "
+        "[Resilience](../../../development/assurance/resilience.md) · "
+        "[Qualification](../../../development/assurance/qualification-bc.md)",
+    ]
 
 
 def build(src, render=diagram_assets):
@@ -124,7 +202,7 @@ def build(src, render=diagram_assets):
         "[Controller](../../../development/assurance/contracts.md) · [Troubleshooting](../../../development/assurance/troubleshooting.md)",
         "## Commands {#commands}",
         "Use Task and the project venv. Append options after `--`. Read routes support `--details` and "
-        "`--format text|rich|json`. No console entry dispatches another task. Use `--export` for canonical stdout. "
+        "`--format text|rich|json`. No console entry dispatches another task. Plan and contract describe support `--export` for canonical stdout. "
         "Exit 0 denotes an observation or matching comparison, 1 denotes blocked or partial Doctor prerequisites, "
         "2 denotes rejected input or unavailable observation. Regression retains pytest exits.",
         table(["Command", "Purpose", "Options or input", "Effect", "Owner"], commands),
@@ -144,6 +222,7 @@ def build(src, render=diagram_assets):
         sections.append(f"{link(path, key)} · {len(names)} definitions · schema {data['schema_version']} · "
                         + ", ".join(f"`{n}`" for n in names))
     sections.extend(topology)
+    sections.extend(diagnostics(src))
     sections.extend(["## Decisions {#decisions}", table(["Doctor reason family", "Remedy"],
                      sorted(src.literal(DEV + "assurance_doctor.py", "REMEDY").items())),
                      "Doctor reason codes join the family and status with an underscore. "

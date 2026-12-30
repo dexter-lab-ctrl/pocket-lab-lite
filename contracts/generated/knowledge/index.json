@@ -34661,10 +34661,50 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_experiments.py",
+      "name": "tests/dev/test_assurance_experiments.py",
+      "source_refs": [
+        "tests/dev/test_assurance_experiments.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_invariants.py",
+      "name": "tests/dev/test_assurance_invariants.py",
+      "source_refs": [
+        "tests/dev/test_assurance_invariants.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_plan.py",
       "name": "tests/dev/test_assurance_plan.py",
       "source_refs": [
         "tests/dev/test_assurance_plan.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_results.py",
+      "name": "tests/dev/test_assurance_results.py",
+      "source_refs": [
+        "tests/dev/test_assurance_results.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_trace.py",
+      "name": "tests/dev/test_assurance_trace.py",
+      "source_refs": [
+        "tests/dev/test_assurance_trace.py"
       ],
       "type": "test"
     },
@@ -40465,7 +40505,11 @@
         "test:tests/dev/storage_watch_native_contract.py",
         "test:tests/dev/test_assurance_contract.py",
         "test:tests/dev/test_assurance_doctor.py",
+        "test:tests/dev/test_assurance_experiments.py",
+        "test:tests/dev/test_assurance_invariants.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_results.py",
+        "test:tests/dev/test_assurance_trace.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -42298,7 +42342,11 @@
         "test:tests/dev/storage_watch_native_contract.py",
         "test:tests/dev/test_assurance_contract.py",
         "test:tests/dev/test_assurance_doctor.py",
+        "test:tests/dev/test_assurance_experiments.py",
+        "test:tests/dev/test_assurance_invariants.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_results.py",
+        "test:tests/dev/test_assurance_trace.py",
         "test:tests/dev/test_dev_scratch_policy.py",
         "test:tests/dev/test_dev_storage_adapters.py",
         "test:tests/dev/test_dev_storage_fresh_qualification_bootstrap.py",
@@ -55375,6 +55423,10 @@
           "type": "verified_by"
         },
         {
+          "source": "reason:policy_denied",
+          "type": "verified_by"
+        },
+        {
           "source": "reason:run_not_found",
           "type": "verified_by"
         }
@@ -57327,6 +57379,12 @@
           "type": "verified_by"
         }
       ],
+      "test:tests/dev/test_assurance_experiments.py": [
+        {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        }
+      ],
       "test:tests/dev/test_assurance_plan.py": [
         {
           "source": "component:app-lifecycle-worker",
@@ -57334,6 +57392,12 @@
         },
         {
           "source": "component:worker",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_assurance_results.py": [
+        {
+          "source": "reason:interrupted",
           "type": "verified_by"
         }
       ],
@@ -79971,6 +80035,14 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_assurance_experiments.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_assurance_results.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/dev/test_dev_storage_p3_archive.py",
           "type": "verified_by"
         },
@@ -81202,6 +81274,10 @@
       "reason:policy_denied": [
         {
           "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/backend/test_lite_harness.py",
           "type": "verified_by"
         },
         {
@@ -95450,6 +95526,15 @@
       "id": "rel:44cf6e06ef04934c",
       "source": "reason:maintenance_conflict_or_authority_changed",
       "target": "test:tests/backend/test_lite_complete_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_assurance_experiments.py"
+      ],
+      "id": "rel:44d0c79b1ed01ade",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_experiments.py",
       "type": "verified_by"
     },
     {
@@ -120379,6 +120464,15 @@
     },
     {
       "evidence": [
+        "tests/backend/test_lite_harness.py"
+      ],
+      "id": "rel:e145382c2d46166a",
+      "source": "reason:policy_denied",
+      "target": "test:tests/backend/test_lite_harness.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
         "contracts/generated/lite-asyncapi.json"
       ],
       "id": "rel:e17173f04a2fb5ba",
@@ -120948,6 +121042,15 @@
       "id": "rel:e5176f443f0fc902",
       "source": "api:get:/api/lite/enterprise/identity/enrollment/status",
       "target": "test:tests/backend/test_lite_development_documentation_platform.py",
+      "type": "verified_by"
+    },
+    {
+      "evidence": [
+        "tests/dev/test_assurance_results.py"
+      ],
+      "id": "rel:e51bc9bb84145221",
+      "source": "reason:interrupted",
+      "target": "test:tests/dev/test_assurance_results.py",
       "type": "verified_by"
     },
     {
@@ -125338,9 +125441,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "84c001751f8ba49b5ed61cece3c48a53b533a36ff9f6d6accfd0682a4548b16f",
+  "source_fingerprint": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a",
   "statistics": {
-    "entity_count": 1759,
+    "entity_count": 1763,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -125357,14 +125460,14 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 461,
+      "test": 465,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
       "ui": 12,
       "vocabulary": 39
     },
-    "relation_count": 4591,
-    "source_count": 501
+    "relation_count": 4594,
+    "source_count": 505
   }
 }

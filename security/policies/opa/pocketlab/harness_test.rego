@@ -140,3 +140,23 @@ test_enterprise_operator_system_health_recovery_requires_approval if {
 	result.reason_code == "approval_required"
 	result.requirements.required_assurance == "policy.approval.system_health.recovery"
 }
+
+
+test_diagnostic_context_cannot_authorize_synthetic_scope_change if {
+    every evidence in [{"execution_authorization": true}, {"experiment": "denial"}, {"trace_id": "fixture"}] {
+        result := decision with input as {
+            "actor": {"type": "synthetic_machine", "id": "debug-runner", "identity_class": "synthetic_machine"},
+            "session": {"authenticated": true, "auth_method": "harness_session"},
+            "harness": {
+                "enabled": true, "principal_id": "debug-runner", "principal_class": "debug",
+                "profile": "debug-observer", "purpose": "diagnostics.read", "capabilities": ["diagnostics.read"],
+                "target_scope": "local_server_host_only", "qualification_environment": true,
+                "destructive_allowed": false,
+            },
+            "action": {"id": "restore.apply"},
+            "target": {"type": "recovery", "id": "fixture", "scope": "different_target", "state": {}},
+            "request": evidence,
+        }
+        not result.allow
+    }
+}

@@ -229,7 +229,8 @@ def test_isolated_baseline_can_be_built_from_verified_artifact_without_checkout_
     assert result["phone_checkout_touched"] is False
 
 
-def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tmp_path: Path):
+@pytest.mark.parametrize("newer_write", [False, True], ids=["unchanged", "newer-write"])
+def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tmp_path: Path, newer_write):
     class InterruptingAdapter(promotion.SimulationAdapter):
         def activate(self, release_root: Path):
             raise KeyboardInterrupt
@@ -282,6 +283,26 @@ def test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint(tm
         current_sha="c" * 40, device_id="server",
         checkpoint_sha256=journal_payload["checkpoint_sha256"], audit_identity="test-recovery",
     )
+    if newer_write:
+        import sqlite3
+        db = sqlite3.connect(database)
+        try:
+            db.execute("CREATE TABLE assurance_newer(value INTEGER)")
+            db.execute("INSERT INTO assurance_newer VALUES(1)")
+            db.commit()
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        finally:
+            db.close()
+        before = promotion._sha256(database)
+        assert before != journal_payload["database_sha256"]
+        owner = promotion.PromotionController.for_existing_journal(inputs, promotion.SimulationAdapter(), journal)
+        with pytest.raises(promotion.PromotionError) as refusal:
+            owner.recover(recovery_authorization=recovery, recovery_public_key=recovery_public, confirm_recovery=True)
+        assert refusal.value.reason_code == "post_promotion_writes_observed"
+        assert promotion._sha256(database) == before
+        assert json.loads(journal.read_text()) == journal_payload
+        assert promotion._sha256(journal.parent / "checkpoint.sqlite3") == journal_payload["checkpoint_sha256"]
+        return
     recovered = promotion.PromotionController.for_existing_journal(
         inputs, promotion.SimulationAdapter(), journal,
     ).recover(recovery_authorization=recovery, recovery_public_key=recovery_public, confirm_recovery=True)

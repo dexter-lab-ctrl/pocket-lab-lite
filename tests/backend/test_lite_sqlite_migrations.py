@@ -286,3 +286,38 @@ def test_migration_17_backfills_terminal_command_attention(tmp_path, monkeypatch
             "FROM command_lifecycle WHERE command_id='pre17-undeliverable'"
         ).fetchone()
     assert tuple(row) == ("active", "2026-07-01T00:01:00Z", 60000)
+
+
+@pytest.mark.parametrize("seed", (682, 683, 1701))
+def test_assurance_migration_transitions(tmp_path, monkeypatch, seed, record_property):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/dev/lite"))
+    from assurance_invariants import example, sequence
+    from assurance_trace import observe
+
+    _database(tmp_path, monkeypatch)
+    from api_fastapi.db.connection import connection
+    from api_fastapi.db.migrations import apply_migrations
+
+    migrations = tmp_path / "migrations"
+    migrations.mkdir()
+    migration = migrations / "0001_example.sql"
+    sql = "CREATE TABLE example(id INTEGER PRIMARY KEY);\nINSERT INTO example VALUES(1);\n"
+    steps = sequence(seed, (0, 1), (0, 1, 0))
+    with example("INV-06", seed, steps, record_property) as (scope, actions):
+        for index, duplicate in enumerate(actions):
+            migration.write_text(sql + ("INSERT INTO example VALUES(1);\n" if duplicate else
+                                        "INSERT INTO absent VALUES(1);\n"))
+            with pytest.raises(sqlite3.Error):
+                apply_migrations(migrations)
+            with connection() as conn:
+                assert conn.execute("SELECT count(*) FROM sqlite_master WHERE name IN "
+                                    "('example','schema_migrations')").fetchone()[0] == 0
+            observe(scope, "journal", "BLOCKED", operation_id=index, reason="REFUSED")
+        migration.write_text(sql)
+        apply_migrations(migrations)
+        apply_migrations(migrations)
+        with connection() as conn:
+            assert conn.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 1
+            assert conn.execute("SELECT count(*) FROM example").fetchone()[0] == 1
+        observe(scope, "journal", "PASS", generation=1, operation_id="accepted")

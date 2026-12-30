@@ -150,6 +150,9 @@ def test_scope_restrictions_and_claim(proposal):
     for key in ("producer_id", "scope", "source_tree", "workspace", "r03_binding_digest", "peak_inodes"):
         with pytest.raises(ValueError):
             app.claim(proposal, {**record, key: None}, run)
+    for malformed in ("foreign", "0" * 63, "0" * 65):
+        with pytest.raises(ValueError):
+            app.claim(proposal, {**record, "r03_binding_digest": malformed}, run)
 
 
 def test_guarded_recheck_does_not_bypass_storage(proposal, monkeypatch, tmp_path):
@@ -260,3 +263,37 @@ def test_private_manifest_atomic_replacement_preserves_prior(tmp_path, monkeypat
         controller._atomic_json(path, {"assurance": {}})
     assert json.loads(path.read_bytes()) == first
     assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("seed", (682, 683, 1701))
+def test_assurance_diagnostics_never_replace_admission(proposal, seed, record_property, monkeypatch):
+    from assurance_invariants import example, sequence
+    from assurance_trace import observe
+    from assurance_inputs import controller as read_controller
+
+    run = "e" * 24
+    valid = dict(reservation_created=True, producer_id=app.CONTROLLER, workspace=D,
+                 source_head=HEAD, source_tree="3"*40, scope=digest(run), r03_binding_digest=D,
+                 admission_mode="full-peak", peak_bytes=slots.PEAKS[app.CONTROLLER][0],
+                 peak_inodes=slots.PEAKS[app.CONTROLLER][1])
+    fields = ("workspace", "source_tree", "scope", "r03_binding_digest", "peak_bytes",
+              "r04_transaction_id", "admission_mode")
+    steps = sequence(seed, tuple(range(len(fields))), tuple(range(len(fields))))
+    with example("INV-07", seed, steps, record_property) as (scope, actions):
+        for i in actions:
+            bad = dict(valid, trace_id=scope.run, execution_authorization=True,
+                       **{fields[i]: "foreign"})
+            with pytest.raises(ValueError):
+                app.claim(proposal, bad, run)
+            observe(scope, "runner", "BLOCKED", reason="REFUSED")
+        app.claim(proposal, valid, run)
+        assert proposal["execution_authorization"] is False
+        monkeypatch.setattr("assurance_inputs.checkout", lambda *a: (HEAD, "3"*40))
+        receipt = dict(schema="pocketlab.coordinated-runtime-qualification/v2", run_id=run,
+                       candidate_sha=HEAD, baseline_sha=BASE, production_execution=False, status="BLOCKED",
+                       assurance=dict(schema_version="assurance-observation/v1", proposal=proposal,
+                                      run_id=run, execution_authorization=False, contract_id=proposal["contract_id"]))
+        assert read_controller(ROOT, receipt, run)[-2:] == (proposal["contract_id"], proposal["plan_id"])
+        receipt["assurance"]["run_id"] = "c"*24
+        with pytest.raises(ValueError):
+            read_controller(ROOT, receipt, run)

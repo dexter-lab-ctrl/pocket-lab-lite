@@ -1,7 +1,7 @@
 {
   "items": {
     "adr_count": 6,
-    "ai_knowledge_export_freshness": "84c001751f8ba49b5ed61cece3c48a53b533a36ff9f6d6accfd0682a4548b16f",
+    "ai_knowledge_export_freshness": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a",
     "api_drift": "owned-by-existing-openapi-gates",
     "architecture_source": "architecture/metadata/pocket-lab-architecture.json",
     "current_repository_commit": "uncommitted",
@@ -26,7 +26,7 @@
     "runtime_evidence_sanitized": true,
     "runtime_topology_freshness": "2026-08-12T16:00:40Z",
     "schema_drift": "checked-by-knowledge-schema-validation",
-    "source_fingerprint": "84c001751f8ba49b5ed61cece3c48a53b533a36ff9f6d6accfd0682a4548b16f",
+    "source_fingerprint": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a",
     "sqlite_source": "contracts/generated/lite-sqlite-schema.json",
     "unresolved_incidents_count": 0
   },
@@ -36,6 +36,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "84c001751f8ba49b5ed61cece3c48a53b533a36ff9f6d6accfd0682a4548b16f"
+    "source_fingerprint": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a"
   }
 }

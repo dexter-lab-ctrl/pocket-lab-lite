@@ -194,10 +194,13 @@ nav:
           - Architecture and ownership: development/assurance/architecture.md
           - Plan a change: development/assurance/planning.md
           - Reproduce a preparation: development/assurance/contracts.md
+          - Debug one attempt: development/assurance/debugging.md
+          - Contracts and resilience: development/assurance/resilience.md
           - Resolve blocked checks: development/assurance/troubleshooting.md
           - Routes, schemas and diagrams: generated/development/assurance/reference.md
           - Contributor guide: development/assurance/contribute.md
           - Independent qualification: development/assurance/qualification.md
+          - Qualify increments B and C: development/assurance/qualification-bc.md
       - Development Storage Framework:
           - Overview: development/storage/index.md
           - Getting Started:
