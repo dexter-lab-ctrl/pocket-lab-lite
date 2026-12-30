@@ -150,6 +150,9 @@ def test_scope_restrictions_and_claim(proposal):
     for key in ("producer_id", "scope", "source_tree", "workspace", "r03_binding_digest", "peak_inodes"):
         with pytest.raises(ValueError):
             app.claim(proposal, {**record, key: None}, run)
+    for malformed in ("foreign", "0" * 63, "0" * 65):
+        with pytest.raises(ValueError):
+            app.claim(proposal, {**record, "r03_binding_digest": malformed}, run)
 
 
 def test_guarded_recheck_does_not_bypass_storage(proposal, monkeypatch, tmp_path):

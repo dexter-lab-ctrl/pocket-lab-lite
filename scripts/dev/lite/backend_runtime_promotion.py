@@ -64,9 +64,10 @@ TARGET_RUNTIME = "proot-ubuntu"
 # continuation migrations through the current schema.
 # 0067 and 0068 add the prepared runtime-identity and optional-capability
 # projections. 0069 adds the verified live-coordinated terminal disposition.
+# 0070 adds the QL-I independent run state used by the qualification harness.
 # They are append-only and therefore part of every new backend candidate
 # contract.
-REQUIRED_SCHEMA = 69
+REQUIRED_SCHEMA = 70
 FEATURE_MIGRATIONS = tuple(range(43, REQUIRED_SCHEMA + 1))
 MAX_ARTIFACT_BYTES = 128 * 1024 * 1024
 MAX_EXPANDED_BYTES = 512 * 1024 * 1024
