@@ -194,6 +194,12 @@ jobs:
       - name: Exercise controlled resilience doubles and recovery simulation
         timeout-minutes: 5
         run: task lite:dev:assurance:resilience:regression
+      - name: Exercise security and edge report fixtures without targets
+        timeout-minutes: 5
+        run: |
+          task lite:dev:assurance:security:regression
+          task lite:dev:assurance:edge:regression
+          npm exec --offline -- vitest run src/performance/liteAndroidBaselineAnalyzer.test.js
       - name: Check tracked assurance reference before regeneration
         timeout-minutes: 3
         run: task lite:docs:assurance:check

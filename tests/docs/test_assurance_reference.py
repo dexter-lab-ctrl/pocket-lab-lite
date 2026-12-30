@@ -116,3 +116,40 @@ def test_bc_static_contracts_and_no_dispatch(tracked):
             assert row[3] == "Read-only"
     with pytest.raises(ValueError):
         docs.diagnostics(Sources(tracked - {"tests/backend/test_lite_harness.py"}))
+
+
+def test_d_source_inventory_roles_and_ownership(tracked):
+    source = Sources(tracked)
+    page = docs.build(source, render=fake)[docs.DOC]
+    for key in ("security-mapping", "review-transitions", "edge-roles", "edge-metrics",
+                "flow-security", "flow-review", "flow-measurement", "flow-authority", "flow-edge",
+                "schema-review", "schema-security", "schema-edge", "schema-performance"):
+        assert page.count("{#" + key + "}") == 1
+    for key in source.literal("scripts/dev/lite/assurance_performance.py", "METRICS"):
+        assert key in page
+    for code, _, _, refs, _, _ in source.literal("scripts/dev/lite/assurance_controls.py", "MAPPING"):
+        assert "v5.0.0-" + code in page and all(ref in page for ref in refs)
+    for path in ("scripts/dev/lite/assurance_controls.py", "src/performance/litePerformanceBudget.js",
+                 "tests/backend/test_lite_security_assurance_scenario_contracts.py"):
+        with pytest.raises(ValueError):
+            docs.intelligence(Sources(tracked - {path}))
+    for name in ("security", "edge", "qualification-d"):
+        assert _owner(f"development/assurance/{name}.md") == "build-test"
+    for name in ("security", "edge", "review", "performance"):
+        assert resolve_python_import("assurance_" + name, tracked, "tests/dev/test_assurance_edge.py") == (
+            "scripts/dev/lite/assurance_" + name + ".py")
+
+
+def test_d_ci_and_process_discovery(tracked):
+    tasks = json.loads((ROOT / ".vscode/tasks.json").read_text())["tasks"]
+    routes = {row["args"][0] for row in tasks if row.get("type") == "process"
+              and row["command"] == "task" and row.get("args")}
+    for route in ("security:overview", "security:coverage", "edge:matrix", "edge:preflight"):
+        assert docs.PREFIX + ":" + route in routes
+    jobs = yaml.safe_load((ROOT / ".github/workflows/lite-quality.yml").read_text())["jobs"]
+    steps = jobs["quick-and-docs"]["steps"]
+    step = next(step for step in steps if "task lite:dev:assurance:edge:regression" in step.get("run", ""))
+    assert step["timeout-minutes"] <= 5
+    assert step["run"].splitlines() == [
+        "task lite:dev:assurance:security:regression", "task lite:dev:assurance:edge:regression",
+        "npm exec --offline -- vitest run src/performance/liteAndroidBaselineAnalyzer.test.js"]

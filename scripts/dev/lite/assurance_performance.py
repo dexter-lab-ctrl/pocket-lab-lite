@@ -169,7 +169,7 @@ def browser(root, kind, key, raw):
     viewport = binding["viewport"]
     if viewport:
         ctx["viewport"] = digest([uint(viewport[k], 32768) for k in ("width", "height")])
-    row["run"] = digest([binding["collection"], binding["repetition"], key])
+    row["run"] = digest([binding["collection"], binding["repetition"]])
     return row
 
 
@@ -218,7 +218,10 @@ def android(row, doc):
                 reasons.append("CONTROL_OR_ARTIFACT_UNVERIFIED")
             if obs["start"] and obs["end"]:
                 start, end = utc(obs["start"]), utc(obs["end"])
-                require(start <= end <= datetime.now(timezone.utc) and (not previous or previous <= start))
+                require(start < end <= datetime.now(timezone.utc) and (not previous or previous <= start))
+                state_at = states[i].get("captured_at") if i < len(states) else None
+                if not state_at or not start <= utc(state_at) <= end:
+                    reasons.append("DEVICE_STATE_WINDOW_UNKNOWN")
                 previous, row["observed"] = end, obs["end"]
             else:
                 reasons.append("CLOCK_UNKNOWN")
@@ -253,9 +256,12 @@ def android(row, doc):
         require(state["run"] == f"run-{i+1:02d}" and state["sanitized"] is True and state["schema_version"] == "1.0.0")
         for field in ("battery_level_percent", "thermal_status", "plugged"):
             row["metrics"].append(metric(field, state.get(field), 1, role=state["run"]))
+    if any(s.get("foreground_package") != "com.android.chrome" for s in states):
+        reasons.append("FOREGROUND_UNCONFIRMED")
     if any(s.get("screen_on") is not True or s.get("battery_saver") is not False for s in states):
         reasons.append("SCREEN_OR_SAVER_UNCERTAIN")
-    if any(s.get("thermal_status") is None or s.get("plugged") is None for s in states):
+    if any(s.get("thermal_status") is None or s.get("plugged") is None
+           or s.get("battery_level_percent") is None for s in states):
         reasons.append("DEVICE_CONDITIONS_UNKNOWN")
     elif len({(s["thermal_status"], s["plugged"]) for s in states}) > 1:
         reasons.append("DEVICE_CONDITIONS_CHANGED")
@@ -314,7 +320,7 @@ def load(root, kind, key, case=None):
     meta = report["meta"]
     lane = {"isolated": "isolated", "controller": "controller", "playwright": "browser-tests"}[kind]
     row = series(kind, key, raw, meta["commit"], meta["tree"], lane,
-                 "renderer" if kind == "playwright" else "controller")
+                 "renderer" if kind == "playwright" else "server" if kind == "isolated" else "controller")
     row.update(status=meta["original"] or "OBSERVED", summary=report["health"],
                artifact=meta.get("artifacts"), pins=digest(meta["pins"]), missing=list(meta["missing"]))
     row["context"].update(topology=meta["target"], case=case, method=meta["schema"])
@@ -362,6 +368,10 @@ def compare(current, prior=None, allow_change=False):
                     and DIGEST.fullmatch(v["receipt"]) and DIGEST.fullmatch(v["run"]))
             if v["artifact"]:
                 require(DIGEST.fullmatch(v["artifact"]))
+            if v["tree"]:
+                require(SHA.fullmatch(v["tree"]) and v["tree"] != "0"*40)
+            if v["commit"]:
+                require(SHA.fullmatch(v["commit"]) and v["commit"] != "0"*40)
             if not v["tree"] or not v["commit"] or not v["artifact"]:
                 reasons.append("SOURCE_OR_ARTIFACT_UNKNOWN")
             if v["status"] not in ("PASS", "OBSERVED") or v["cleanup"] not in (None, "PASS"):

@@ -919,6 +919,8 @@ def render_page(model: dict[str, Any]) -> str:
         "- [Knowledge Graph](../../enterprise/knowledgebase/knowledge-graph.md) — semantic relationships.\n"
         "- [Architecture](../../production/architecture/index.md) — runtime/system operation.\n"
         "- [Trace and evidence](../../../development/assurance/debugging.md) — follow an observed attempt.\n"
+        "- [Security review](../../../development/assurance/security.md) — follow a native finding.\n"
+        "- [Edge roles](../../../development/assurance/edge.md) — interpret a measurement.\n"
         "- [Qualification planner](../../../development/assurance/planning.md) — choose existing validation routes.\n"
         "- [Change Impact Advisor](../../enterprise/reference/change-advisor.md) — deterministic change consequence advisor.\n"
     )

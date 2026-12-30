@@ -28,7 +28,8 @@ def android():
         name = f"run-{i:02d}"
         states.append(dict(run=name, sanitized=True, schema_version="1.0.0",
                            battery_level_percent=65, thermal_status=0, screen_on=True,
-                           battery_saver=False, plugged=1, foreground_package="private-canary"))
+                           battery_saver=False, plugged=1, foreground_package="com.android.chrome",
+                           captured_at=f"2025-01-0{i}T10:00:05Z", device="private-canary"))
         pairs.append(dict(run=name, start=f"2025-01-0{i}T10:00:00Z", end=f"2025-01-0{i}T10:01:00Z",
                           receipt=digest(name), exits=[0], verified=True, controlVerified=True,
                           p95_frame_ms=40, workload=digest("home"), viewport=digest("fixture")))
@@ -64,7 +65,7 @@ def test_native_attribution_keeps_the_failed_gate():
     assert row["variability"]["median"] == 40 and b"private-canary" not in canonical(row)
 
 
-@pytest.mark.parametrize("breakage", ["chrome", "attempt", "failure", "state", "partial", "controls", "legacy"])
+@pytest.mark.parametrize("breakage", ["chrome", "attempt", "failure", "state", "clock", "focus", "partial", "controls", "legacy"])
 def test_inconclusive_never_converts_to_pass(breakage):
     doc = android()
     first = doc["paired_v1"]["observations"][0]
@@ -76,6 +77,10 @@ def test_inconclusive_never_converts_to_pass(breakage):
         first["exits"] = [1]
     elif breakage == "state":
         doc["device_state_samples"][0]["thermal_status"] = 3
+    elif breakage == "clock":
+        doc["device_state_samples"][1].pop("captured_at")
+    elif breakage == "focus":
+        doc["device_state_samples"][1]["foreground_package"] = "private-canary"
     elif breakage == "partial":
         doc["baseline_comparable"] = False
     elif breakage == "controls":

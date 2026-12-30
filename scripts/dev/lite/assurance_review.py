@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from assurance_inputs import read_owned
+from assurance_inputs import parse_json, read_owned
 from assurance_plan import schema
 from assurance_results import adapt
 from assurance_security import utc
@@ -35,6 +35,12 @@ def retest(root, proposed, current):
     raw = read_owned(root, "validation", tests["receipt"])
     proof = adapt(root, "validation", tests["receipt"], raw)
     meta = proof["meta"]
+    selected = [c for c in parse_json(raw)["commands"]
+                if digest(c["name"]) in (tests["positive"], tests["negative"])]
+    if len(selected) != 2 or not all(
+            c.get("p4_source_identity_stable") is True and c.get("p4_source_tree") == current["tree"]
+            and c.get("source_commit") == proposed["fix"] for c in selected):
+        return False
     return (meta["commit"] == proposed["fix"] == current["commit"] and
             meta["tree"] == current["tree"] and meta["tree"] is not None and
             all(proof["cases"].get(tests[k], {}).get("first") == "PASS" and
@@ -78,7 +84,8 @@ def review(root, note, origin, current, changes):
         state, reason = "REOPENED", "EXPIRED"
     elif current["scope"]["receipt"] != origin["scope"]["receipt"]:
         change = changes.get(key, {}).get("state")
-        if state == "FIX_PROPOSED" and change == "RESOLVED" and retest(root, event, current["scope"]):
+        if (state == "FIX_PROPOSED" and change == "RESOLVED"
+                and created <= utc(current["scope"]["completed"]) and retest(root, event, current["scope"])):
             state, reason = "VERIFIED_RESOLVED", "STATIC_COORDINATE_AND_REFERENCED_CASES_ONLY"
         else:
             state, reason = "REOPENED", "SCOPE_CHANGED"

@@ -27,16 +27,21 @@ function matchingContext(run, before, after, report, exits) {
   const controlVerified = controls.every((c) => c.schema_version === '1.0.0'
     && c.evidence_type === 'android-platform-baseline-control' && c.candidate_control_verified === true
     && c.sanitized === true && c.android_chrome_version === report.android_chrome_version
-    && c.samples?.length === 3 && c.sample_count === 3 && c.samples.every(observed));
+    && c.qualification_surface === 'android-cdp-baseline-control' && c.rendering_surface === 'physical-android-chrome'
+    && Array.isArray(c.samples) && c.samples.length === 3 && c.sample_count === 3 && c.samples.every(observed))
+    && before.label === `${run}-before` && after.label === `${run}-after`;
   const verified = report.sanitized === true && report.schema_version === '1.0.0'
     && report.candidate_manifest_verified === true && report.candidate_manifest_source_commit === report.source_commit
     && report.candidate_manifest_response_header_verified === true
     && report.candidate_page_response_header_verified === true && report.candidate_page_meta_verified === true
-    && report.rendering_surface === 'physical-android-chrome' && observed(report);
+    && report.rendering_surface === 'physical-android-chrome' && observed(report)
+    && [report.interaction_scope, report.phase4_interaction, report.interaction_surface,
+      report.android_chrome_version].every((s) => typeof s === 'string' && s.length > 0 && s.length <= 160);
   return {
     run, verified, controlVerified, exits, receipt: digest([before, report, after]),
     start: before.captured_at ?? null, end: after.captured_at ?? null,
-    viewport: report.viewport ? digest(report.viewport) : null,
+    viewport: [report.viewport?.width, report.viewport?.height].every(
+      (v) => Number.isSafeInteger(v) && v > 0 && v <= 32768) ? digest(report.viewport) : null,
     workload: digest([report.interaction_scope, report.phase4_interaction, report.interaction_surface]),
     p95_frame_ms: observed(report) ? report.p95_frame_ms : null,
   };

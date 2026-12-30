@@ -44,7 +44,8 @@ def bundle(key, suite):
     directory = f".pocketlab-lite/evidence/runtime-security-assurance/{key}/{suite}"
     def read(name):
         return member(Path.home(), directory, name + ".json")
-    checks = parse_json(read("checksums"))
+    receipt = read("checksums")
+    checks = parse_json(receipt)
     require(checks["sanitized"] is True and set(checks) == {*MEMBERS, "sanitized"})
     data = {}
     for name in MEMBERS:
@@ -53,7 +54,7 @@ def bundle(key, suite):
         if name != "runtime_tunnel":
             data[name] = parse_json(raw)
             require(data[name]["sanitized"] is True)
-    return data, digest(checks)
+    return data, digest(receipt)
 
 
 def coordinate(row):
@@ -67,14 +68,14 @@ def coordinate(row):
         if not (re.fullmatch(r"B[0-9]{3}", static["rule"]) if tool == "bandit" else
                 static["rule"].split(".")[-1] in ("pocketlab-no-shell-from-api", "pocketlab-no-direct-nats-from-frontend")):
             return "SAST", None, "NATIVE_ONLY"
-        return "SAST", [tool, static], "TOOL_RULE_LOCATION"
+        return "SAST", [tool, dict(static, rule=static["rule"].split(".")[-1])], "TOOL_RULE_LOCATION"
     package = row.get("package_v1")
     if package is not None:
         require(tool in SCA and set(package) == {"ecosystem", "package", "version", "manifest", "aliases"}
                 and package["ecosystem"] in ("pypi", "npm") and package["manifest"] in (
                     "package-lock.json", "pocket-lab-final-structure/runtime/requirements.txt")
                 and package["package"] == row["component"]
-                and re.fullmatch(r"[@a-zA-Z0-9_./-]{1,128}", package["package"])
+                and re.fullmatch(r"(?:@[a-zA-Z0-9_-]{1,48}/)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,78}", package["package"])
                 and re.fullmatch(r"[a-zA-Z0-9.+_-]{1,80}", package["version"])
                 and isinstance(package["aliases"], list) and len(package["aliases"]) <= 16
                 and all(CVE.fullmatch(x) for x in package["aliases"]))
@@ -103,7 +104,7 @@ def group(reg, suite, records, bound):
         require(scenario is None or scenario in reg["scenarios"])
         family, identity, reason = coordinate(row)
         # A provider key can conflate multiple versions or endpoints. Split uncertain rows.
-        if reason == "NATIVE_ONLY" or (family == "SCA" and not bound):
+        if reason == "NATIVE_ONLY" or not bound:
             identity, reason = [native, index], "INSUFFICIENT_COORDINATES"
         key = digest(["security-group/v1", suite, family, spec["execution_lane"], identity])
         item = groups.setdefault(key, dict(id=key, family=family, reason=reason, records=[],
@@ -118,7 +119,7 @@ def group(reg, suite, records, bound):
             confidence=confidence if confidence in ("high", "medium", "low") else "unknown",
             scenario=scenario, stride=refs("stride"), owasp=refs("owasp"), controls=refs("controls"),
             attack_paths=refs("attack_paths"), provider_score=None, reachable=None,
-            static=row.get("static_v1") if reason == "TOOL_RULE_LOCATION" else None, package=identity[:5] if reason == "SAME_MANIFEST_VERSION_CVE" else None))
+            static=identity[1] if reason == "TOOL_RULE_LOCATION" else None, package=identity[:5] if reason == "SAME_MANIFEST_VERSION_CVE" else None))
     for item in groups.values():
         severities = {r["severity"] for r in item["records"]}
         item["conflicting"] = len(severities) > 1
@@ -157,10 +158,11 @@ def execution(row, spec):
                 target=spec["fixed_target"], lane=spec["execution_lane"], exit=code,
                 duration_ms=duration, resource=measured, timeout=timeout, limited=limited,
                 artifact=checksum, db_revision=None, cache_age=None, count=len(findings),
-                comparable=bool(name in SAST and executed and row.get("parsed_v1") is True and
-                                row["status"] == "PASS" and code in (0, 1) and present and
+                comparable=bool(name in SAST and row.get("target") == spec["fixed_target"] and
+                                row.get("parsed_v1") is True and row["status"] == "PASS" and present and
                                 duration is not None and not row.get("failure_code") and
-                                (code == 0 or findings)))
+                                ((row.get("execution_status") == "PASS" and code == 0) or
+                                 (row.get("execution_status") == "FAIL" and code == 1 and findings))))
 
 
 def project(root, reg, key, suite, raw, data, evidence):
@@ -169,6 +171,8 @@ def project(root, reg, key, suite, raw, data, evidence):
     native = adapt(root, "security", key, raw)
     item = parent["toolchain_suites"][suite]
     manifest = data["manifest"]
+    members = item.get("members_sha256_v1")
+    require(members is None or members == evidence)
     source = parent["source_sha"]
     require(DEVPC.fullmatch(item["qualification_id"]) and
             manifest["qualification_id"] == item["qualification_id"] and
@@ -186,7 +190,7 @@ def project(root, reg, key, suite, raw, data, evidence):
     current = all(pins.get(k) in (v, "sha256:" + v) for k, v in reg["hashes"].items())
     pin = data["toolchain"].get("source_v1")
     if pin is not None:
-        require(set(pin) == {"commit", "tree", "adapter", "rules"} and pin["commit"] == source and
+        require(members and set(pin) == {"commit", "tree", "adapter", "rules"} and pin["commit"] == source and
                 SHA.fullmatch(pin["tree"]) and pin["tree"] == native["meta"]["tree"]
                 and all(DIGEST.fullmatch(pin[k]) for k in ("adapter", "rules")))
     tools, observations, findings = {}, {}, []
@@ -213,17 +217,25 @@ def project(root, reg, key, suite, raw, data, evidence):
         required = {k for k in reg["scenarios"][name].get("evidence_tools", [])
                     if reg["tools"][k]["execution_lane"] != "server_phone_worker"}
         require(row["sanitized"] is True and set(row["required_tools"]) == required)
-        complete = (direct and not row["human_review_required"] and
+        complete = (direct and {o["tool"] for o in direct} == required
+                    and row["human_review_required"] is False and
                     all(o["status"] == "PASS" and o["tool"] in required and tools[o["tool"]]["status"] == "PASS"
-                        and tools[o["tool"]]["executed"] for o in direct)
+                        and tools[o["tool"]]["executed"] and not tools[o["tool"]]["timeout"]
+                        and not tools[o["tool"]]["limited"] for o in direct)
                     and all(tools.get(k, {}).get("status") == "PASS" for k in row["required_tools"]))
         observations[name] = "PARTIAL" if state == "PASS" and not complete else state
     require(uint(item["scenario_count"], MAX_ROWS) == len(observations)
             and item["scenario_status_counts"] == dict(counts))
     groups = group(reg, suite, findings, pin is not None)
+    if pin:
+        coordinates = [r["static"]["path"] for g in groups.values() for r in g["records"] if r["static"]]
+        if coordinates:
+            require(len(set(coordinates)) <= 128)
+            tracked = tracked_paths(root, pin["tree"], sorted(set(coordinates)))
+            require(set(coordinates) <= tracked)
     missing = sorted(expected - tools.keys())
     gaps = sorted(allowed - observations.keys())
-    full = bool(current and not missing and not gaps and native["meta"]["tree"]
+    full = bool(current and members and not missing and not gaps and native["meta"]["tree"]
                 and manifest["status"] != "PARTIAL" and parent["cleanup"]["status"] == "PASS")
     scope = dict(owner="security_assurance_toolchain", run=digest(key), suite=suite,
                  target="local_server_host_only", commit=source, tree=native["meta"]["tree"],
@@ -271,6 +283,13 @@ def delta(now, old, allow_change):
             why.append("DATABASE_OR_DEPENDENCY_PATH_UNKNOWN")
         elif group["reason"] != "TOOL_RULE_LOCATION":
             why.append("UNBOUND_TARGET")
+        if key not in now["groups"] and group["family"] == "SAST":
+            # A moved finding or an unlocatable row cannot prove a fix.
+            old_static = group["records"][0]["static"]
+            if any(r["tool"] == tool and (not r["static"] or not old_static or
+                   r["static"]["rule"] == old_static["rule"]) for g in now["groups"].values()
+                   for r in g["records"]):
+                why.append("POSSIBLE_MOVED_FINDING")
         if left.get("version") != right.get("version"):
             why.append("TOOL_CHANGED")
         if not left.get("comparable") or not right.get("comparable"):
@@ -283,18 +302,19 @@ def delta(now, old, allow_change):
     return result
 
 
+def tracked_paths(root, tree, paths):
+    raw = git(root, "ls-tree", "-z", tree, "--", *paths)
+    return {entry.split(b"\t", 1)[1].decode("ascii") for entry in raw.rstrip(b"\0").split(b"\0")
+            if entry.startswith((b"100644 blob ", b"100755 blob "))}
+
+
 def sarif(root, report):
     """Explicit stdout projection. Never read a source path, emit snippets, or upload."""
     require(report["scope"]["producer"] and report["scope"]["linked"])
     selected = [g for g in report["groups"].values() if g["reason"] == "TOOL_RULE_LOCATION"]
     require(len(selected) <= 128)
     paths = sorted({g["records"][0]["static"]["path"] for g in selected})
-    tracked = set()
-    if paths:
-        raw = git(root, "ls-tree", "-z", report["scope"]["tree"], "--", *paths)
-        for entry in raw.rstrip(b"\0").split(b"\0"):
-            if entry.startswith((b"100644 blob ", b"100755 blob ")):
-                tracked.add(entry.split(b"\t", 1)[1].decode("ascii"))
+    tracked = tracked_paths(root, report["scope"]["tree"], paths) if paths else set()
     results = []
     for group in selected:
         row = group["records"][0]
@@ -316,10 +336,30 @@ def sarif(root, report):
                  rules=[dict(id=rule) for rule in rules])), results=results,
                  properties=dict(omitted=omitted, reason="UNSUPPORTED_OR_UNBOUND_LOCATION",
                                  execution_authorization=False))])
+    from assurance_plan import schema
     require(len(canonical(value)) <= 131072)
+    schema(root, "sarif", value)
     return value
 
 COMMANDS = ("security:overview", "security:findings", "security:coverage", "security:remediation", "security:sarif")
+
+
+def follow_up(spec, obs):
+    if spec["execution_lane"] == "server_phone_worker":
+        return "CONSULT_WORKER_RECEIPT"
+    if not obs:
+        return "EVIDENCE_REQUIRED"
+    if obs["timeout"] or obs["limited"]:
+        return "INSPECT_RESOURCE_LIMIT"
+    if obs["status"] != "PASS" or not obs["executed"]:
+        return "REVIEW_PREREQUISITES_AND_EXIT"
+    if obs["count"]:
+        return "REVIEW_CONTRIBUTORS"
+    if not obs["version"]:
+        return "VERSION_UNVERIFIED"
+    if obs["id"] in SCA and not obs["db_revision"]:
+        return "CHECK_DATABASE_SCOPE"
+    return "CONFIRM_SCENARIO_EVIDENCE"
 
 
 def view(root, args, command):
@@ -350,14 +390,27 @@ def view(root, args, command):
                       if not now["scope"]["linked"] or now["scope"]["state"] != "PASS" else
                       "Historical suite only. Check tool versions, DB freshness and applicability separately.")
     if args.review:
-        report["review"] = review(root, incoming(sys.stdin.buffer), prior or now, now, changes)
+        note = incoming(sys.stdin.buffer)
+        if args.resolved_run:
+            fixed = load(root, reg, args.resolved_run, suite)
+            verified = review(root, note, prior, fixed, delta(fixed, prior, True))
+            require(verified["state"] == "VERIFIED_RESOLVED")
+            recurrence = delta(now, fixed, True).get(note["group"], {}).get("state")
+            if recurrence == "NEW":
+                verified.update(state="REGRESSED", reason="SAME_COORDINATE_RETURNED")
+            else:
+                verified.update(state="REOPENED", reason="REASSESS_NEW_SCOPE")
+            report["review"] = verified
+        else:
+            report["review"] = review(root, note, prior or now, now, changes)
+        require(not args.case or args.case == report["review"]["group"])
     if command == "security:overview":
         for name, tool in sorted(reg["tools"].items()):
             observation = now["tools"].get(name) if now else None
             report["tools"].append(dict(id=name, suites=tool["suite_membership"],
                 lane=tool["execution_lane"], budget_seconds=tool["timeout_seconds"],
                 capability=tool["required_capability"], resource_class=tool["resource_class"],
-                observation=observation))
+                follow_up=follow_up(tool, observation), observation=observation))
     if command == "security:coverage":
         profile = reg["suites"][suite]
         for key in sorted(set(profile["scenarios"]) | set(profile.get("external_scenarios", []))):
@@ -406,7 +459,9 @@ def render(view, report, tone):
         obs = item["observation"]
         view.field(item["id"], obs["status"] if obs else "UNOBSERVED")
         view.line(f'{item["lane"]} / {item["resource_class"]} / limit {item["budget_seconds"]} s')
+        view.line(item["capability"] + " | " + item["follow_up"])
         if obs:
+            view.line(f'Contributors {obs["count"]} | timeout {obs["timeout"]} | output limited {obs["limited"]}')
             view.line(f'Version {obs["version"] or "unknown"} | exit {obs["exit"]} | '
                       + (str(obs["duration_ms"]) + " ms" if obs["duration_ms"] is not None else "time unknown"))
     for item in report["observations"]:
@@ -422,6 +477,12 @@ def render(view, report, tone):
         view.line(f'{row["id"]} | confidence {row["confidence"]} | applicability unknown')
         view.line(item["group"] + " / " + item["reason"])
         view.line(item["action"] + " " + ", ".join(change["reasons"]))
+        view.line("Contributors | " + ", ".join(item["contributors"]))
+        if row["static"]:
+            loc = row["static"]
+            view.line(f'{loc["rule"]} | {loc["path"]} line {loc["line"]}')
+        if row["package"]:
+            view.line("Manifest scope | " + " / ".join(row["package"]))
     if report["more"]:
         view.line("More records available with --page " + str(report["page"] + 1))
     if report["review"]:

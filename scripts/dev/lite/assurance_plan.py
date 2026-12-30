@@ -24,14 +24,31 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "contracts/assurance/results.schema.json", "contracts/assurance/experiments.schema.json",
           "contracts/assurance/plan.schema.json", "contracts/dev-storage/policy.json",
           "contracts/dev-storage/producer-registry.json", "security/threat-model-scenarios.json",
+          "scripts/dev/lite/assurance_security.py", "scripts/dev/lite/assurance_controls.py",
+          "scripts/dev/lite/assurance_review.py", "scripts/dev/lite/assurance_edge.py",
+          "scripts/dev/lite/assurance_performance.py", "scripts/dev/lite/validation_evidence.py",
+          "scripts/dev/lite/security_assurance_toolchain.py", "security/assurance/semgrep-rules.yml",
+          "src/performance/liteAndroidBaselinePolicy.js", "src/performance/litePerformanceBudget.js",
+          "scripts/dev/lite/analyze-ui-performance-android-baseline.mjs",
+          "scripts/dev/lite/run-ui-performance-android-baseline.sh",
+          "scripts/dev/lite/qualify-ui-performance-android-baseline.mjs",
+          "scripts/dev/lite/qualify-ui-performance-android-cdp.mjs",
+          "scripts/dev/lite/security_assurance.py", "contracts/assurance/sarif.schema.json",
+          "scripts/dev/lite/check-ui-performance-evidence.mjs", "tests/e2e/lite-performance-helpers.ts",
+          "contracts/assurance/security.schema.json", "contracts/assurance/review.schema.json",
+          "contracts/assurance/edge.schema.json", "contracts/assurance/performance.schema.json",
           "package.json", CI, *REGISTRIES)
 INTENTS = ("development", "qualification", "release")
 JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")
 MAX_CHANGES = 512
 BROAD = ("backend", "frontend", "stories", "visual", "accessibility", "parity",
          "consumer", "openapi", "breaking", "events", "trust", "registry", "isolated",
-         "docs-browser", "full", "security", "package", "resilience")
+         "docs-browser", "full", "security", "package", "resilience", "security-review", "edge-review")
 RULES = (
+    ("EVIDENCE", r"assurance|security|auth|threat.model|policy|lockfile|validation_evidence", "security-review"),
+    ("EDGE", r"runtime|worker|agent|supervisor|migration|sqlite|android|termux|assurance|performance|^src/", "edge-review"),
+    ("MEASUREMENT", r"performance|android.*baseline", "mocked edge-review android-browser"),
+    ("DEVICE", r"android|termux|node.agent|supervisor", "physical android-pair"),
     ("DIAGNOSTICS", r"assurance|validation_evidence|playwright|junit|report", "diagnostics"),
     ("INVARIANTS", r"^src/|api_fastapi|schema|openapi|policy|\.rego$|contract|harness", "invariants"),
     ("RESILIENCE", r"nats|worker|event|agent|projection|promotion|migration|isolated|webdav|experiment",

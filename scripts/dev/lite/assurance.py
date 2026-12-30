@@ -34,6 +34,7 @@ def options(args):
     parser.add_argument("--tool")
     parser.add_argument("--severity", choices=SEVERITIES)
     parser.add_argument("--review", action="store_true")
+    parser.add_argument("--resolved-run")
     parser.add_argument("--experiment")
     parser.add_argument("--case")
     parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
@@ -58,6 +59,8 @@ def options(args):
     parsed = parser.parse_args(args)
     if parsed.report not in FORMATS and parsed.command not in (*EDGE_READS, "console"):
         parser.error("invalid report")
+    if parsed.resolved_run and not (parsed.review and parsed.baseline_run and parsed.compare_source):
+        parser.error("requires an origin, retest and explicit source comparison")
     if parsed.review and (parsed.command != "security:remediation" or not parsed.run):
         parser.error("requires a selected review")
     if parsed.command == "security:sarif":
@@ -177,6 +180,11 @@ def render(view, report, details):
     if "health" in report:
         meta = report["meta"]
         view.field(meta["owner"], meta["completeness"])
+        if meta["owner"] == "security":
+            view.line("Review the retained Dev-PC suite | task " + PREFIX + ":security:overview -- --run ID", "info")
+        if meta["owner"] in ("playwright", "controller", "isolated"):
+            view.line("Inspect measurements | task " + PREFIX + ":performance:summary -- --report "
+                      + meta["owner"] + " --run ID", "info")
         view.line(f"Run {meta['run']} | checkout {meta['commit']} / {meta['tree']} | {meta['linkage']}")
         view.line("Missing | " + ", ".join(meta["missing"]), "warn")
         health = report["health"]
@@ -269,6 +277,7 @@ def render(view, report, details):
                 view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"
                           f" | evidence {row['evidence']}")
     if "readiness" in report or "history" in report or "plan_id" in report:
+        view.line("Evidence views | task " + PREFIX + ":edge:matrix or task " + PREFIX + ":security:overview")
         view.line("Inspect existing evidence | task " + PREFIX + ":results -- --report controller --run ID")
     view.line(DOCS + " | Advisory only. No task dispatched or authorized.", "info")
 
@@ -307,8 +316,6 @@ def main(argv=None):
         view = ui.View(args.format, interactive=True)
         while True:
             view.heading("Pocket Lab Lite / Assurance")
-            for n, label in enumerate(MENU, 1):
-                view.line(f"{n}  {label}", "info")
             view.line("Q exits. Each read returns here.")
             key = choose(view, MENU)
             if key in ("q", "b", ""):

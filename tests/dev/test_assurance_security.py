@@ -1,6 +1,5 @@
 """Synthetic local evidence only. No scanners, network, service or credential dependencies."""
 from copy import deepcopy
-from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sys
@@ -45,12 +44,13 @@ def finding(tool="bandit", severity="low"):
 @pytest.fixture
 def sample(monkeypatch, registry):
     monkeypatch.setattr(results, "checkout", lambda root, sha: (sha, TREE))
+    monkeypatch.setattr(app, "git", lambda *args: ("100644 blob " + TREE + "\t" + PATH + "\0").encode())
     rows = []
     for name, spec in registry["tools"].items():
         if "standard" in spec["suite_membership"]:
             rows.append(dict(suite="standard", tool_id=name, status="PASS", version="1.2.3",
                              execution_status="PASS", sanitized=True, duration_ms=0, exit_code=0,
-                             parsed_v1=True, execution_lane=spec["execution_lane"],
+                             parsed_v1=True, target=spec["fixed_target"], execution_lane=spec["execution_lane"],
                              findings=[finding()] if name == "bandit" else []))
     external = registry["suites"]["standard"]["external_scenarios"]
     scenarios = [dict(scenario_id=k, status="NOT_ASSESSED", observations=[], sanitized=True,
@@ -73,6 +73,7 @@ def sample(monkeypatch, registry):
                                adapter=digest("adapter"), rules=digest("rules"))),
                 scenarios=dict(scenarios=scenarios, sanitized=True),
                 findings=dict(findings=[finding()], sanitized=True), runtime_tunnel={})
+    parent["toolchain_suites"]["standard"]["members_sha256_v1"] = digest(data)
     return parent, data
 
 
@@ -102,6 +103,7 @@ def test_bundle_and_selector(monkeypatch, sample):
                                    ("source_sha", None), ("registry_sha256", "0"*64), ("raw_output_persisted", True)])
 def test_refuse_cross_binding(sample, registry, key, bad):
     sample[1]["manifest"][key] = bad
+    sample[0]["toolchain_suites"]["standard"]["members_sha256_v1"] = digest(sample[1])
     with pytest.raises(ValueError):
         projected(registry, sample)
 
@@ -110,9 +112,14 @@ def test_target_scenarios_and_limits(registry, sample):
     report = projected(registry, sample)
     assert report["tools"]["bandit"]["duration_ms"] == 0
     assert report["tools"]["bandit"]["resource"]["cpu"] is None
+    tool, spec = report["tools"]["bandit"], registry["tools"]["bandit"]
+    assert app.follow_up(spec, tool) == "REVIEW_CONTRIBUTORS"
+    assert app.follow_up(spec, dict(tool, timeout=True)) == "INSPECT_RESOURCE_LIMIT"
+    assert app.follow_up(spec, None) == "EVIDENCE_REQUIRED"
     assert report["assessment"]["assessed"] == 0
     assert b"private-canary" not in canonical(report)
     sample[1]["toolchain"]["tools"][0]["target"] = "unknown"
+    sample[0]["toolchain_suites"]["standard"]["members_sha256_v1"] = digest(sample[1])
     with pytest.raises(ValueError):
         projected(registry, sample)
 
@@ -138,6 +145,17 @@ def test_grouping_conflict_version_and_fallback(registry):
     left, right = finding("gitleaks", "other"), finding("playwright")
     assert len(groups()) == 2 and b"private-canary" not in canonical(groups())
     assert "unknown" in {v["severity"] for v in groups().values()}
+
+
+@pytest.mark.parametrize("field,value", [("execution_status", "PARTIAL"), ("version", None),
+                                        ("exit_code", 1), ("parsed_v1", False), ("target", None)])
+def test_incomplete_execution_cannot_clear_static_evidence(sample, registry, field, value):
+    row = next(r for r in sample[1]["toolchain"]["tools"] if r["tool_id"] == "bandit")
+    if value is None:
+        row.pop(field)
+    else:
+        row[field] = value
+    assert not app.execution(row, registry["tools"]["bandit"])["comparable"]
 
 
 def test_manual_and_stale_controls(registry):
@@ -207,13 +225,19 @@ def test_scoped_proposal_and_retest(registry, sample, monkeypatch):
     note["events"].pop()
     add("REMEDIATION_PLANNED")
     raw = canonical(dict(schema_version=2, source_commit="b"*40, platform={}, commands=[
-        dict(name=n, result="passed", exit_code=0) for n in ("positive", "negative")]))
+        dict(name=n, result="passed", exit_code=0, source_commit="b"*40,
+             p4_source_tree="d"*40, p4_source_identity_stable=True) for n in ("positive", "negative")]))
     monkeypatch.setattr(reviews, "read_owned", lambda *args: raw)
     monkeypatch.setattr(results, "checkout", lambda root, sha: (sha, "d"*40))
     add("FIX_PROPOSED", reason="RETEST", fix="b"*40,
         tests=dict(positive=digest("positive"), negative=digest("negative"), receipt=digest(raw)))
     assert view(old)["state"] == "FIX_PROPOSED"
     assert view(current)["state"] == "VERIFIED_RESOLVED" and not view(current)["approved"]
+    mixed = json.loads(raw)
+    mixed["commands"][0]["p4_source_identity_stable"] = False
+    raw = canonical(mixed)
+    note["events"][-1]["tests"]["receipt"] = digest(raw)
+    assert view(current)["state"] == "REOPENED"
     current["groups"] = old["groups"]
     assert view(current)["state"] == "REOPENED"
     note["events"][0]["reason"] = "INVESTIGATE"
@@ -227,6 +251,15 @@ def test_local_projection_and_no_dispatch(sample, registry, monkeypatch, capsys)
     first = app.sarif(ROOT, report)
     assert first == app.sarif(ROOT, report) and first["version"] == "2.1.0"
     assert len(first["runs"][0]["results"]) == 1 and b"private-canary" not in canonical(first)
+    from assurance_plan import schema
+    leak = deepcopy(first)
+    leak["runs"][0]["results"][0]["snippet"] = "private-canary"
+    with pytest.raises(ValueError):
+        schema(ROOT, "sarif", leak)
+    excessive = deepcopy(report)
+    excessive["groups"] = {str(i): next(iter(report["groups"].values())) for i in range(129)}
+    with pytest.raises(ValueError):
+        app.sarif(ROOT, excessive)
     monkeypatch.setattr(app, "load", lambda *args: report)
     for route in app.COMMANDS:
         assert cli.main([route, "--run", RUN, "--format", "json"]) == 0
@@ -240,3 +273,39 @@ def test_local_projection_and_no_dispatch(sample, registry, monkeypatch, capsys)
         row["static_v1"]["path"] = path
         with pytest.raises(ValueError):
             app.coordinate(row)
+
+
+def test_unpinned_legacy_and_substitution(sample, registry):
+    parent, data = sample
+    original = deepcopy(parent)
+    parent["toolchain_suites"]["standard"].pop("members_sha256_v1")
+    data["toolchain"].pop("source_v1")
+    old = projected(registry, sample)
+    assert not old["scope"]["linked"] and old["counts"]["native"] == 1
+    assert PATH.encode() not in canonical(old)
+    with pytest.raises(ValueError):
+        app.sarif(ROOT, old)
+    with pytest.raises(ValueError):
+        projected(registry, (original, data))
+
+
+def test_moved_finding_cannot_verify_absence(registry, sample):
+    old = projected(registry, sample)
+    key = next(iter(old["groups"]))
+    current = pair(old)
+    moved = finding()
+    moved["static_v1"]["line"] += 1
+    current["groups"] = app.group(registry, "standard", [moved], True)
+    assert "POSSIBLE_MOVED_FINDING" in app.delta(current, old, True)[key]["reasons"]
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+def test_read_discovery_and_no_live_invocation(shell, capsys):
+    assert cli.main(["completion", "--shell", shell]) == 0
+    script = capsys.readouterr().out
+    assert "lite:dev:assurance:security:coverage" in script and "lite:dev:assurance:edge:matrix" in script
+    assert "lite:security:assurance:adversarial" not in script
+    assert cli.main(["security:overview", "--format", "json"]) == 0
+    view = json.loads(capsys.readouterr().out)
+    assert view["scope"] is None and all(r["observation"] is None for r in view["tools"])
+    assert not view["execution_authorization"]

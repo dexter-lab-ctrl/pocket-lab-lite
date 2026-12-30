@@ -612,7 +612,8 @@
           "budget_seconds",
           "capability",
           "resource_class",
-          "observation"
+          "observation",
+          "follow_up"
         ],
         "properties": {
           "id": {"type": "string", "minLength": 1, "maxLength": 240},
@@ -748,6 +749,18 @@
               {
                 "type": "null"
               }
+            ]
+          },
+          "follow_up": {
+            "enum": [
+              "CONSULT_WORKER_RECEIPT",
+              "EVIDENCE_REQUIRED",
+              "INSPECT_RESOURCE_LIMIT",
+              "REVIEW_PREREQUISITES_AND_EXIT",
+              "REVIEW_CONTRIBUTORS",
+              "VERSION_UNVERIFIED",
+              "CHECK_DATABASE_SCOPE",
+              "CONFIRM_SCENARIO_EVIDENCE"
             ]
           }
         }

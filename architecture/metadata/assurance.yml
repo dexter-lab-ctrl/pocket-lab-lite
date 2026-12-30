@@ -12,6 +12,11 @@ components:
   reports: [Evidence adapters, semantic-projection, local, Preserve outcomes and compare compatible reports, scripts/dev/lite/assurance_results.py]
   invariants: [Invariant fixtures, semantic-workflow, local, Exercise bounded transitions, scripts/dev/lite/assurance_invariants.py]
   experiments: [Experiment catalog, semantic-decision, local, Describes fixed disposable scenarios, scripts/dev/lite/assurance_experiments.py]
+  security: [Security evidence, semantic-evidence, local, Reads retained tool results and registry pins, scripts/dev/lite/assurance_security.py]
+  controls: [Control associations, semantic-decision, local, Separates applicable coverage from native execution, scripts/dev/lite/assurance_controls.py]
+  review: [Review proposals, semantic-projection, local, Retains private history without risk acceptance, scripts/dev/lite/assurance_review.py]
+  edge: [Edge roles, semantic-workflow, local, Describes fixed routes and evidence limits, scripts/dev/lite/assurance_edge.py]
+  metrics: [Performance comparison, semantic-health, local, Requires compatible scope and original gates, scripts/dev/lite/assurance_performance.py]
   history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
 map:
   title: Qualification responsibilities
@@ -33,6 +38,14 @@ map:
     - [trace, correlates, reports]
     - [terminal, reads, reports]
     - [terminal, describes, experiments]
+    - [reports, contextualize, security]
+    - [security, informs, controls]
+    - [security, scopes, review]
+    - [terminal, reads, review]
+    - [reports, contextualize, metrics]
+    - [metrics, inform, edge]
+    - [doctor, informs, edge]
+    - [terminal, describes, edge]
 flows:
   doctor:
     title: Readiness for one lane
@@ -121,3 +134,59 @@ flows:
       - [Admission, scoped authority, Disposable]
       - [Disposable, original receipt, Evidence]
       - [Admission, unavailable, Blocked]
+
+  security:
+    title: Map a security observation
+    summary: A named tool can supply direct observations for a defined scenario. Only applicable cases enter the denominator.
+    steps:
+      - [Registry, defines, Suite]
+      - [Suite, requires, Scenario]
+      - [Tool, direct evidence, Scenario]
+      - [Scenario, matched definition, Control]
+      - [Control, manual evidence missing, Partial]
+      - [Control, failed observation, Failure]
+      - [Control, all required checks, ScopedAssessment]
+  review:
+    title: Follow one finding
+    summary: A scoped note cannot change the underlying report or approve a release.
+    steps:
+      - [Manifest, checked members, Contributors]
+      - [Contributors, safe equivalence, Group]
+      - [Group, private proposal, Review]
+      - [Review, fix and test references, Retest]
+      - [Review, exception proposed, Owner]
+      - [Retest, matched evidence, ScopedResult]
+      - [ScopedResult, recurrence or scope change, Review]
+  edge:
+    title: Distinguish controllers and targets
+    summary: Each arrow is a responsibility or required observation. Only an admitted owner can operate a device.
+    steps:
+      - [Controller, workspace bytes and inodes, Guest]
+      - [Controller, independent capacity, Backing]
+      - [Controller, separate admission, Owner]
+      - [Owner, disposable runtime, Server]
+      - [Owner, separate endpoint, Secondary]
+      - [Renderer, browser evidence, Controller]
+      - [Server, service evidence, Controller]
+  measurement:
+    title: Compare matched measurements
+    summary: Absolute gate outcomes remain independent of advisory direction and relative platform cost.
+    steps:
+      - [Report, native gate, Original]
+      - [Report, before and after controls, Pairs]
+      - [Pairs, missing conditions or retry, Incomparable]
+      - [Pairs, complete scope, Relative]
+      - [Baseline, matching pins, Comparator]
+      - [Candidate, matching pins, Comparator]
+      - [Comparator, missing or incompatible, Incomparable]
+      - [Comparator, eligible, Direction]
+  authority:
+    title: Keep diagnosis separate from approval
+    summary: Future release readiness could consume evidence. No release decision or execution path is implemented.
+    steps:
+      - [Owner, authorized run, Receipt]
+      - [Receipt, read only, Diagnostics]
+      - [Diagnostics, guidance, Developer]
+      - [Diagnostics, deferred input, FutureReadiness]
+      - [Developer, separate request, Admission]
+      - [Admission, existing policy, Owner]

@@ -1607,7 +1607,7 @@ def _parse_findings(
             if (manifest not in {"package-lock.json", "pocket-lab-final-structure/runtime/requirements.txt"}
                     or ecosystem.lower() not in {"npm", "pypi", "python"}
                     or not re.fullmatch(r"[a-zA-Z0-9.+_-]{1,80}", version)
-                    or not re.fullmatch(r"[@a-zA-Z0-9_./-]{1,128}", name)):
+                    or not re.fullmatch(r"(?:@[a-zA-Z0-9_-]{1,48}/)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,78}", name)):
                 return
             coordinates[len(rows)] = dict(
                 ecosystem="npm" if ecosystem.lower() == "npm" else "pypi",
@@ -2657,6 +2657,7 @@ def run_suite(suite_id: str) -> dict[str, Any]:
             "sanitized": True,
         },
     )
+    report["members_sha256_v1"] = _sha256_file(run_root / "checksums.json")
     report["evidence_dir"] = f"QUALIFICATION_EVIDENCE_ROOT/{qualification_id}/{suite_id}"
     return report
 

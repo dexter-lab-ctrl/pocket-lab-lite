@@ -636,7 +636,11 @@ async function measurePhase4Interaction({
     fail(`${interaction} (${scope}) produced only ${summary.frame_count} measured frames; at least ${MINIMUM_FRAME_COUNT} are required.`);
   }
 
-  const viewport = page.viewportSize();
+  // CDP may attach to an existing tab without Playwright viewport emulation.
+  // Observe only after sampling. Missing dimensions leave attribution inconclusive.
+  const viewport = page.viewportSize() || await page.evaluate(() => ({
+    width: window.innerWidth, height: window.innerHeight,
+  })).catch(() => null);
   const report = {
     schema_version: LITE_PERFORMANCE_SCHEMA_VERSION,
     interaction: evidenceInteraction,

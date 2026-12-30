@@ -373,6 +373,7 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
                 "scenario_status_counts": scenario_status_counts,
                 "evidence_dir": value.get("evidence_dir"),
                 "registry_sha256": value.get("registry_sha256"),
+                "members_sha256_v1": value.get("members_sha256_v1"),
             }
     registry_hashes = preflight.get("registry_hashes") if isinstance(preflight.get("registry_hashes"), dict) else {}
     payload = {

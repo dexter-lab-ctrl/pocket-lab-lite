@@ -36,7 +36,7 @@ async function writeJson(path, payload) {
   await writeFile(path, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 }
 
-async function fixture({ baseline, interaction }) {
+async function fixture({ baseline, interaction, paired = false }) {
   const root = await mkdtemp(join(tmpdir(), 'pocketlab-android-baseline-'));
   roots.push(root);
   const sha = 'a'.repeat(40);
@@ -49,8 +49,20 @@ async function fixture({ baseline, interaction }) {
       samples: [baseline, baseline, baseline],
       sanitized: true,
     };
-    await writeJson(join(run, 'baseline-before.json'), control);
-    await writeJson(join(run, 'baseline-after.json'), control);
+    if (paired) {
+      Object.assign(control, {
+        schema_version: '1.0.0', evidence_type: 'android-platform-baseline-control',
+        qualification_surface: 'android-cdp-baseline-control', rendering_surface: 'physical-android-chrome',
+        candidate_control_verified: true, android_chrome_version: '153.0.0.0', sample_count: 3,
+      });
+      await writeJson(join(run, 'attempts.json'), { schema_version: 1, exits: [0] });
+    }
+    for (const side of ['before', 'after']) {
+      await writeJson(join(run, `baseline-${side}.json`), {
+        ...control, label: `run-0${index}-${side}`,
+        captured_at: `2025-01-0${index}T10:0${side === 'before' ? '0' : '1'}:00Z`,
+      });
+    }
     await writeJson(join(run, 'device-state.json'), {
       schema_version: '1.0.0',
       screen_on: true,
@@ -66,6 +78,12 @@ async function fixture({ baseline, interaction }) {
       interaction_surface: 'Home',
       performance_evidence_id: 'home.screen-steady',
       android_chrome_version: '153.0.0.0',
+      ...(paired ? {
+        rendering_surface: 'physical-android-chrome', candidate_manifest_source_commit: sha,
+        candidate_manifest_verified: true, candidate_manifest_response_header_verified: true,
+        candidate_page_response_header_verified: true, candidate_page_meta_verified: true,
+        viewport: { width: 360, height: 780 },
+      } : {}),
       ...interaction,
       sanitized: true,
     });
@@ -101,6 +119,20 @@ describe('Android baseline analyzer', () => {
     expect(reports[0].baseline_classification).toBe('APP_INCREMENTAL_COST');
     expect(reports[0].target_met).toBe(false);
     expect(summary.app_materially_worse_count).toBe(1);
+  });
+
+  it('binds observed control windows and workload without exposing viewport or device details', async () => {
+    const sample = { ...frame(), frame_count: 45 };
+    const root = await fixture({ baseline: sample, interaction: sample, paired: true });
+    const { reports } = await analyzeBaselineRuns(root);
+    const pairs = reports[0].paired_v1.observations;
+    expect(pairs).toHaveLength(3);
+    expect(new Set(pairs.map((p) => p.receipt)).size).toBe(3);
+    for (const pair of pairs) {
+      expect(pair).toMatchObject({ verified: true, controlVerified: true, exits: [0], p95_frame_ms: 16.8 });
+      expect(pair.viewport).toMatch(/^[0-9a-f]{64}$/);
+      expect(pair.start < pair.end).toBe(true);
+    }
   });
 
   it('keeps retry exits and unknown provenance distinct from a complete matched sample', async () => {

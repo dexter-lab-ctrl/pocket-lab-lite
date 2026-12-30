@@ -1,6 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -106,14 +106,21 @@ function sourceBinding() {
   return checkout;
 }
 
+const methods = new Map<string, string>();
 function methodBinding(info: TestInfo) {
+  const known = methods.get(info.file);
+  if (known) return known;
   try {
     const hash = createHash('sha256');
     for (const file of [info.file, 'tests/e2e/lite-performance-helpers.ts', 'playwright.config.ts',
       'src/performance/litePerformanceBudget.js', 'package-lock.json']) {
+      const stat = lstatSync(file);
+      if (!stat.isFile() || stat.size > 4_000_000) return null;
       hash.update(createHash('sha256').update(readFileSync(file)).digest());
     }
-    return hash.digest('hex');
+    const value = hash.digest('hex');
+    if (methods.size < 64) methods.set(info.file, value);
+    return value;
   } catch { return null; }
 }
 
