@@ -249,6 +249,9 @@ def test_editor_tasks_are_explicit_and_portable():
         "lite:dev:assurance",
         "lite:dev:assurance:doctor",
         "lite:dev:assurance:status",
+        "lite:dev:assurance:readiness",
+        "lite:dev:assurance:readiness:checklist",
+        "lite:dev:assurance:readiness:regression",
     }
     assurance_args = {
         "lite:dev:assurance:results": ["--", "--report", "playwright"],
