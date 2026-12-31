@@ -5097,7 +5097,7 @@ Check a canonical exported plan from stdin against the selected refs
 
 ## `lite:dev:assurance:readiness`
 
-Read exact candidate obligations and advisory readiness without dispatch
+Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 

@@ -53165,7 +53165,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "8c97ce492e34b2671e8155c0a6d11b3951f1a95c5c80f399c0bea24591755153",
-        "documentation": "94f5d766c91640ac61aa32b5a71a63a6a677a127e96b1977b2eb62316aa58c53",
+        "documentation": "e6a868e7ee3677e257e8abf8542a9794fc092430917e26c135865efc2c2de11b",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "0479ef6da0956c1095ed97f78b6a0fa24eaee5237777667191516076df53c1d0"
       },
@@ -108816,7 +108816,7 @@
         "name": "lite:dev:assurance:readiness",
         "outputs": [],
         "promotes_evidence": false,
-        "purpose": "Read exact candidate obligations and advisory readiness without dispatch",
+        "purpose": "Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation",
         "related_tasks": [],
         "repository_mutation": false,
         "requires_termux": false,
@@ -138976,5 +138976,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "cad0e847e3e4bf522b2af07cb9bd44a5b8ac8861f82c772810516aa6c73cf19c"
+  "source_fingerprint": "369faa34e23f7406aa1b75b6a55fd8595a6e0a9e8f705458f42ef11affc1de54"
 }

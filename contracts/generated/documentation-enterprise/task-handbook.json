@@ -13330,7 +13330,7 @@
       "name": "lite:dev:assurance:readiness",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Read exact candidate obligations and advisory readiness without dispatch",
+      "purpose": "Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation",
       "related_tasks": [],
       "repository_mutation": false,
       "requires_termux": false,
