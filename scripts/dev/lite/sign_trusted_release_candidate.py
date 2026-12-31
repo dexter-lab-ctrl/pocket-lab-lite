@@ -35,6 +35,11 @@ def sign(directory: Path, assets: Path, root: Root, seeds: list[str]):
     _expiry(metadata.expires, now)
     if metadata.root_version != root.version:
         raise ValueError("signer_root_mismatch")
+    # The same primitive also signs disposable, locally generated qualification roots.
+    if os.environ.get("GITHUB_JOB") == "publish-trusted":
+        from release_preflight import preflight
+        preflight("sign", assets, metadata.release_tag, metadata.source_commit,
+                  metadata.channel, root, payload)
     signatures = []
     seen = set()
     for seed in seeds:

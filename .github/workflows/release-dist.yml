@@ -343,6 +343,10 @@ jobs:
     if: needs.build-dist.outputs.release_tag != ''
     runs-on: ubuntu-latest
     environment: pocketlab-release-signing
+    env:
+      ROOT_VERSION: ${{ vars.POCKETLAB_RELEASE_ROOT_VERSION }}
+      RELEASE_TAG: ${{ needs.build-dist.outputs.release_tag }}
+      PRERELEASE: ${{ github.event.inputs.prerelease }}
     permissions:
       contents: write
       id-token: write
@@ -401,6 +405,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.build-dist.outputs.release_tag }}
           PRERELEASE: ${{ github.event.inputs.prerelease }}
+          POCKETLAB_RELEASE_PUBLIC_ROOT: ${{ vars.POCKETLAB_RELEASE_PUBLIC_ROOT }}
           ROOT_VERSION: ${{ vars.POCKETLAB_RELEASE_ROOT_VERSION }}
         shell: bash
         run: |
@@ -408,6 +413,7 @@ jobs:
           test -n "$ROOT_VERSION"
           python3 -m venv "$RUNNER_TEMP/pocketlab-release-venv"
           "$RUNNER_TEMP/pocketlab-release-venv/bin/pip" install -r pocket-lab-final-structure/runtime/requirements.txt
+          "$RUNNER_TEMP/pocketlab-release-venv/bin/python" scripts/dev/lite/release_preflight.py prepare
           channel=stable
           if [[ "${PRERELEASE:-false}" == true ]]; then channel=preview; fi
           schema_max="$(find pocket-lab-final-structure/runtime/api_fastapi/db/schema -maxdepth 1 -name '[0-9][0-9][0-9][0-9]_*.sql' -printf '%f\n' | sort | tail -1 | cut -d_ -f1)"
@@ -418,6 +424,11 @@ jobs:
             --root-version "$ROOT_VERSION" \
             --expires "$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)" \
             --schema-min "$schema_max" --schema-max "$schema_max"
+
+      - name: Revalidate exact qualification and Owner consent before loading signing material
+        env:
+          POCKETLAB_RELEASE_PUBLIC_ROOT: ${{ vars.POCKETLAB_RELEASE_PUBLIC_ROOT }}
+        run: '"$RUNNER_TEMP/pocketlab-release-venv/bin/python" scripts/dev/lite/release_preflight.py sign'
 
       - name: Sign authenticated release metadata
         if: needs.build-dist.outputs.release_tag != ''
@@ -487,6 +498,7 @@ jobs:
               exit 2
             fi
           else
+            "$RUNNER_TEMP/pocketlab-release-venv/bin/python" scripts/dev/lite/release_preflight.py publish
             git tag -a "$RELEASE_TAG" "$GITHUB_SHA" -m "Pocket Lab Lite $RELEASE_TAG"
             git push origin "refs/tags/${RELEASE_TAG}"
           fi
