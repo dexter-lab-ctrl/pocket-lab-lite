@@ -201,6 +201,7 @@ nav:
           - Remote security qualification: development/assurance/remote.md
           - Advanced device validation: development/assurance/advanced.md
           - Release readiness and continuous qualification: development/assurance/qualification-e.md
+          - Exact lane receipts and Phase E: development/assurance/qualification-receipts.md
           - Qualify remote evidence: development/assurance/qualification-remote.md
           - Qualify increment D: development/assurance/qualification-d.md
           - Resolve blocked checks: development/assurance/troubleshooting.md

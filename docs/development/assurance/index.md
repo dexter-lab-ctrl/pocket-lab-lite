@@ -6,6 +6,7 @@ existing controller may be asked to prepare a disposable run.
 
 [Architecture](architecture.md) · [Plan a change](planning.md) · [Run contracts](contracts.md) ·
 [Release readiness and continuous qualification](qualification-e.md) ·
+[Exact lane receipts and Phase E](qualification-receipts.md) ·
 [Reference](../../generated/development/assurance/reference.md) · [Troubleshooting](troubleshooting.md)
 
 Start with [remote security qualification](remote.md) to choose the right perspective and identify missing proof.

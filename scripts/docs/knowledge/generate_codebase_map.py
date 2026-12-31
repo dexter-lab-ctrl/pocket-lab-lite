@@ -284,7 +284,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # same-basename match elsewhere in the repository.
     storage_module = module.startswith(("dev_storage_", "storage_watch", "assurance_")) or module in {
         "security_assurance_runtime_tunnel", "security_assurance_toolchain", "security_assurance",
-        "assurance", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
+        "assurance", "release_preflight", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
         "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }
     if source and source.startswith("scripts/dev/lite/") and (storage_module or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):
@@ -922,6 +922,7 @@ def render_page(model: dict[str, Any]) -> str:
         "- [Trace and evidence](../../../development/assurance/debugging.md) — follow an observed attempt.\n"
         "- [Security review](../../../development/assurance/security.md) — follow a native finding.\n"
         "- [Edge roles](../../../development/assurance/edge.md) — interpret a measurement.\n"
+        "- [Exact lane receipts](../../../development/assurance/qualification-receipts.md) — reconcile owner and checkout scope.\n"
         "- [Qualification planner](../../../development/assurance/planning.md) — choose existing validation routes.\n"
         "- [Change Impact Advisor](../../enterprise/reference/change-advisor.md) — deterministic change consequence advisor.\n"
     )

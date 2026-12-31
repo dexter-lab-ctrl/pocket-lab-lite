@@ -31,31 +31,23 @@ task lite:dev:assurance:readiness -- \
   --ci-run RUN_ID --format json
 ```
 
-The adapter derives the repository from the fixed `origin` remote, reads only
-the repository Actions run and jobs through authenticated `gh api`, and binds
-the run to the exact pull-request head, base, workflow path, required job names,
-terminal gate steps, candidate tree and current workflow checkout contract.
-Missing authentication, wrong repository, wrong PR/base, malformed responses,
-missing jobs and incomplete attempts remain explicit collection errors. The
-current workflow's `isolated-devpc-qualification` job uses an explicit
-candidate ref and can satisfy its exact hosted obligation. `quick-and-docs`
-and `ui-performance-qualification` currently use the pull-request synthetic
-merge checkout; they remain `INCOMPATIBLE` until the workflow contract proves
-an exact candidate checkout. A green PR head badge alone is not accepted.
+The authenticated reader binds the run, attempts, required steps and receipt
+artifact to the actual workflow revision and Git tree. A verified synthetic
+merge can satisfy the integration view only. The isolated job checks out the PR
+head. On push to main each job must prove its actual checkout against the new
+commit. Missing history, expired artifacts and unavailable API access remain
+visible. A badge alone cannot establish a checkout.
 
-The narrow retained-owner selector reuses existing fixed report readers and
-does not accept arbitrary paths:
+Choose up to six distinct fixed owners alongside one optional CI run.
 
 ```bash
-task lite:dev:assurance:readiness -- \
-  --base main --candidate HEAD --intent qualification \
-  --owner isolated:RUN_ID --format json
+task lite:dev:assurance:readiness -- --base main --candidate HEAD \
+  --intent qualification --owner lanes:current --owner isolated:RUN_ID --format json
 ```
 
-Only the fixed `controller` and `isolated` owner roots are supported. The
-report must be custody-valid, complete, successful and bound to the exact
-candidate/tree before it can enter the corresponding lane. Old, partial,
-fixture, physical or production reports remain missing or incompatible.
+See [exact lane receipts](qualification-receipts.md) for the selector inventory,
+private custody, producer opt-in, publisher limitations and independent Q0–Q7
+runbook. Legacy reports without the original binding cannot qualify a new lane.
 
 The report binds its decision to exact base and candidate commits and trees,
 the current clean-checkout state, plan/catalog/policy/schema fingerprints and
@@ -114,7 +106,7 @@ pair, trusted lifecycle completion or product release readiness.
 
 The focused continuation tests also exercise the public collection path with
 deterministic API doubles: exact candidate CI is accepted, synthetic merge
-checkouts are rejected, missing positive-proof fields fail closed and final
+checkouts are limited to integration review, missing positive-proof fields fail closed and final
 artifact normalization drives the aggregate, blocker and checklist views from
 one obligation set. A real `--ci-run` observation is optional and remains
 read-only; lookup failure never accepts copied status JSON.
