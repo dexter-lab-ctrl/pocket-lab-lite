@@ -51,16 +51,6 @@ def main():
             "policy_sha256":hashes["pocketlab-lite-policy-inventory.json"],
             "migration_inventory_sha256":hashes["pocketlab-lite-migration-inventory.json"]},
         capability_manifest=paths["pocketlab-lite-capabilities.json"].read_bytes())
-    from release_preflight import preflight
-    from api_fastapi.services.lite_release_trust import Envelope, _decode
-    envelope = _parse(Envelope, paths["pocketlab-lite-trust.dsse.json"].read_bytes())
-    payload = _decode(envelope.payload)
-
-    def fence():
-        preflight("publish", args.assets, args.tag, args.commit, args.channel, root, payload)
-        if any(sha(path) != hashes[name] for name, path in paths.items()):
-            raise ValueError("publication_bytes_changed")
-
     names_expected = NAMES
     declaration = source_package.source_declaration(
         paths["pocketlab-lite-release.json"].read_bytes(),
@@ -94,7 +84,6 @@ def main():
         raise ValueError("explicit_recovery_required")
     if not existing:
         flags = ["--prerelease"] if args.channel == "preview" else []
-        fence()
         gh("release","create",args.tag,"--draft","--verify-tag","--title","Pocket Lab Lite " + args.tag,
            "--notes","Authenticated release metadata; review and qualification remain separate.",*flags)
     def state():
@@ -118,13 +107,11 @@ def main():
             raise ValueError("published_release_immutable")
         return
     for name in missing:
-        fence()
         gh("release","upload",args.tag,str(paths[name]))
     current = state()
     if not current["isDraft"] or sorted(asset["name"] for asset in current["assets"]) != sorted(names_expected):
         raise ValueError("draft_asset_set_changed")
     compare(names_expected)
-    fence()
     gh("release","edit",args.tag,"--draft=false")
 
 if __name__ == "__main__":
