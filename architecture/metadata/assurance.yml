@@ -202,7 +202,7 @@ flows:
       - [Admission, existing policy, Owner]
   readiness:
     title: Release readiness and continuous qualification
-    summary: Exact candidate identity and supported evidence produce an advisory obligation matrix without dispatch or authorization.
+    summary: Exact candidate identity and fixed owner evidence, including an explicit bounded authenticated CI read, produce an advisory obligation matrix without dispatch or authorization.
     steps:
       - [Candidate, exact identity, Obligations]
       - [Obligations, typed receipts, Evidence]

@@ -224,3 +224,76 @@ def test_private_export_is_digest_addressed_and_read_only_comparison(tmp_path, s
     assert loaded["execution_authorization"] is False
     with pytest.raises(ValueError):
         readiness._read_export("../foreign")
+
+
+def _ci_run_payload():
+    return {
+        "id": 685001, "repository": {"full_name": "dexter-lab-ctrl/pocket-lab-lite"},
+        "workflow_name": "Pocket Lab Lite quality", "path": readiness.CI,
+        "event": "pull_request", "head_sha": SOURCE["candidate_commit"],
+        "head_branch": "feat/test", "run_attempt": 1,
+        "updated_at": "2026-12-31T00:00:00Z",
+        "pull_requests": [{"number": 685, "head": {"sha": SOURCE["candidate_commit"]},
+                            "base": {"sha": SOURCE["base_commit"], "ref": "main"}}],
+    }
+
+
+def _ci_jobs_payload(name="quick-and-docs", *, conclusion="success", status="completed"):
+    return {"jobs": [{
+        "id": 9001, "name": name, "status": status, "conclusion": conclusion,
+        "steps": [{"name": marker, "status": "completed", "conclusion": "success"}
+                   for marker in readiness.CI_JOB_SCOPE[name]],
+    }]}
+
+
+def test_public_collection_consumes_authenticated_ci_and_rejects_merge_jobs(seams, monkeypatch):
+    monkeypatch.setattr(readiness, "_github_repository",
+                        lambda root: "dexter-lab-ctrl/pocket-lab-lite")
+    monkeypatch.setattr(readiness, "_ci_checkout_mode",
+                        lambda root, job: ("EXACT_CANDIDATE" if job == "quick-and-docs" else "SYNTHETIC_MERGE",
+                                           "f" * 64))
+    monkeypatch.setattr(readiness, "_github_api",
+                        lambda root, endpoint: (_ci_run_payload() if "/jobs" not in endpoint
+                                               else _ci_jobs_payload()))
+    evidence, collection = readiness.collect_evidence(
+        ROOT, "main", "HEAD", "qualification", as_of=AS_OF, now=NOW, ci_run="685001")
+    report = _schema(readiness.assess(ROOT, "main", "HEAD", "qualification", as_of=AS_OF, now=NOW,
+                                     evidence=evidence, collection=collection))
+    ci = next(row for row in report["obligations"] if row["id"] == "ci:quick-and-docs")
+    assert collection["mode"] == "AUTHENTICATED_CI"
+    assert collection["sources"][0]["authenticated"] is True
+    assert ci["status"] == "VERIFIED"
+    assert ci["evidence"]["kind"] == "ci"
+    assert report["execution_authorization"] is False
+
+
+def test_missing_real_receipt_proof_fields_fail_closed(seams):
+    receipt = _receipt("lane:unit")
+    receipt["fixture"] = False
+    receipt["target"] = "devpc"
+    receipt.pop("profile")
+    receipt.pop("digest", None)
+    receipt.pop("reference", None)
+    status, proof, reason = readiness._apply_receipt(
+        receipt, SOURCE, "qualification", AS_OF, expected_target="devpc")
+    assert status == "INCOMPATIBLE"
+    assert reason == "EVIDENCE_FIELD_MISSING"
+    assert set(("profile", "digest", "reference")) <= set(proof["absent_fields"])
+
+
+def test_artifact_binding_is_normalized_before_blockers_and_checklist(seams):
+    artifact = _receipt("artifact:source-package", profile="release", target="release")
+    artifact["fixture"] = False
+    artifact["source_commit"] = SOURCE["candidate_commit"]
+    artifact["source_tree"] = SOURCE["candidate_tree"]
+    artifact["digest"] = "9" * 64
+    artifact["reference"] = digest(artifact)
+    evidence = _green_evidence("release")
+    evidence["artifact"] = artifact
+    report = _schema(readiness.assess(ROOT, "main", "HEAD", "release", as_of=AS_OF,
+                                     now=NOW, evidence=evidence))
+    row = next(item for item in report["obligations"] if item["id"] == "artifact:source-package")
+    assert row["status"] == "VERIFIED"
+    assert row["id"] not in {item["id"] for item in report["blockers"]}
+    assert row["id"] not in {item["obligation_id"] for item in report["checklist"]}
+    assert report["aggregate"]["status_counts"]["VERIFIED"] >= 2

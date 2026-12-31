@@ -6,7 +6,7 @@
   "required": [
     "schema_version", "command", "execution_authorization", "assessed_at", "intent",
     "scope", "source", "identity", "aggregate", "obligations", "blockers", "checklist",
-    "next_safe_action", "history", "comparison", "baseline", "guidance", "plan_id",
+    "next_safe_action", "history", "comparison", "baseline", "collection", "guidance", "plan_id",
     "plan_uncertainties"
   ],
   "properties": {
@@ -40,11 +40,60 @@
         {"type": "null"}
       ]
     },
+    "collection": {"$ref": "#/$defs/collection"},
     "guidance": {"type": "string", "maxLength": 512},
     "plan_id": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
     "plan_uncertainties": {"type": "array", "items": {"type": "string", "maxLength": 96}, "maxItems": 64, "uniqueItems": true}
   },
   "$defs": {
+    "collection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "network", "selectors", "sources", "errors"],
+      "properties": {
+        "mode": {"enum": ["OFFLINE", "AUTHENTICATED_CI", "OWNER_REPORT", "MIXED", "AUTHENTICATED_CI_UNAVAILABLE"]},
+        "network": {"enum": ["NOT_REQUESTED", "GH_API_READ_ONLY"]},
+        "selectors": {"type": "array", "items": {"type": "string", "maxLength": 160}, "maxItems": 4, "uniqueItems": true},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/collection_source"}, "maxItems": 8},
+        "errors": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,95}$"}, "maxItems": 16, "uniqueItems": true}
+      }
+    },
+    "collection_source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "owner", "repository", "reference", "observed_at", "authenticated",
+        "candidate_commit", "candidate_tree", "base_commit", "workflow", "workflow_path", "event",
+        "head_branch", "pull_request", "scope", "jobs"],
+      "properties": {
+        "kind": {"enum": ["ci", "owner-report"]},
+        "owner": {"type": "string", "maxLength": 160},
+        "repository": {"type": "string", "maxLength": 255},
+        "reference": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observed_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "authenticated": {"type": "boolean"},
+        "candidate_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "candidate_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "base_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "workflow": {"type": ["string", "null"], "maxLength": 160},
+        "workflow_path": {"type": ["string", "null"], "maxLength": 240},
+        "event": {"type": "string", "maxLength": 64},
+        "head_branch": {"type": ["string", "null"], "maxLength": 160},
+        "pull_request": {"type": ["integer", "null"], "minimum": 1, "maximum": 1000000000},
+        "scope": {"type": "string", "maxLength": 160},
+        "jobs": {"type": "array", "items": {"$ref": "#/$defs/collection_job"}, "maxItems": 16}
+      }
+    },
+    "collection_job": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "status", "conclusion", "checkout", "scope", "disposition"],
+      "properties": {
+        "id": {"type": ["string", "null"], "maxLength": 32},
+        "name": {"type": "string", "maxLength": 160},
+        "status": {"type": ["string", "null"], "maxLength": 64},
+        "conclusion": {"type": ["string", "null"], "maxLength": 64},
+        "checkout": {"enum": ["EXACT_CANDIDATE", "SYNTHETIC_MERGE", "UNKNOWN"]},
+        "scope": {"enum": ["COMPLETE", "INCOMPLETE", "MISSING", "PARTIAL"]},
+        "disposition": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]}
+      }
+    },
     "source": {
       "type": "object", "additionalProperties": false,
       "required": ["candidate_commit", "candidate_tree", "base_commit", "base_tree", "checkout", "workspace_state", "untracked", "ignored", "shallow", "repository"],

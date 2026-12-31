@@ -235,7 +235,7 @@ tasks:
         tests/dev/test_assurance_readiness.py
 
   lite:dev:assurance:readiness:
-    desc: 'Read exact candidate obligations and advisory readiness without dispatch'
+    desc: 'Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation'
     silent: true
     cmds:
       - '{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness --options={{shellQuote .CLI_ARGS}}'

@@ -118,7 +118,7 @@
     },
     {
       "label": "Pocket Lab Lite · Assurance: Release readiness",
-      "detail": "Read exact candidate obligations without dispatch or authorization.",
+      "detail": "Read exact candidate obligations without dispatch or authorization; use the CLI's explicit --ci-run for one authenticated read-only observation.",
       "type": "process",
       "command": "task",
       "args": ["lite:dev:assurance:readiness"],

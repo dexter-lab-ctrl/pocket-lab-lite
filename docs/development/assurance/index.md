@@ -45,7 +45,8 @@ A reported PASS may be stale and cleanup is separate. Uninitialized, inaccessibl
 cannot establish success. Use the existing controller status and Storage recovery routes for reconciliation.
 
 M10 readiness is an advisory projection over exact candidate identity, dynamic obligations and supported
-receipts. It distinguishes source/fixture review from release, native, lifecycle and Owner evidence;
+receipts. Use an explicit `--ci-run RUN_ID` only for one authenticated read-only GitHub observation;
+it distinguishes source/fixture review from release, native, lifecycle and Owner evidence;
 `READY FOR SCOPED OWNER REVIEW` never grants execution authorization. See the [Increment E runbook](qualification-e.md).
 
 **Source implementation only · UNVALIDATED**. Existing approval, profile, lease and production boundaries apply.

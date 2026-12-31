@@ -15,7 +15,8 @@ from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
 from assurance_edge import COMMANDS as EDGE_READS
 from assurance_remote_view import COMMANDS as REMOTE_READS
 from assurance_performance import FORMATS as EDGE_FORMATS
-from assurance_readiness import COMMANDS as READINESS_READS
+from assurance_readiness import (CI_RUN_SELECTOR, COMMANDS as READINESS_READS,
+                                 OWNER_SELECTOR)
 
 MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, *REMOTE_READS, *READINESS_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
@@ -51,6 +52,8 @@ def options(args):
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument("--ci-run")
+    parser.add_argument("--owner")
     parser.add_argument("--lane", choices=[row.id for row in LANES], default=None)
     parser.add_argument("--shell", choices=("bash", "zsh"), default="bash")
     parser.add_argument("--as-of")
@@ -100,13 +103,19 @@ def options(args):
     if parsed.command in READINESS_READS:
         flags = [v.split("=", 1)[0] for v in args[1:] if v.startswith("-")]
         allowed = {"--base", "--candidate", "--details", "--format", "--intent", "--as-of",
-                   "--export", "--run", "--baseline-run"}
+                   "--export", "--run", "--baseline-run", "--ci-run", "--owner"}
         if set(flags) - allowed or len(flags) != len(set(flags)):
             parser.error("unsupported readiness selector")
+        if parsed.ci_run and not CI_RUN_SELECTOR.fullmatch(parsed.ci_run):
+            parser.error("invalid CI run selector")
+        if parsed.owner and not OWNER_SELECTOR.fullmatch(parsed.owner):
+            parser.error("invalid fixed owner selector")
         if parsed.command == "readiness:compare" and bool(parsed.run) != bool(parsed.baseline_run):
             parser.error("comparison requires both report IDs")
         if parsed.command == "readiness:compare" and parsed.export:
             parser.error("comparison cannot export")
+        if parsed.command == "readiness:compare" and (parsed.ci_run or parsed.owner):
+            parser.error("comparison cannot perform live evidence lookup")
         if parsed.command != "readiness:compare" and (parsed.run or parsed.baseline_run):
             parser.error("report IDs require readiness:compare")
     parsed.intent = parsed.intent or "development"
@@ -125,9 +134,15 @@ def observe(command, args):
     if command in READINESS_READS:
         import assurance_readiness
         from assurance_plan import schema
-        value = (assurance_readiness.comparison(ROOT, args) if command == "readiness:compare" else
-                 assurance_readiness.assess(ROOT, args.base, args.candidate, args.intent,
-                                            as_of=args.as_of, command=command))
+        if command == "readiness:compare":
+            value = assurance_readiness.comparison(ROOT, args)
+        else:
+            evidence, collection = assurance_readiness.collect_evidence(
+                ROOT, args.base, args.candidate, args.intent, as_of=args.as_of,
+                ci_run=args.ci_run, owner=args.owner)
+            value = assurance_readiness.assess(
+                ROOT, args.base, args.candidate, args.intent, as_of=args.as_of,
+                command=command, evidence=evidence, collection=collection)
         if args.export and command != "readiness:compare":
             value = assurance_readiness.export_report(value)
         schema(ROOT, "readiness", value)
