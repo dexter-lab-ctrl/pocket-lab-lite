@@ -1184,6 +1184,7 @@ No current environment values are read or emitted. Secret-like names are classif
 | `SOURCE_GENERATED_AT` | configuration | source-defined or empty | no | component-dependent | scripts/docs/graphviz/generate_lite_architecture.py, scripts/docs/graphviz/generate_lite_diagrams.py, scripts/docs/knowledge/generate_knowledge.py, scripts/docs/lite/generate_contracts.py, scripts/docs/lite/generate_docs.py, scripts/docs/lite/generate_platform_catalogs.py, scripts/docs/runtime/generate_termux_runtime_docs.py, scripts/docs/sqlite/generate_schemaspy.py |
 | `SOURCE_GLOBS` | configuration | source-defined or empty | no | component-dependent | scripts/docs/generate_policy_evidence.py |
 | `SOURCE_HEAD` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/dev_storage_c3_custodian.py, scripts/dev/lite/dev_storage_c3_retained.py |
+| `SOURCE_IDENTITY_VERIFIED` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_readiness.py |
 | `SOURCE_LINK_ONLY` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/assurance_remote_cases.py |
 | `SOURCE_MATERIALIZATION_RELATIVE` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |
 | `SOURCE_MATERIALIZATION_REUSED` | configuration | source-defined or empty | no | component-dependent | scripts/dev/lite/qualification_host_enrollment.py |

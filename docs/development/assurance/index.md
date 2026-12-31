@@ -5,6 +5,7 @@ A plan recommends work for a source change. A contract records the conditions un
 existing controller may be asked to prepare a disposable run.
 
 [Architecture](architecture.md) · [Plan a change](planning.md) · [Run contracts](contracts.md) ·
+[Release readiness and continuous qualification](qualification-e.md) ·
 [Reference](../../generated/development/assurance/reference.md) · [Troubleshooting](troubleshooting.md)
 
 Start with [remote security qualification](remote.md) to choose the right perspective and identify missing proof.
@@ -24,6 +25,8 @@ task lite:dev:assurance:doctor -- --lane backend --details
 task lite:dev:assurance:doctor -- --lane docs --format json
 task lite:dev:assurance:status
 task lite:dev:assurance:history
+task lite:dev:assurance:readiness -- --base main --candidate HEAD --intent qualification
+task lite:dev:assurance:readiness:checklist -- --base main --candidate HEAD --intent release
 ```
 
 Choose a number or use the supported arrow keys and Enter. Q cancels. Each view returns to the menu.
@@ -40,6 +43,11 @@ remains deferred until independently approved and observed. No console selection
 History reads up to eight retained coordinated manifests from a window of 64 entries.
 A reported PASS may be stale and cleanup is separate. Uninitialized, inaccessible or removed evidence
 cannot establish success. Use the existing controller status and Storage recovery routes for reconciliation.
+
+M10 readiness is an advisory projection over exact candidate identity, dynamic obligations and supported
+receipts. Use an explicit `--ci-run RUN_ID` only for one authenticated read-only GitHub observation;
+it distinguishes source/fixture review from release, native, lifecycle and Owner evidence;
+`READY FOR SCOPED OWNER REVIEW` never grants execution authorization. See the [Increment E runbook](qualification-e.md).
 
 **Source implementation only · UNVALIDATED**. Existing approval, profile, lease and production boundaries apply.
 

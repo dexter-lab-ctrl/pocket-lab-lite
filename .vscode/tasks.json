@@ -117,6 +117,30 @@
       "problemMatcher": []
     },
     {
+      "label": "Pocket Lab Lite · Assurance: Release readiness",
+      "detail": "Read exact candidate obligations without dispatch or authorization; use the CLI's explicit --ci-run for one authenticated read-only observation.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:readiness"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Readiness checklist",
+      "detail": "Review bounded next-safe actions for unresolved obligations.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:readiness:checklist"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: M10 regression",
+      "detail": "Run deterministic release-readiness and comparison fixtures.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:readiness:regression"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Console",
       "detail": "Discover assurance routes without executing them",
       "type": "process",

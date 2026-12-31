@@ -15,7 +15,7 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 331 |
+| Development loop | 336 |
 | Documentation loop | 66 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 51 |
@@ -5092,6 +5092,36 @@ Explain a local base-to-candidate change without executing tests
 ## `lite:dev:assurance:plan:check`
 
 Check a canonical exported plan from stdin against the selected refs
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:readiness`
+
+Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:readiness:checklist`
+
+Print the bounded next-safe-step readiness checklist
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:readiness:compare`
+
+Compare two private digest-addressed readiness exports without waiving gates
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:readiness:explain`
+
+Explain readiness evidence, ownership and fail-closed blockers
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:readiness:regression`
+
+Run deterministic M10 readiness and continuous-qualification fixtures
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 

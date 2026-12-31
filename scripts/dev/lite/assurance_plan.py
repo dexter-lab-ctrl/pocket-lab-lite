@@ -18,6 +18,7 @@ from assurance_source import MAX_REPORT, canonical, decode, digest, git, read, w
 MODEL = "scripts/docs/enterprise/change_advisor.py"
 POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_catalog.py",
           "scripts/dev/lite/assurance_source.py", "scripts/docs/storage/source.py",
+          "scripts/dev/lite/assurance_readiness.py", "contracts/assurance/readiness.schema.json",
           "scripts/dev/lite/assurance_trace.py", "scripts/dev/lite/assurance_inputs.py",
           "scripts/dev/lite/assurance_results.py", "scripts/dev/lite/assurance_experiments.py",
           "scripts/dev/lite/assurance_invariants.py", "contracts/assurance/trace.schema.json",

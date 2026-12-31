@@ -45269,7 +45269,7 @@
       "feature_journey_count": 8,
       "implementation_status": "implemented",
       "live_runtime": false,
-      "page_count": 647,
+      "page_count": 648,
       "top_level": [
         "start-here",
         "use",
@@ -53165,7 +53165,7 @@
       "fingerprints": {
         "architecture": "2515274074f9a748d09b3cee932f49188122cff8f0964dee1647c20ea57b7444",
         "asyncapi": "8c97ce492e34b2671e8155c0a6d11b3951f1a95c5c80f399c0bea24591755153",
-        "documentation": "d6f730bf0a136c4b1f0403bc9d25513ba759a8bc83ee4376112289ded2017e35",
+        "documentation": "e6a868e7ee3677e257e8abf8542a9794fc092430917e26c135865efc2c2de11b",
         "openapi": "5011fe9ab0d54eaf98db07f54af4eda4e40d50c630fb7d71c98ff5aadecd71c9",
         "operational_health": "0479ef6da0956c1095ed97f78b6a0fa24eaee5237777667191516076df53c1d0"
       },
@@ -108797,7 +108797,212 @@
         "audience": "developer",
         "captures_runtime": false,
         "commands": [
-          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py"
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:readiness",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:checklist --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:readiness:checklist",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Print the bounded next-safe-step readiness checklist",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "gate-defined",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:compare --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:readiness:compare",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Compare two private digest-addressed readiness exports without waiving gates",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:explain --options={{shellQuote .CLI_ARGS}}"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "scripts/dev/lite/assurance.py"
+        ],
+        "name": "lite:dev:assurance:readiness:explain",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Explain readiness evidence, ownership and fail-closed blockers",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_readiness.py"
+        ],
+        "dependencies": [],
+        "environment": [],
+        "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+        "expected_runtime_class": "bounded",
+        "failure_modes": [
+          "dependency task failure",
+          "missing required local tool or evidence",
+          "command failure"
+        ],
+        "generated_artifacts": [],
+        "implementation_status": "implemented",
+        "inputs": [
+          "tests/dev/test_assurance_readiness.py"
+        ],
+        "name": "lite:dev:assurance:readiness:regression",
+        "outputs": [],
+        "promotes_evidence": false,
+        "purpose": "Run deterministic M10 readiness and continuous-qualification fixtures",
+        "related_tasks": [],
+        "repository_mutation": false,
+        "requires_termux": false,
+        "requires_wsl2": false,
+        "runtime_mutation": false,
+        "safe_local": true,
+        "side_effects": {
+          "network_or_external_tools": false,
+          "repository_mutation": false,
+          "runtime_mutation": false
+        },
+        "source": "tasks/Taskfile.lite.yml",
+        "validation_outcome": "not-a-validation-task",
+        "workflow_group": "Development loop"
+      },
+      {
+        "aliases": [],
+        "assurance_reference": "../../development/assurance/reference.md#commands",
+        "audience": "developer",
+        "captures_runtime": false,
+        "commands": [
+          "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py tests/dev/test_assurance_readiness.py"
         ],
         "dependencies": [],
         "environment": [],
@@ -108814,6 +109019,7 @@
           "tests/dev/test_assurance_contract.py",
           "tests/dev/test_assurance_doctor.py",
           "tests/dev/test_assurance_plan.py",
+          "tests/dev/test_assurance_readiness.py",
           "tests/docs/test_assurance_reference.py"
         ],
         "name": "lite:dev:assurance:regression",
@@ -138770,5 +138976,5 @@
   },
   "schema_version": "2.0.0",
   "source_commit": "uncommitted",
-  "source_fingerprint": "cd90d3e1a9c36dfa05a8542bafbe92cc2800fdd7b5fd51e6665ea7da9d6a0273"
+  "source_fingerprint": "369faa34e23f7406aa1b75b6a55fd8595a6e0a9e8f705458f42ef11affc1de54"
 }

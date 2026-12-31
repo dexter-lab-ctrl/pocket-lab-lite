@@ -60,12 +60,17 @@ COMMANDS = {
     "plan:check": "Matching plan options and canonical plan on stdin",
     "contract:describe": "--base REF --candidate REF --lane controller. Optional --export",
     "contract:check": "Matching refs and controller proposal on stdin",
+    "readiness": "--base REF --candidate REF --intent development, qualification or release; optional --ci-run RUN_ID or --owner controller|isolated:RUN_ID",
+    "readiness:explain": "Readiness with evidence ownership, reason codes, collection source and next safe actions",
+    "readiness:checklist": "Readiness blockers, evidence collection state and bounded next-safe-step checklist",
+    "readiness:compare": "--baseline-run REPORT_ID --run REPORT_ID for private exported reports",
+    "readiness:regression": "Deterministic M10 readiness and comparison fixtures",
     "regression": "Bounded synthetic fixtures only",
     "diagnostics:regression": "Pytest trace and report contracts",
     "invariants:regression": "Pytest fixed seeds and disposable database",
     "resilience:regression": "Pytest fixed doubles and recovery simulation",
 }
-CASES = ("doctor", "plan", "contract", "trace", "results", "experiments", "security", "review", "performance", "edge", "remote")
+CASES = ("doctor", "plan", "contract", "trace", "results", "experiments", "security", "review", "performance", "edge", "remote", "readiness")
 
 
 def architecture(src, model, render):
@@ -83,7 +88,7 @@ def architecture(src, model, render):
     if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
             "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation",
             "security", "review", "edge", "measurement", "authority", "remote", "components",
-            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries"}:
+            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries", "readiness"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -406,6 +411,7 @@ def build(src, render=diagram_assets):
                  "scripts/docs/storage/views.py", "scripts/docs/graphviz/graphviz_renderer.py",
                  "scripts/docs/graphviz/architecture_pages.py", "scripts/docs/enterprise/change_advisor.py",
                  DEV + "assurance_catalog.py", DEV + "assurance_source.py", DEV + "storage_terminal.py",
+                 DEV + "assurance_readiness.py",
                  "tests/docs/test_assurance_reference.py", ".vscode/tasks.json"):
         src.read(path)
     nav = src.read("mkdocs.yml")
@@ -453,6 +459,8 @@ def build(src, render=diagram_assets):
                      "OBSERVATION_UNAVAILABLE means no trustworthy projection was available.",
                      table(["Change reason", "Additional lanes"],
                            [(tag, lanes) for tag, _, lanes in src.literal(DEV + "assurance_plan.py", "RULES")]),
+                     "## Readiness reason codes {#readiness-reasons}",
+                     table(["Code", "Meaning"], sorted(src.literal(DEV + "assurance_readiness.py", "REASONS").items())),
                      "## Schemas and traceability {#contracts}",
                      "Each v1 object is closed. Exact comparison binds source and policy. "
                      "Plan observations are separate. Proposal values never replace actual controller receipts."])

@@ -15,8 +15,10 @@ from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
 from assurance_edge import COMMANDS as EDGE_READS
 from assurance_remote_view import COMMANDS as REMOTE_READS
 from assurance_performance import FORMATS as EDGE_FORMATS
+from assurance_readiness import (CI_RUN_SELECTOR, COMMANDS as READINESS_READS,
+                                 OWNER_SELECTOR)
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, *REMOTE_READS, "help")
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, *REMOTE_READS, *READINESS_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -50,8 +52,11 @@ def options(args):
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--candidate", default="HEAD")
+    parser.add_argument("--ci-run")
+    parser.add_argument("--owner")
     parser.add_argument("--lane", choices=[row.id for row in LANES], default=None)
     parser.add_argument("--shell", choices=("bash", "zsh"), default="bash")
+    parser.add_argument("--as-of")
     if len(args) == 2 and args[1].startswith("--options="):
         try:
             args = [args[0], *shlex.split(args[1].split("=", 1)[1])]
@@ -95,9 +100,27 @@ def options(args):
         if parsed.intent and parsed.intent != "qualification":
             parser.error("requires qualification")
         parsed.lane = parsed.lane or "controller"
+    if parsed.command in READINESS_READS:
+        flags = [v.split("=", 1)[0] for v in args[1:] if v.startswith("-")]
+        allowed = {"--base", "--candidate", "--details", "--format", "--intent", "--as-of",
+                   "--export", "--run", "--baseline-run", "--ci-run", "--owner"}
+        if set(flags) - allowed or len(flags) != len(set(flags)):
+            parser.error("unsupported readiness selector")
+        if parsed.ci_run and not CI_RUN_SELECTOR.fullmatch(parsed.ci_run):
+            parser.error("invalid CI run selector")
+        if parsed.owner and not OWNER_SELECTOR.fullmatch(parsed.owner):
+            parser.error("invalid fixed owner selector")
+        if parsed.command == "readiness:compare" and bool(parsed.run) != bool(parsed.baseline_run):
+            parser.error("comparison requires both report IDs")
+        if parsed.command == "readiness:compare" and parsed.export:
+            parser.error("comparison cannot export")
+        if parsed.command == "readiness:compare" and (parsed.ci_run or parsed.owner):
+            parser.error("comparison cannot perform live evidence lookup")
+        if parsed.command != "readiness:compare" and (parsed.run or parsed.baseline_run):
+            parser.error("report IDs require readiness:compare")
     parsed.intent = parsed.intent or "development"
     if parsed.export:
-        if parsed.command not in ("plan", "contract:describe"):
+        if parsed.command not in ("plan", "contract:describe", *READINESS_READS):
             parser.error("invalid export")
         parsed.format = "json"
     if not parsed.format:
@@ -108,6 +131,22 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in READINESS_READS:
+        import assurance_readiness
+        from assurance_plan import schema
+        if command == "readiness:compare":
+            value = assurance_readiness.comparison(ROOT, args)
+        else:
+            evidence, collection = assurance_readiness.collect_evidence(
+                ROOT, args.base, args.candidate, args.intent, as_of=args.as_of,
+                ci_run=args.ci_run, owner=args.owner)
+            value = assurance_readiness.assess(
+                ROOT, args.base, args.candidate, args.intent, as_of=args.as_of,
+                command=command, evidence=evidence, collection=collection)
+        if args.export and command != "readiness:compare":
+            value = assurance_readiness.export_report(value)
+        schema(ROOT, "readiness", value)
+        return value
     if command in REMOTE_READS:
         import assurance_remote_view
         return assurance_remote_view.view(ROOT, args, command)
@@ -182,6 +221,10 @@ def render(view, report, details):
     if report.get("schema_version") == "assurance-remote-view/v1":
         import assurance_remote_view
         assurance_remote_view.render(view, report, details)
+        return
+    if report.get("schema_version") == "assurance-readiness/v1":
+        import assurance_readiness
+        assurance_readiness.render(view, report, details)
         return
     if report.get("schema_version") == "assurance-edge/v1":
         import assurance_edge
@@ -331,7 +374,11 @@ def display(command, args, view=None):
         except Exception:
             print("Presentation unavailable. No retry.", file=sys.stderr)
             return 2
-    return 2 if "error" in report else 1 if report.get("readiness") in ("BLOCKED", "PARTIAL") else 0
+    if "error" in report:
+        return 2
+    if report.get("schema_version") == "assurance-readiness/v1":
+        return 0 if report.get("aggregate", {}).get("decision") == "READY FOR SCOPED OWNER REVIEW" else 1
+    return 1 if report.get("readiness") in ("BLOCKED", "PARTIAL") else 0
 
 
 def main(argv=None):
