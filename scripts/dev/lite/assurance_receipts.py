@@ -15,6 +15,7 @@ REPO = "dexter-lab-ctrl/pocket-lab-lite"
 DOMAIN = ".pocketlab-dev/validation"
 LIMIT = 16384
 MAX_RUNS = 96
+MAX_CHECKOUTS = 32
 RUN = re.compile("[0-9a-f]{24}")
 COUNTS = ("selected", "required", "passed", "failed", "skipped", "blocked")
 SCHEMA = "contracts/assurance/lane-receipt.schema.json"
@@ -131,8 +132,24 @@ def bucket(root, commit, *, create=False):
         with relative_dir(dev, "validation", create=create) as validation:
             info = os.fstat(validation)
             require(info.st_uid == os.geteuid() and not info.st_mode & 0o022)
-            with relative_dir(validation, "lane-receipts/" + commit, create=create, private=True) as fd:
-                yield fd
+            with relative_dir(validation, "lane-receipts", create=create, private=True) as index:
+                if create:
+                    from dev_storage_receipts import lock
+                    # Bound new checkout partitions too. Never walk historical
+                    # receipt trees, reclaim them or change a reservation here.
+                    with lock(index):
+                        names = set()
+                        with os.scandir(index) as entries:
+                            for item in entries:
+                                require(len(names) < MAX_CHECKOUTS and SHA.fullmatch(item.name)
+                                        and item.is_dir(follow_symlinks=False))
+                                names.add(item.name)
+                        require(commit in names or len(names) < MAX_CHECKOUTS)
+                        if commit not in names:
+                            os.mkdir(commit, mode=0o700, dir_fd=index)
+                            os.fsync(index)
+                with relative_dir(index, commit, private=True) as fd:
+                    yield fd
 
 
 def keys(fd):

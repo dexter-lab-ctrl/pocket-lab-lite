@@ -74,7 +74,7 @@ REASONS = {
     "CI_ATTEMPT_INCOMPLETE": "The required CI attempt history is incomplete or ambiguous.",
     "CI_LOOKUP_UNAVAILABLE": "The explicit authenticated CI observation was unavailable; no copied status was accepted.",
     "CI_REPOSITORY_MISMATCH": "The CI run belongs to a different repository than the configured origin.",
-    "CI_RUN_BINDING_INVALID": "The CI run is not bound to the exact pull request candidate and base.",
+    "CI_RUN_BINDING_INVALID": "The run does not match the selected PR and base or exact main candidate.",
     "CI_RUN_NOT_FOUND": "The selected CI run was not found through the authenticated repository owner.",
     "CI_WORKFLOW_MISMATCH": "The CI run is not the repository's current bounded quality workflow.",
     "CI_ARTIFACT_INVALID": "The run lacks a verifiable, current job artifact or checkout binding.",
@@ -382,7 +382,7 @@ def _collect_ci(root, base, source, intent, as_of, run_id, expected_jobs):
         elif not ci.successful(job):
             status = "FAILED" if job["conclusion"] in ("failure", "timed_out", "startup_failure") else "PARTIAL"
             reason = "CI_ATTEMPT_FAILED" if status == "FAILED" else "CI_ATTEMPT_INCOMPLETE"
-        elif any(not item or item["status"] != "completed" for item in previous):
+        elif "UNKNOWN" in history or any(not item or item["status"] != "completed" for item in previous):
             status, reason = "INCOMPATIBLE", "CI_ATTEMPT_INCOMPLETE"
         else:
             try:
@@ -399,9 +399,11 @@ def _collect_ci(root, base, source, intent, as_of, run_id, expected_jobs):
                 if role == "EXACT_CANDIDATE":
                     status, reason = "VERIFIED", "EVIDENCE_VERIFIED"
                     for key, original in records.items():
-                        if "lane:" + key in evidence["receipts"]:
-                            raise ValueError("CI_LANE_CONFLICT")
-                        evidence["receipts"]["lane:" + key] = _project_lane(original, intent, hosted=True)
+                        lane = "lane:" + key
+                        if lane in evidence["receipts"]:
+                            evidence.setdefault("_lane_errors", {})[lane] = "OWNER_CONFLICT"
+                            continue
+                        evidence["receipts"][lane] = _project_lane(original, intent, hosted=True)
                 else:
                     status, reason = "INCOMPATIBLE", "CI_CHECKOUT_MISMATCH"
             except ci.ARCHIVE_ERRORS:
@@ -505,9 +507,9 @@ def _collect_owner(root, source, intent, as_of, selector):
     else:
         # M08–09 explicitly declare qualified=false. Preserve observations without
         # promoting a physical fixture, a single interaction or a worker result.
-        identifier, reference, original, cleanup = retained(root, source, selector)
+        identifier, reference, original, cleanup, when = retained(root, source, selector)
         status = "FAILED" if original in ("FAIL", "FAILED") else "PARTIAL"
-        proof = typed(identifier, status, reference, original, as_of, cleanup or "UNKNOWN",
+        proof = typed(identifier, status, reference, original, when, cleanup or "UNKNOWN",
                       "release" if kind == "security" else "native")
         proof.update(reason_code="OWNER_SCOPE_INCOMPLETE", evidence_class="UNKNOWN")
         result["security" if kind == "security" else "requirements"] = {identifier: proof}
@@ -528,6 +530,13 @@ def _join(evidence, incoming):
         for identifier, row in incoming[group].items():
             old = target.get(identifier)
             if group != "_lane_errors" and old and old != row:
+                if (old["reference"] == row["reference"] and old["digest"] == row["digest"]
+                        and old["status"] == row["status"]):
+                    # A single-run selector can also be present in lanes:current.
+                    # Keep the longer corroborated history for that same attempt.
+                    if old["attempt"] != row["attempt"] and min(old["attempt"], row["attempt"]) == 1:
+                        target[identifier] = max((old, row), key=lambda item: item["attempt"])
+                        continue
                 if old["status"] != row["status"] or old["reference"] == row["reference"]:
                     target[identifier] = dict(old, status="INCOMPATIBLE", complete=False,
                                               absent_fields=["OWNER_CONFLICT"])
@@ -634,8 +643,10 @@ def _normal_status(value):
         return "VERIFIED"
     if value in ("FAIL", "FAILED", "FAILURE", "failure", "TIMED_OUT", "STARTUP_FAILURE"):
         return "FAILED"
-    if value in ("cancelled", "CANCELLED", "skipped", "timed_out"):
-        return "PARTIAL" if value != "timed_out" else "FAILED"
+    if value in ("startup_failure", "timed_out"):
+        return "FAILED"
+    if value in ("cancelled", "CANCELLED", "skipped", "neutral", "action_required", "stale"):
+        return "STALE" if value == "stale" else "PARTIAL"
     if value in STATUSES:
         return value
     if value in ("SKIPPED", "NOT_RUN"):
@@ -1192,6 +1203,8 @@ def render(view, report, details=False):
         view.line("Collection errors | " + ", ".join(collection["errors"]), "warn")
     if details:
         for source in collection.get("sources", []):
+            for job in source["jobs"]:
+                view.line(f"  {job['name']} | {job['checkout']} | {job['conclusion']} | {job['disposition']}")
             view.line("Collection source | " + str(source.get("owner", "UNKNOWN")) +
                       " | " + str(source.get("reference", "UNKNOWN")) +
                       " | authenticated " + str(source.get("authenticated", False)).lower())
@@ -1220,6 +1233,8 @@ def render(view, report, details=False):
             view.line("  Evidence | " + evidence["status"] + " / " + evidence["kind"] + " / " + evidence["compatibility"])
             if evidence.get("evidence_class"):
                 view.line("  Scope | " + evidence["evidence_class"] + " | original " + str(evidence["original_outcome"]))
+            if evidence.get("attempt_history"):
+                view.line("  Prior attempts | " + " · ".join(evidence["attempt_history"]))
             if evidence.get("counts"):
                 view.line("  Cases | " + " · ".join(f"{k} {v}" for k, v in evidence["counts"].items()))
     if report.get("checklist"):

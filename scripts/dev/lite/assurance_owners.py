@@ -83,10 +83,15 @@ def retained(root, source, selector):
         from assurance_controls import definitions as registry
         suite, run = key.split(":")
         proof = security(root, registry(root), source, run, suite)
-        return "security:coverage", proof["receipt"], proof["worker"], proof["cleanup"]
+        return "security:coverage", proof["receipt"], proof["worker"], proof["cleanup"], proof["observed"]
     proof = device(root, source, kind, key)
+    # The remote view is deliberately a smaller contract. Recover observation
+    # time only from the original sample with the same verified member digest.
+    from assurance_performance import load
+    sample = load(root, kind, key)
+    require(sample["receipt"] == proof["receipt"] and sample["observed"])
     target = "platform:native" if kind == "physical" else "performance:matched-baseline"
-    return target, proof["receipt"], proof["status"], proof["cleanup"]
+    return target, proof["receipt"], proof["status"], proof["cleanup"], sample["observed"]
 
 
 def controller_terminal(root, source, doc):

@@ -133,3 +133,46 @@ def test_parents_and_retry_history(monkeypatch):
     page["total_count"] += 1
     receipt = collect(monkeypatch, data, job)[0]["ci"]["ci:"+job["name"]]
     assert receipt["status"] == "VERIFIED" and receipt["attempt_history"] == ["FAILED"]
+
+
+def test_unknown_previous_job_is_never_a_verified_retry(monkeypatch):
+    data, _, job, _ = provider(ci.JOBS[1], "push", attempt=2)
+    page = data[ci.API+"actions/runs/685001/jobs?filter=all&per_page=100"]
+    page["jobs"].append(dict(job, id=900, run_attempt=1, conclusion=None))
+    page["total_count"] += 1
+    receipt = collect(monkeypatch, data, job)[0]["ci"]["ci:"+job["name"]]
+    assert receipt["status"] == "INCOMPATIBLE" and receipt["attempt_history"] == ["UNKNOWN"]
+
+
+@pytest.mark.parametrize("event,copy", [("push", False), ("pull_request", False), ("push", True)])
+def test_task_member_requires_the_same_issuer_and_checkout(monkeypatch, event, copy):
+    import assurance_receipts as lanes
+    from test_assurance_receipts import synthetic
+    data, run, job, asset = provider(ci.JOBS[1], event)
+    resource = ci.API + "actions/artifacts/505/zip"
+    payload = ci.unpack(data[resource], asset["digest"])
+    source = payload["source"]
+    start, result, member = synthetic()
+    start.update({k: source[k] for k in ("checkout", "checkout_tree", "candidate", "tree",
+                                         "base", "definition", "ref_digest")})
+    start["class"] = "EXACT_CANDIDATE" if event == "push" else "PR_INTEGRATION"
+    start.update(lane="diagnostics", task=lanes.route("diagnostics")[0].task, started=NOW,
+                 provider={k: source[k] for k in ("run", "event", "job", "attempt", "workflow", "revision")})
+    if copy:
+        start["provider"]["run"] = str(run["id"] + 1)
+    result.update(start_digest=digest(start), ended=NOW)
+    payload["records"] = [dict(receipt=lanes.seal(start, result), member=member)]
+    stream = BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        archive.writestr(ci.BUNDLE, canonical(payload))
+    data[resource] = stream.getvalue()
+    asset.update(size_in_bytes=len(data[resource]), digest="sha256:" + digest(data[resource]))
+    evidence, record = collect(monkeypatch, data, job)
+    if copy:
+        assert record["jobs"][0]["checkout"] == "UNKNOWN" and evidence["receipts"] == {}
+    elif event == "push":
+        assert list(evidence["receipts"]) == ["lane:diagnostics"]
+        assert evidence["receipts"]["lane:diagnostics"]["hosted"] is True
+    else:
+        assert record["jobs"][0]["lane_results"] == {"diagnostics": "VERIFIED"}
+        assert evidence["receipts"] == {}

@@ -91,3 +91,13 @@ def test_three_jobs_preserve_scope_and_record_separate_artifacts():
         assert steps[1]["name"] == "Observe actual quality checkout"
         assert steps[-2]["id"] == "lane_upload" and steps[-2]["with"]["retention-days"] == 14
         assert steps[-1]["name"].startswith("Record lane artifact ")
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="P3 descriptor custody")
+def test_checkout_bound_preserves_prior_attempts(tmp_path, monkeypatch):
+    monkeypatch.setattr(lanes, "MAX_CHECKOUTS", 1)
+    first = lanes.begin(tmp_path, dict(checkout="a"*40))
+    with pytest.raises(ValueError):
+        lanes.begin(tmp_path, dict(checkout="b"*40))
+    with lanes.opened(tmp_path, first["checkout"], first["run"]) as (_, observed):
+        assert first == observed

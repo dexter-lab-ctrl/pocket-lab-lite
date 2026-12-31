@@ -81,3 +81,28 @@ def test_real_member_join_fails_closed_after_tampering(tmp_path, monkeypatch):
     report.write_bytes(b'{"status":"PASS"}')
     grouped, incomplete = owners.local(tmp_path, SOURCE, lanes.utc())
     assert not grouped and incomplete == {"backend"}
+
+
+def test_retained_partial_does_not_refresh_owner_timestamp(monkeypatch, seams):
+    received = "2026-01-01T00:00:00Z"
+    monkeypatch.setattr(owners, "retained", lambda *a: (
+        "platform:native", digest("physical sample"), "PASS", "PASS", received))
+    selector = "physical:" + "a"*24
+    evidence, collection = ready.collect_evidence(ROOT, "main", "HEAD", "release",
+        as_of=AS_OF, now=NOW, owner=[selector])
+    observation = evidence["requirements"]["platform:native"]
+    assert observation["observed_at"] == received and observation["status"] == "PARTIAL"
+    assert collection["sources"][0]["observed_at"] == AS_OF
+    with pytest.raises(ValueError):
+        ready.collect_evidence(ROOT, "main", "HEAD", "release", as_of=AS_OF,
+                               now=NOW, owner=[selector, selector])
+
+
+def test_single_and_grouped_observation_keep_same_terminal_history():
+    value = {"reference": digest("id"), "digest": digest("member"), "attempt": 1,
+             "status": "VERIFIED", "attempt_history": []}
+    series = dict(value, attempt=2, attempt_history=["FAILED"])
+    for first, second in [(value, series), (series, value)]:
+        evidence = {"receipts": {"lane:isolated": first}}
+        ready._join(evidence, {"receipts": {"lane:isolated": second}})
+        assert evidence["receipts"]["lane:isolated"] == series

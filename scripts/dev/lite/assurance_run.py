@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from importlib import metadata
 import os
 from pathlib import Path
 import platform
@@ -50,7 +51,13 @@ def facts(root, lane):
             candidate, tree = resolve(root, env["LANE_HEAD"])
     role = "EXACT_CANDIDATE" if candidate == actual["checkout"] else "PR_INTEGRATION"
     # Only platform classes and digests leave the owner. No environment dump.
-    environment = digest([sys.platform, platform.machine(), platform.python_version(),
+    versions = {}
+    for package in ("pytest", "pytest-timeout", "PyYAML", "jsonschema"):
+        try:
+            versions[package] = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            versions[package] = None
+    environment = digest([sys.platform, platform.machine(), platform.python_version(), versions,
                           env.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD"), env.get("PYTHONPATH"),
                           env.get("LITE_E2E_MODE"), env.get("POCKETLAB_ENV")])
     return dict(actual, repository=receipts.REPO, owner="validation", lane=lane, task=row.task,

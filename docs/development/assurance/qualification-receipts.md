@@ -32,7 +32,7 @@ The original `assurance-lane-receipt/v1` contract records an execution. M10 deri
 
 ## Custody and selectors {#receipt-selectors}
 
-The existing validation owner keeps compact observations below `.pocketlab-dev/validation/lane-receipts`. Each checkout has up to 96 attempt directories. Each member is limited to 16 KiB. A fixed private directory, owner identity, original start, case or step members and digests are checked together. Copied JSON, an arbitrary path and a typed success string are unsupported. Local same-user custody cannot establish independent publisher authority. Use the existing storage inventory, admission, reservation, recovery and retention rules. Leave disputed runs intact. Never force-clear a reservation. Unsupported filesystem guarantees leave evidence unavailable.
+The existing validation owner keeps compact observations below `.pocketlab-dev/validation/lane-receipts`. A workspace holds up to 32 checkout partitions with up to 96 attempt directories each. At the cap, new evidence is unavailable pending owner review. Each member is limited to 16 KiB. A fixed private directory, owner identity, original start, case or step members and digests are checked together. Copied JSON, an arbitrary path and a typed success string are unsupported. Local same-user custody cannot establish independent publisher authority. Use the existing storage inventory, admission, reservation, recovery and retention rules. Leave disputed runs intact. Never force-clear a reservation. Unsupported filesystem guarantees leave evidence unavailable.
 
 Use up to six different `--owner` selections and at most one `--ci-run`. Run IDs come from the owning tool. No selectors means no network or retained-run lookup. The report never dispatches a listed task.
 
