@@ -25998,7 +25998,6 @@
         ".github/workflows/release-dist.yml",
         "scripts/dev/lite/publish_trusted_release.py",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
-        "scripts/dev/lite/release_preflight.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
@@ -26148,7 +26147,8 @@
       "source": [
         ".github/workflows/release-dist.yml",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
-        "scripts/dev/lite/sign_trusted_release_candidate.py"
+        "scripts/dev/lite/sign_trusted_release_candidate.py",
+        "tests/dev/test_assurance_release_hold.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

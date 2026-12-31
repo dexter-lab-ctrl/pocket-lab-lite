@@ -7,7 +7,7 @@ confidence: source-derived
 generated: true
 generator: scripts/docs/assurance_reference.py
 schema_revision: 1
-source_fingerprint: b8ea29f12721bf42e56c163ff3ad3dba759fe2808e3f481159ac0937080e07a0
+source_fingerprint: 5539904033275404f7a84f17deb37d9e0a5a0518467d28519ab733a2ce447d50
 validation_status: generated
 ---
 
@@ -47,7 +47,7 @@ Use Task and the project venv. Append options after `--`. Read routes support `-
 | `task lite:dev:assurance:readiness:compare` | Compare two private digest-addressed readiness exports without waiving gates | --baseline-run REPORT_ID --run REPORT_ID for private exported reports | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:explain` | Explain readiness evidence, ownership and fail-closed blockers | Readiness with evidence ownership, reason codes, collection source and next safe actions | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:regression` | Run deterministic M10 readiness and continuous-qualification fixtures | Deterministic M10 readiness and comparison fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
-| `task lite:dev:assurance:receipts:regression` | Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence | Synthetic receipt, custody, CI and publication refusal fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:receipts:regression` | Exercise exact lane ownership, checkout scopes and the protected release hold boundary | Synthetic receipt, custody, CI and publication refusal fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:regression` | Run bounded offline console, planner, proposal and documentation fixtures | Bounded synthetic fixtures only | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:doctor` | Show local prerequisites and unverified target roles | Local only. Optional --suite NAME --perspective S1..S6 --scenario ID | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:plan` | Map registered scenarios to source and required evidence | Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
@@ -304,9 +304,9 @@ Compares exact expectations. [assurance_contract.py](https://github.com/dexter-l
 
 Reconciles the requested run and its actual checkout. [assurance_ci.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_ci.py)
 
-### Publisher preflight {#component-publisher}
+### Publisher boundary hold {#component-publisher}
 
-Requires independent proof before protected effects. [release_preflight.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/release_preflight.py)
+Refuses protected effects while Workstream 3 authority is deferred. [release_scope_hold.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/release_scope_hold.py)
 
 ### Release readiness {#component-readiness}
 

@@ -509,9 +509,9 @@ generator_version: 3
 <article class="pl-repository-card"><code>tests/dev/test_assurance_performance.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_performance.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_plan.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_plan.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_producers.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_producers.py</span></div></article>
-<article class="pl-repository-card"><code>tests/dev/test_assurance_publisher.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_publisher.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_readiness.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_readiness.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_receipts.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_receipts.py</span></div></article>
+<article class="pl-repository-card"><code>tests/dev/test_assurance_release_hold.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_release_hold.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_remote.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_remote_fixture.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote_fixture.py</span></div></article>
 <article class="pl-repository-card"><code>tests/dev/test_assurance_remote_transport.py</code><div class="pl-chip-list"><span class="pl-chip">test:tests/dev/test_assurance_remote_transport.py</span></div></article>

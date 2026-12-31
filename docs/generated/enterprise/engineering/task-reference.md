@@ -15,12 +15,12 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 337 |
-| Documentation loop | 67 |
+| Development loop | 336 |
+| Documentation loop | 66 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 51 |
 | Security-analysis loop | 41 |
-| Release loop | 30 |
+| Release loop | 32 |
 | Recovery-diagnostics loop | 38 |
 
 ## `default`
@@ -5161,7 +5161,7 @@ Run deterministic M10 readiness and continuous-qualification fixtures
 
 ## `lite:dev:assurance:receipts:regression`
 
-Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence
+Exercise exact lane ownership, checkout scopes and the protected release hold boundary
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 

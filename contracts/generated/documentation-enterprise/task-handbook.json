@@ -13570,7 +13570,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_publisher.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py"
       ],
       "dependencies": [],
       "environment": [],
@@ -13587,27 +13587,27 @@
         "tests/dev/test_assurance_ci.py",
         "tests/dev/test_assurance_owners.py",
         "tests/dev/test_assurance_producers.py",
-        "tests/dev/test_assurance_publisher.py",
-        "tests/dev/test_assurance_receipts.py"
+        "tests/dev/test_assurance_receipts.py",
+        "tests/dev/test_assurance_release_hold.py"
       ],
       "name": "lite:dev:assurance:receipts:regression",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence",
+      "purpose": "Exercise exact lane ownership, checkout scopes and the protected release hold boundary",
       "related_tasks": [],
-      "repository_mutation": false,
+      "repository_mutation": true,
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
       "safe_local": true,
       "side_effects": {
         "network_or_external_tools": false,
-        "repository_mutation": false,
+        "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.lite.yml",
       "validation_outcome": "not-a-validation-task",
-      "workflow_group": "Development loop"
+      "workflow_group": "Release loop"
     },
     {
       "aliases": [],
@@ -13615,7 +13615,7 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py assurance {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py tests/dev/test_assurance_readiness.py tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_publisher.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py assurance {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py tests/dev/test_assurance_readiness.py tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py"
       ],
       "dependencies": [],
       "environment": [
@@ -13637,9 +13637,9 @@
         "tests/dev/test_assurance_owners.py",
         "tests/dev/test_assurance_plan.py",
         "tests/dev/test_assurance_producers.py",
-        "tests/dev/test_assurance_publisher.py",
         "tests/dev/test_assurance_readiness.py",
         "tests/dev/test_assurance_receipts.py",
+        "tests/dev/test_assurance_release_hold.py",
         "tests/docs/test_assurance_reference.py"
       ],
       "name": "lite:dev:assurance:regression",
@@ -13647,19 +13647,19 @@
       "promotes_evidence": false,
       "purpose": "Run bounded offline console, planner, proposal and documentation fixtures",
       "related_tasks": [],
-      "repository_mutation": false,
+      "repository_mutation": true,
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
       "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
-        "repository_mutation": false,
+        "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.lite.yml",
       "validation_outcome": "not-a-validation-task",
-      "workflow_group": "Documentation loop"
+      "workflow_group": "Release loop"
     },
     {
       "aliases": [],

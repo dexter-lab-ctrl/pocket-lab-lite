@@ -17493,7 +17493,6 @@
       "runtime_readers": [
         "scripts/dev/lite/publish_trusted_release.py",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
-        "scripts/dev/lite/release_preflight.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
       ],
       "safe_default": "source-defined or empty",
