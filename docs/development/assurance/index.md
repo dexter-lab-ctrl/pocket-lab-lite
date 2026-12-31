@@ -7,6 +7,12 @@ existing controller may be asked to prepare a disposable run.
 [Architecture](architecture.md) · [Plan a change](planning.md) · [Run contracts](contracts.md) ·
 [Reference](../../generated/development/assurance/reference.md) · [Troubleshooting](troubleshooting.md)
 
+Start with [remote security qualification](remote.md) to choose the right perspective and identify missing proof.
+Use [advanced device validation](advanced.md) to connect a scenario to a product assertion, its limits and the evidence still needed.
+For a retained run, [review security evidence](security.md) or [compare edge measurements](edge.md).
+Use the [Increment D runbook](qualification-d.md) for independent verification. A plan, finding,
+measurement, trace or review proposal cannot grant execution authority.
+
 ## First five minutes
 
 From the repository root use the project's development virtual environment and Task.

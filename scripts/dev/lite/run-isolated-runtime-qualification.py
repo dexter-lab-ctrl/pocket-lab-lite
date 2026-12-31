@@ -1774,6 +1774,29 @@ class QualificationRun:
         )
         return {"status": "PASS" if within_budget else "FAIL", "budget": budget, "observed": observed}
 
+    def _isolation_observation(self, manifest):
+        """Bind existing Dev-PC observations without exporting paths, process IDs or arguments."""
+        try:
+            root, state = self.paths.root, self.paths.state
+            if (root.is_symlink() or state.is_symlink() or not _safe_under(state, root)
+                    or not state.is_dir() or not self.nats or not self.nats.process):
+                return None
+            private = []
+            for path in (root, state):
+                info = path.stat()
+                private.append((info.st_dev, info.st_ino))
+            def pin(data):
+                return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"),
+                                                 ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+            anchor = pin([self.run_id, self.candidate_sha, private])
+            broker = self.nats.process.is_owned()
+            facts = {k: manifest[k] for k in ("run_id", "candidate_sha", "qualification_mode",
+                     "isolation_preflight", "process_provenance", "candidate_components", "auth_profile",
+                     "endpoint_classes", "scenarios", "started_at", "finished_at", "status")}
+            return {"state": anchor, "broker_owned": broker, "receipt": pin([anchor, broker, facts])}
+        except (OSError, TypeError, ValueError, RuntimeError):
+            return None
+
     def _write_manifest(self, status: str, error: str | None = None) -> Path:
         process_provenance = {
             "api": self.api.sha_provenance(self.paths.worktree) if self.api else {"running": False},
@@ -1811,6 +1834,7 @@ class QualificationRun:
             "error": error,
             "sanitized": True,
         }
+        manifest["isolation_observation_v1"] = self._isolation_observation(manifest)
         path = self.paths.evidence / "qualification-manifest.json"
         path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         path.chmod(0o600)

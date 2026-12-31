@@ -1,4 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
+import { createHash, randomUUID } from 'node:crypto';
+import { lstatSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -88,6 +90,38 @@ function sourceCommit() {
     // Fall through to the fail-closed error below.
   }
   throw new Error('UI performance evidence requires an exact 40-character source commit.');
+}
+
+// The configured PR head can differ from the runner checkout. Never relabel a merge checkout.
+let checkout: { commit: string; tree: string } | null | undefined;
+const collection = randomUUID();
+function sourceBinding() {
+  if (checkout === undefined) {
+    try {
+      const [commit, tree] = execFileSync('git', ['rev-parse', 'HEAD', 'HEAD^{tree}'],
+        { encoding: 'utf8', timeout: 2000, maxBuffer: 256, stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(/\s+/);
+      checkout = { commit, tree };
+    } catch { checkout = null; }
+  }
+  return checkout;
+}
+
+const methods = new Map<string, string>();
+function methodBinding(info: TestInfo) {
+  const known = methods.get(info.file);
+  if (known) return known;
+  try {
+    const hash = createHash('sha256');
+    for (const file of [info.file, 'tests/e2e/lite-performance-helpers.ts', 'playwright.config.ts',
+      'src/performance/litePerformanceBudget.js', 'package-lock.json']) {
+      const stat = lstatSync(file);
+      if (!stat.isFile() || stat.size > 4_000_000) return null;
+      hash.update(createHash('sha256').update(readFileSync(file)).digest());
+    }
+    const value = hash.digest('hex');
+    if (methods.size < 64) methods.set(info.file, value);
+    return value;
+  } catch { return null; }
 }
 
 export async function installLiteFrameSampler(page: Page) {
@@ -341,8 +375,20 @@ export async function measureLiteInteraction(
     warmupFrames: 3,
   });
 
+  const browser = page.context().browser();
   const report = {
     schema_version: LITE_PERFORMANCE_SCHEMA_VERSION,
+    measurement_v1: {
+      checkout: sourceBinding(), method: methodBinding(testInfo), collection,
+      hosted: process.env.GITHUB_ACTIONS === 'true', browser: browser?.version() ?? null,
+      engine: browser?.browserType().name() ?? null, platform: process.platform, arch: process.arch,
+      runtime: process.versions.node, viewport: page.viewportSize(), settle_ms: settleMs,
+      theme: await page.evaluate(() => {
+        const theme = document.documentElement.getAttribute('data-theme');
+        return theme === 'dark' || theme === 'light' || theme === 'daylight' ? theme : null;
+      }).catch(() => null),
+      attempt: testInfo.retry + 1, repetition: testInfo.repeatEachIndex, observed: new Date().toISOString(),
+    },
     interaction: name,
     performance_evidence_id: evidenceId ? sanitizeLitePerformanceName(evidenceId) : null,
     mode,

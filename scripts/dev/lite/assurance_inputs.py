@@ -26,7 +26,6 @@ MAX_ROWS = 512
 
 
 def read_owned(root, kind, key):
-    from dev_storage_fs import absolute_dir, relative_dir, require_private, open_member, stat_key
     private = kind in ("controller", "isolated", "security")
     if kind in ("controller", "isolated"):
         require(RUN.fullmatch(key))
@@ -46,8 +45,17 @@ def read_owned(root, kind, key):
     else:
         require(kind in FILES)
         directory, name = ".pocketlab-dev/validation", FILES[kind]
+    raw = member(root, directory, name, private=private, private_dir=private and kind != "security")
+    if kind in FILES and key:
+        require(key == digest(raw))
+    return raw
+
+
+def member(root, directory, name, *, private=True, private_dir=False):
+    """For fixed producer members only. Callers validate selectors before joining."""
+    from dev_storage_fs import absolute_dir, relative_dir, require_private, open_member, stat_key
     with absolute_dir(root) as repo, relative_dir(repo, directory) as parent:
-        if private and kind != "security":
+        if private_dir:
             require_private(parent)
         else:
             # Validation and security producers can use a 0755 directory.
@@ -60,8 +68,6 @@ def read_owned(root, kind, key):
             with os.fdopen(os.dup(fd), "rb") as stream:
                 raw = stream.read(MAX_BYTES + 1)
             require(len(raw) == before.st_size and stat_key(before) == stat_key(os.fstat(fd)))
-    if kind in FILES and key:
-        require(key == digest(raw))
     return raw
 
 

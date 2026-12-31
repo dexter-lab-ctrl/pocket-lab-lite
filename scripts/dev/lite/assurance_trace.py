@@ -234,10 +234,23 @@ def snapshot(**kwargs):
 
 def restore_fixture(root, scope, identity, value):
     """Rebuild a typed local pytest observation. Never render free-form property content."""
+    return _restore(root, scope, identity, value, tuple(LAYERS))
+
+
+PRODUCT_STAGES = ("runner", "assertion", "cleanup")
+
+
+def restore_product(root, scope, value):
+    """Only the local product fixture may use this narrower capture."""
+    require(scope.owner == "fixture" and isinstance(value, dict))
+    return _restore(root, scope, value["identity"], value, PRODUCT_STAGES)
+
+
+def _restore(root, scope, identity, value, stages):
     from assurance_plan import schema
     schema(root, "trace", value)
     require(value["scope"] == vars(scope) and identity == value["identity"])
-    require(value["stages"] == list(LAYERS) and scope.target == "fixture")
+    require(value["stages"] == list(stages) and scope.target == "fixture")
     base = []
     for ordinal, item in enumerate(value["nodes"]):
         owner, fields = LAYERS[item["stage"]]
@@ -247,7 +260,7 @@ def restore_fixture(root, scope, identity, value):
         if stamp is not None:
             require(datetime.fromisoformat(stamp).astimezone(timezone.utc).isoformat(timespec="seconds") == stamp)
         base.append({k: v for k, v in item.items() if k not in ("id", "parent", "relation", "basis")})
-    state = Capture(scope, tuple(LAYERS), time.monotonic_ns(), tuple(base), value["rejected"], value["truncated"])
+    state = Capture(scope, stages, time.monotonic_ns(), tuple(base), value["rejected"], value["truncated"])
     token = CURRENT.set(state)
     try:
         expected = project(interrupted=value["interrupted"])

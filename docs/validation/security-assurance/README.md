@@ -13,6 +13,9 @@ server-owned assurance workflow that joins static evidence, supply-chain
 evidence, configuration checks, runtime API checks, control-plane checks, and
 reviewed threat scenarios.
 
+Already have a retained run? [Review the evidence](../../development/assurance/security.md)
+to inspect coverage and proposed fixes without requesting another execution.
+
 ## What it protects
 
 The harness helps establish that these boundaries are real in the deployed

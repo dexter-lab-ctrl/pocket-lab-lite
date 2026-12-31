@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
+import secrets
 import ipaddress
 import json
 import os
@@ -141,6 +143,8 @@ def _ssh_config() -> dict[str, str]:
     known_hosts = config.get("userknownhostsfile", "")
     if not known_hosts or known_hosts.casefold() in {"/dev/null", "none"}:
         raise RuntimeTunnelError("runtime_ssh_alias_hostkey_store_invalid")
+    if {"localforward", "remoteforward", "dynamicforward"}.intersection(config):
+        raise RuntimeTunnelError("runtime_ssh_alias_forward_unsafe")
     return config
 
 
@@ -236,6 +240,10 @@ def discover_runtime_facts() -> tuple[dict[str, Any], dict[str, str]]:
         "-o", "IdentitiesOnly=yes",
         "-o", "PreferredAuthentications=publickey",
         "-o", "PermitLocalCommand=no",
+        "-o", "ControlMaster=no", "-o", "ControlPath=none",
+        "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
+        "-o", "ForkAfterAuthentication=no",
+        "-o", "ClearAllForwardings=yes",
         SSH_ALIAS,
         REMOTE_DISCOVERY,
     ])
@@ -249,6 +257,7 @@ def build_tunnel_argv(
     config: Mapping[str, str],
     *,
     include_caddy_http: bool = False,
+    route: str = "combined",
 ) -> list[str]:
     server_ip = _safe_server_ipv4(str(facts.get("server_phone_ip") or ""))
     tailscale_ip = _tailnet_ipv4(str(facts.get("tailscale_ipv4") or ""))
@@ -270,13 +279,20 @@ def build_tunnel_argv(
         "-o", "IdentitiesOnly=yes",
         "-o", "PreferredAuthentications=publickey",
         "-o", "PermitLocalCommand=no",
+        "-o", "ControlMaster=no", "-o", "ControlPath=none",
+        "-o", "ForwardAgent=no", "-o", "ForwardX11=no",
+        "-o", "ForkAfterAuthentication=no",
         "-o", f"Hostname={server_ip}",
         "-p", str(server_port),
         "-l", remote_user,
     ]
+    ports = _ports(route, include_caddy_http)
     for local_port, (remote_host, remote_port) in LOCAL_FORWARD_MAP.items():
+        if local_port not in ports:
+            continue
         argv.extend(["-L", f"127.0.0.1:{local_port}:{remote_host}:{remote_port}"])
-    argv.extend(["-L", f"127.0.0.1:{CADDY_LOCAL_PORT}:{tailscale_ip}:{CADDY_REMOTE_PORT}"])
+    if CADDY_LOCAL_PORT in ports:
+        argv.extend(["-L", f"127.0.0.1:{CADDY_LOCAL_PORT}:{tailscale_ip}:{CADDY_REMOTE_PORT}"])
     if include_caddy_http:
         # The qualification candidate uses the Server Phone's loopback Caddy
         # listener.  This preserves the normal Caddy -> FastAPI route and
@@ -296,9 +312,14 @@ def _port_open(port: int) -> bool:
         return False
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def _api_ready() -> bool:
     request = urllib.request.Request(API_HEALTH, headers={"Accept": "application/json"})
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     try:
         with opener.open(request, timeout=2.0) as response:
             return int(response.status) == 200
@@ -321,7 +342,7 @@ def _caddy_http_ready() -> bool:
         f"http://127.0.0.1:{CADDY_HTTP_LOCAL_PORT}/health",
         headers={"Accept": "application/json", "Cache-Control": "no-cache"},
     )
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     try:
         with opener.open(request, timeout=2.0) as response:
             return int(response.status) == 200
@@ -329,171 +350,257 @@ def _caddy_http_ready() -> bool:
         return False
 
 
-def _write_state(
-    facts: Mapping[str, Any],
-    *,
-    created_by_harness: bool,
-    pid: int | None,
-    local_forward_ports: list[int] | None = None,
-) -> None:
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    os.chmod(STATE_FILE.parent, 0o700)
-    payload = {
-        **dict(facts),
-        "created_by_harness": bool(created_by_harness),
-        "ssh_pid": int(pid) if pid else None,
-        "active": True,
-        "local_forward_ports": local_forward_ports or [*LOCAL_FORWARD_MAP.keys(), CADDY_LOCAL_PORT],
-    }
-    encoded = (json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode("utf-8")
-    temporary = STATE_FILE.with_name(f".{STATE_FILE.name}.{os.getpid()}.tmp")
-    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+# Policy names only. These are subsets of the original fixed forwards.
+APPLICATION = "application"
+MANAGEMENT = "management"
+COMBINED = "combined"
+ROUTES = {
+    "approved_server_phone_caddy_tls_tunnel": APPLICATION,
+    "fixed_caddy_browser_runtime": APPLICATION,
+    "approved_server_phone_api_tunnel": MANAGEMENT,
+    "fixed_server_phone_runtime_tunnels": COMBINED,
+    "approved_loopback_listener_set": COMBINED,
+}
+
+
+def suite_route(registry, suite):
+    if suite not in {"standard", "deep", "adversarial"}:
+        raise RuntimeTunnelError("runtime_suite_invalid")
+    targets = {spec["fixed_target"] for spec in registry.values()
+               if suite in spec["suite_membership"] and spec["execution_lane"] == "dev_pc_live_runtime"}
+    if not targets or not targets <= ROUTES.keys():
+        raise RuntimeTunnelError("runtime_route_unknown")
+    kinds = {ROUTES[target] for target in targets}
+    return next(iter(kinds)) if len(kinds) == 1 else COMBINED
+
+
+def _ports(route, ui):
+    if ui and route == COMBINED:
+        return [*LOCAL_FORWARD_MAP, CADDY_LOCAL_PORT, CADDY_HTTP_LOCAL_PORT]
+    if not ui:
+        if route == APPLICATION:
+            return [CADDY_LOCAL_PORT]
+        if route == MANAGEMENT:
+            return [18080]
+        if route == COMBINED:
+            return [*LOCAL_FORWARD_MAP, CADDY_LOCAL_PORT]
+    raise RuntimeTunnelError("runtime_route_unknown")
+
+
+def _private(payload):
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _endpoint(facts):
+    return _private([facts[key] for key in ("ssh_alias", "server_phone_ip", "ssh_server_port",
+                                          "ssh_user", "tailscale_ipv4", "caddy_sni")])
+
+
+@contextlib.contextmanager
+def _exclusive():
+    """Single private namespace shared by UI, manual hold and suite processes."""
+    import fcntl
+    folder = STATE_FILE.parent
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if folder.resolve() != folder:
+        raise RuntimeTunnelError("runtime_state_unsafe")
+    fd = os.open(folder, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
     try:
-        os.write(fd, encoded)
-        os.fchmod(fd, 0o600)
+        info = os.fstat(fd)
+        if info.st_uid != os.getuid() or info.st_mode & 0o077:
+            raise RuntimeTunnelError("runtime_state_unsafe")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeTunnelError("runtime_lease_busy") from None
+        if os.path.lexists(STATE_FILE):
+            raise RuntimeTunnelError("runtime_state_recovery_required")
+        yield fd
     finally:
         os.close(fd)
-    os.replace(temporary, STATE_FILE)
-    os.chmod(STATE_FILE, 0o600)
+
+
+def _publish(directory, payload):
+    name = "." + secrets.token_hex(16)
+    raw = (json.dumps(payload, sort_keys=True) + "\n").encode()
+    fd = os.open(name, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+    try:
+        if os.write(fd, raw) != len(raw):
+            raise RuntimeTunnelError("runtime_state_short_write")
+        os.fsync(fd)
+        identity = os.fstat(fd)
+        # No replacement even when an older consumer doesn't take the lock.
+        os.link(name, STATE_FILE.name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+    finally:
+        os.close(fd)
+        os.unlink(name, dir_fd=directory)
+    os.fsync(directory)
+    return identity, raw
+
+
+def _same(directory, marker):
+    identity, raw = marker
+    try:
+        fd = os.open(STATE_FILE.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(fd, "rb") as stream:
+            st = os.fstat(fd)
+            return (os.path.samestat(identity, st) and st.st_nlink == 1 and not st.st_mode & 0o077
+                    and stream.read(len(raw) + 1) == raw
+                    and os.path.samestat(os.fstat(directory), STATE_FILE.parent.lstat()))
+    except OSError:
+        return False
+
+
+def _owns_listeners(process, ports):
+    """Match only fixed loopback listeners to the unreaped SSH child's socket inodes."""
+    if process.poll() is not None:
+        return False
+    try:
+        base = Path("/proc") / str(process.pid)
+        owned = set()
+        for index, entry in enumerate((base / "fd").iterdir()):
+            if index >= 512:
+                return False
+            try:
+                owned.add(os.readlink(entry))
+            except FileNotFoundError:
+                continue
+        wanted = {f"0100007F:{p:04X}" for p in ports}
+        with (base / "net/tcp").open(encoding="ascii") as stream:
+            next(stream, None)
+            for index, line in enumerate(stream):
+                if index >= 16384:
+                    return False
+                columns = line.split()
+                if columns[3] == "0A" and columns[1] in wanted:
+                    if f"socket:[{columns[9]}]" not in owned:
+                        return False
+                    wanted.remove(columns[1])
+        return not wanted and process.poll() is None
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def _ready(process, ports, facts, ui):
+    return (_owns_listeners(process, ports)
+            and (18080 not in ports or _api_ready())
+            and (_caddy_http_ready() if ui else CADDY_LOCAL_PORT not in ports or _tls_ready(facts["caddy_sni"]))
+            and _owns_listeners(process, ports))
+
+
+def _stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=2)
+    return process.poll() is not None
 
 
 def sanitized_tunnel_summary(state: Mapping[str, Any]) -> dict[str, Any]:
-    return {
-        "status": "READY",
+    result = {
+        "status": "READY" if state.get("created_by_harness") else "DISCOVERED",
         "source": "managed_termux_runtime_discovery",
         "server_phone_ip_source": "SSH_CONNECTION",
         "tailscale_ipv4_source": "tailscale_runtime_ip4",
         "caddy_sni_source": "operator_approved_local_marker",
         "runtime_addresses_available": bool(state.get("server_phone_ip") and state.get("tailscale_ipv4")),
         "caddy_sni_approved": bool(state.get("caddy_sni")),
-        "forward_count": len(LOCAL_FORWARD_MAP) + 1,
+        "forward_count": len(state.get("local_forward_ports", [])),
         "created_by_harness": bool(state.get("created_by_harness")),
         "raw_addresses_persisted_in_assurance_evidence": False,
         "sanitized": True,
     }
+    if isinstance(state, _Owned):
+        result["lease_v1"] = state.receipt
+    return result
+
+
+class _Owned(dict):
+    """Only this in-process context holds the child handle. State on disk is never adopted."""
+    def __init__(self, payload, process, directory, marker, deadline, receipt):
+        super().__init__(payload)
+        self.process, self.directory, self.marker = process, directory, marker
+        self.deadline, self.receipt = deadline, receipt
+        self.target = _endpoint(payload)
+        self.ports = tuple(payload["local_forward_ports"])
+
+    def guard(self, run_ref, route, *, remaining=0):
+        if (self.receipt["run"] != run_ref or self.receipt["route"] != route
+                or self.receipt["continuity"] != "OBSERVED" or self.receipt["cleanup"] != "PENDING" or not _same(self.directory, self.marker)
+                or self.target != _endpoint(self) or self["caddy_sni"] != _approved_sni()
+                or time.monotonic() + remaining >= self.deadline
+                or not _ready(self.process, self.ports, self, self.receipt["http"])
+                or time.monotonic() + remaining >= self.deadline):
+            self.receipt["continuity"] = "LOST"
+            raise RuntimeTunnelError("runtime_lease_lost")
 
 
 @contextlib.contextmanager
-def fixed_runtime_tunnel() -> Iterator[dict[str, Any]]:
-    facts, config = discover_runtime_facts()
-    ports = [*LOCAL_FORWARD_MAP.keys(), CADDY_LOCAL_PORT]
-    occupied = [port for port in ports if _port_open(port)]
-    process: subprocess.Popen[bytes] | None = None
-    created = False
-    try:
-        if occupied:
-            if len(occupied) != len(ports) or not _api_ready() or not _tls_ready(str(facts["caddy_sni"])):
-                raise RuntimeTunnelError("runtime_fixed_port_collision")
-        else:
-            process = subprocess.Popen(
-                build_tunnel_argv(facts, config),
-                shell=False,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=True,
-                env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "LC_ALL": "C", "LANG": "C"},
-            )
-            created = True
-            deadline = time.monotonic() + 10.0
-            while time.monotonic() < deadline:
-                if process.poll() is not None:
+def _managed(*, route, run_ref, seconds, ui=False):
+    if (not re.fullmatch("[0-9a-f]{64}", run_ref) or type(seconds) is not int
+            or not 1 <= seconds <= 7200):
+        raise RuntimeTunnelError("runtime_lease_invalid")
+    ports = _ports(route, ui)
+    with _exclusive() as directory:
+        if any(_port_open(p) for p in ports):
+            raise RuntimeTunnelError("runtime_ui_tunnel_port_collision" if ui else "runtime_fixed_port_collision")
+        facts, config = discover_runtime_facts()
+        lease = secrets.token_hex(16)
+        receipt = dict(version=1, run=run_ref, route=route, lease=_private([lease, run_ref, _endpoint(facts)]),
+                       seconds=seconds, http=ui, continuity="OBSERVED", cleanup="PENDING")
+        marker = None
+        child = subprocess.Popen(
+            build_tunnel_argv(facts, config, include_caddy_http=ui, route=route),
+            shell=False, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()),
+                                        "LC_ALL": "C", "LANG": "C"})
+        try:
+            deadline = time.monotonic() + seconds
+            wait_until = min(deadline, time.monotonic() + (UI_TUNNEL_READINESS_TIMEOUT_SECONDS if ui else 10))
+            streak = 0
+            while time.monotonic() < wait_until:
+                if child.poll() is not None:
                     raise RuntimeTunnelError("runtime_tunnel_exited_early")
-                if all(_port_open(port) for port in ports) and _api_ready() and _tls_ready(str(facts["caddy_sni"])):
+                streak = streak + 1 if _ready(child, ports, facts, ui) else 0
+                if streak >= (UI_TUNNEL_READY_STREAK if ui else 1) and time.monotonic() < wait_until:
                     break
-                time.sleep(0.15)
+                time.sleep(UI_TUNNEL_PROBE_INTERVAL_SECONDS if ui else 0.15)
             else:
                 raise RuntimeTunnelError("runtime_tunnel_readiness_failed")
-        state = {**facts, "created_by_harness": created}
-        _write_state(state, created_by_harness=created, pid=process.pid if process else None)
-        yield state
-    finally:
-        try:
-            STATE_FILE.unlink()
-        except FileNotFoundError:
-            pass
-        if process is not None and process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=2)
+            payload = dict(facts, created_by_harness=True, active=True, ssh_pid=child.pid,
+                           local_forward_ports=ports, lease_id=lease, run_ref=run_ref)
+            if ui:
+                payload.update(transport="ssh_loopback_caddy_http", caddy_http_local_port=CADDY_HTTP_LOCAL_PORT)
+            marker = _publish(directory, payload)
+            state = _Owned(payload, child, directory, marker, deadline, receipt)
+            yield state
+        except BaseException:
+            receipt["continuity"] = "LOST"
+            raise
+        finally:
+            receipt["cleanup"] = "RECOVERY_REQUIRED"
+            if child.poll() is not None or time.monotonic() >= deadline:
+                receipt["continuity"] = "LOST"
+            stopped = _stop(child)
+            if marker is not None:
+                if stopped and _same(directory, marker) and not any(_port_open(p) for p in ports):
+                    os.unlink(STATE_FILE.name, dir_fd=directory)
+                    os.fsync(directory)
+                    receipt["cleanup"] = "CLOSED"
+                elif ui or run_ref == _private("manual"):
+                    raise RuntimeTunnelError("runtime_state_recovery_required")
 
 
-@contextlib.contextmanager
-def ui_performance_runtime_tunnel() -> Iterator[dict[str, Any]]:
-    """Provide the bounded Caddy/FastAPI transport for UI qualification.
+def fixed_runtime_tunnel(*, route=COMBINED, run_ref=None, seconds=7200):
+    return _managed(route=route, run_ref=_private("manual") if run_ref is None else run_ref, seconds=seconds)
 
-    The browser-facing candidate server must use the same-origin Caddy route,
-    while the harness bootstrap itself remains on direct loopback FastAPI.
-    This lane therefore adds one fixed SSH forward to the phone's loopback
-    Caddy HTTP listener.  It never accepts a caller-selected host, port, or
-    destination and refuses occupied ports rather than adopting an unknown
-    process.
-    """
-    facts, config = discover_runtime_facts()
-    ports = [*LOCAL_FORWARD_MAP.keys(), CADDY_LOCAL_PORT, CADDY_HTTP_LOCAL_PORT]
-    occupied = [port for port in ports if _port_open(port)]
-    if occupied:
-        raise RuntimeTunnelError("runtime_ui_tunnel_port_collision")
 
-    process: subprocess.Popen[bytes] | None = None
-    try:
-        process = subprocess.Popen(
-            build_tunnel_argv(facts, config, include_caddy_http=True),
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-            env={"PATH": "/usr/bin:/bin", "HOME": str(Path.home()), "LC_ALL": "C", "LANG": "C"},
-        )
-        deadline = time.monotonic() + UI_TUNNEL_READINESS_TIMEOUT_SECONDS
-        ready_streak = 0
-        while time.monotonic() < deadline:
-            if process.poll() is not None:
-                raise RuntimeTunnelError("runtime_ui_tunnel_exited_early")
-            ready = (
-                all(_port_open(port) for port in ports)
-                and _api_ready()
-                and _caddy_http_ready()
-            )
-            if ready:
-                ready_streak += 1
-                if ready_streak >= UI_TUNNEL_READY_STREAK:
-                    break
-            else:
-                ready_streak = 0
-            time.sleep(UI_TUNNEL_PROBE_INTERVAL_SECONDS)
-        else:
-            raise RuntimeTunnelError("runtime_ui_tunnel_readiness_failed")
-
-        state = {
-            **facts,
-            "created_by_harness": True,
-            "transport": "ssh_loopback_caddy_http",
-            "caddy_http_local_port": CADDY_HTTP_LOCAL_PORT,
-        }
-        _write_state(
-            state,
-            created_by_harness=True,
-            pid=process.pid,
-            local_forward_ports=ports,
-        )
-        yield state
-    finally:
-        try:
-            STATE_FILE.unlink()
-        except FileNotFoundError:
-            pass
-        if process is not None and process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=2)
+def ui_performance_runtime_tunnel():
+    # Preserve the existing explicit HTTP candidate lane and readiness streak.
+    return _managed(route=COMBINED, run_ref=_private("ui"), seconds=7200, ui=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -515,6 +622,7 @@ def main(argv: list[str] | None = None) -> int:
             with fixed_runtime_tunnel() as state:
                 print(json.dumps(sanitized_tunnel_summary(state), sort_keys=True), flush=True)
                 while True:
+                    state.guard(_private("manual"), COMBINED, remaining=30)
                     time.sleep(30)
         except KeyboardInterrupt:
             return 0

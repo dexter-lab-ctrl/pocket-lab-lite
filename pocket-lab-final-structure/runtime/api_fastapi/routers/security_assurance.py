@@ -240,6 +240,10 @@ async def preflight(
     _no_store(response)
     try:
         result = await asyncio.to_thread(assurance.preflight, suite_id)
+        if result.get("status") == "ready":
+            result["prepared_identity_v1"] = await asyncio.to_thread(
+                assurance.prepared_identity, result.get("revision")
+            )
     except assurance.AssuranceError as exc:
         _raise(exc)
     return result

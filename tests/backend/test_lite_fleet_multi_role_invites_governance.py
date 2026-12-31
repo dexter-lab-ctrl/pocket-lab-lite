@@ -10,6 +10,10 @@ from pocket_lab_test_utils import ensure_runtime_path, prepare_sqlite_test_datab
 
 @pytest.fixture()
 def fleet_join_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    return _fleet_state(tmp_path, monkeypatch)
+
+
+def _fleet_state(tmp_path, monkeypatch):
     ensure_runtime_path()
     state = tmp_path / "state"
     state.mkdir(parents=True, exist_ok=True)
@@ -184,3 +188,43 @@ def test_fleet_authority_matrix_defaults(fleet_join_runtime, human_role, action,
     from api_fastapi.services import lite_enterprise_governance as governance
 
     assert governance._mode_for(action, human_role, governance.POLICY_DEFAULTS) == expected
+
+
+def test_advanced_invite_transition(product_case):
+    from api_fastapi.services import fleet_registry
+
+    with product_case("device-invite-replay-and-misbinding") as case:
+        state, invites = _fleet_state(case.root, case.patch)
+        roles = ["compute", "storage"]
+        fresh = _seed_invite(invites, roles=roles)
+        stale = dict(fresh, node_id="expired-device", hostname="Expired Device", invite_id="expired",
+                     token_hash=invites._hash_token("expired-fixture"), expires_at_epoch=1)
+        invites._write_state("fleet_invites.json", {"invites": [fresh, stale]})
+        assert invites.invite_token_status("expired-fixture", device_roles=roles)[0] == "expired"
+        assert invites.consume_invite_token("expired-fixture", device_roles=roles) is None
+        assert invites.invite_token_status("invite-token", device_roles=["compute"])[0] == "role_set_mismatch"
+        assert invites.consume_invite_token("invite-token", device_roles=["compute"]) is None
+
+        def projection():
+            enrolled = invites.enrolled_invite_nodes()
+            events = invites._read_state("fleet_invite_audit.json", {"events": []})["events"]
+            assert all("token" not in json.dumps(e).lower() for e in events)
+            assert not fleet_registry.get_agent("expired-device")
+            records = invites._invites_payload()["invites"]
+            assert next(r["status"] for r in records if r["invite_id"] == "expired") == "expired"
+            return dict(nodes=[(r["node_id"], r["device_roles"], r["accepted_at"]) for r in enrolled],
+                        audit=[(e["event_type"], e["invite_id"], e["node_id"]) for e in events],
+                        registered=[r["node_id"] for r in fleet_registry.list_agents()])
+
+        before = projection()
+        assert before == dict(nodes=[], audit=[], registered=[])
+        accepted = invites.consume_invite_token("invite-token", device_roles=roles)
+        assert accepted and accepted["uses_remaining"] == 0
+        after = projection()
+        assert after["nodes"] == [("phone-two", roles, accepted["accepted_at"])]
+        assert after["registered"] == ["phone-two"]
+        assert after["audit"] == [("pocketlab.audit.fleet.invite_accepted", "invite-1", "phone-two")]
+        case.positive(fresh["invite_id"], before, after)
+        status, _ = invites.invite_token_status("invite-token", device_roles=roles)
+        assert invites.consume_invite_token("invite-token", device_roles=roles) is None
+        case.refused(status, projection())

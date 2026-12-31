@@ -2,6 +2,142 @@ version: '3'
 
 tasks:
 
+  lite:dev:assurance:security:overview:
+    desc: 'Review local tool history and measured cost'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:overview --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:coverage:
+    desc: 'Inspect applicable controls and evidence gaps'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:coverage --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:findings:
+    desc: 'Show native contributors and matched deltas'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:findings --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:remediation:
+    desc: 'Inspect private review proposals'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:remediation --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:security:sarif:
+    desc: 'Project supported tracked static locations on stdout'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py security:sarif --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:doctor:
+    desc: 'Show local prerequisites and unverified target roles'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:doctor --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:plan:
+    desc: 'Map registered scenarios to source and required evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:plan --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:status:
+    desc: 'Read remote scope and cleanup gaps without connecting'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:status --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:remote:report:
+    desc: 'Interpret retained private receipts without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py remote:report --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:advanced:regression:
+    desc: 'Exercise disposable product security controls on the Dev-PC'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding
+        tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit
+        tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets
+        tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source
+        tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial
+        tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody
+        tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use
+        tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition
+        tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation
+        tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery
+        tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry
+
+  lite:dev:assurance:remote:regression:
+    desc: 'Exercise local remote qualification fixtures and ownership contracts'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py
+        tests/dev/test_assurance_remote_fixture.py
+
+  lite:dev:assurance:security:regression:
+    desc: 'Exercise bounded security evidence fixtures'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_security.py
+
+  lite:dev:assurance:edge:matrix:
+    desc: 'Distinguish defined routes from observed evidence'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:matrix --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:edge:preflight:
+    desc: 'Explain local capacity and authority limits'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py edge:preflight --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:summary:
+    desc: 'Read a selected workload and original gates'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:summary --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:compare:
+    desc: 'Compare matched measurements without waiving gates'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:compare --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:performance:reproduce:
+    desc: 'Explain the existing owner route without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py performance:reproduce --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:edge:regression:
+    desc: 'Exercise bounded edge evidence fixtures'
+    cmds:
+      - >-
+        PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_edge.py
+        tests/dev/test_assurance_performance.py
+
   lite:dev:assurance:trace:
     desc: 'Show one bounded receipt or browser attempt'
     silent: true

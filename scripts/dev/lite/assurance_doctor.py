@@ -221,10 +221,11 @@ def doctor(root, lane, source, *, probe=tool, observe=capacity):
         check("fixture-inputs", "TOOL", "VERIFIED" if all(
             (root / p).is_file() and not (root / p).is_symlink() for p in fixtures)
             else "BLOCKED", "local-metadata")
-    if lane == "physical":
+    physical = selected["scope"] == "physical"
+    if physical:
         check("adb", "TOOL", "UNVALIDATED" if shutil.which("adb") else "DEFERRED", "optional-path", False)
-    check("device", "TARGET", "DEFERRED" if lane == "physical" else "NOT_APPLICABLE",
-          "no-device-probe", lane == "physical")
+    check("device", "TARGET", "DEFERRED" if physical else "NOT_APPLICABLE",
+          "no-device-probe", physical)
     cap = observe(root, selected["producer"])
     check("storage", "CAPACITY", cap["status"], "storage-preflight", bool(selected["producer"]))
     check("accounting", "CAPACITY", "VERIFIED" if cap["accounting"] == "CURRENT" else "UNKNOWN",

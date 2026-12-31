@@ -283,6 +283,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # Only resolve a sibling for this fixed script family, not an arbitrary
     # same-basename match elsewhere in the repository.
     storage_module = module.startswith(("dev_storage_", "storage_watch", "assurance_")) or module in {
+        "security_assurance_runtime_tunnel", "security_assurance_toolchain", "security_assurance",
         "assurance", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
         "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }
@@ -290,7 +291,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
         sibling = str(PurePosixPath(source).parent / (candidate + ".py"))
         if sibling in tracked:
             return sibling
-    if source in {"tests/backend/test_lite_command_attention_audit_idempotency.py",
+    if source in {"tests/backend/conftest.py", "tests/backend/test_lite_command_attention_audit_idempotency.py",
                   "tests/backend/test_lite_harness.py", "tests/backend/test_lite_sqlite_migrations.py"} and module.startswith("assurance_"):
         target = f"scripts/dev/lite/{candidate}.py"
         if target in tracked:
@@ -919,6 +920,8 @@ def render_page(model: dict[str, Any]) -> str:
         "- [Knowledge Graph](../../enterprise/knowledgebase/knowledge-graph.md) — semantic relationships.\n"
         "- [Architecture](../../production/architecture/index.md) — runtime/system operation.\n"
         "- [Trace and evidence](../../../development/assurance/debugging.md) — follow an observed attempt.\n"
+        "- [Security review](../../../development/assurance/security.md) — follow a native finding.\n"
+        "- [Edge roles](../../../development/assurance/edge.md) — interpret a measurement.\n"
         "- [Qualification planner](../../../development/assurance/planning.md) — choose existing validation routes.\n"
         "- [Change Impact Advisor](../../enterprise/reference/change-advisor.md) — deterministic change consequence advisor.\n"
     )

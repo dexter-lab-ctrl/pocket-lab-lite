@@ -99,6 +99,19 @@
     },
     {
       "aliases": [
+        "Android baseline",
+        "device roles",
+        "matched performance"
+      ],
+      "canonical": "edge qualification",
+      "destinations": [
+        "development/assurance/edge.md",
+        "development/assurance/qualification-d.md"
+      ],
+      "intent_priority": "canonical-reference"
+    },
+    {
+      "aliases": [
         "event encyclopedia",
         "jetstream event",
         "nats event"
@@ -192,6 +205,21 @@
     },
     {
       "aliases": [
+        "advanced device validation",
+        "device native validation",
+        "isolated recovery",
+        "product fixtures"
+      ],
+      "canonical": "remote qualification",
+      "destinations": [
+        "development/assurance/remote.md",
+        "development/assurance/advanced.md",
+        "development/assurance/qualification-remote.md"
+      ],
+      "intent_priority": "canonical-reference"
+    },
+    {
+      "aliases": [
         "approval",
         "continuation",
         "opa",
@@ -217,6 +245,20 @@
       "destinations": [
         "generated/enterprise/hubs/security-assurance/reports/index.md",
         "generated/enterprise/hubs/security-assurance/model-and-evidence.md"
+      ],
+      "intent_priority": "canonical-reference"
+    },
+    {
+      "aliases": [
+        "ASVS",
+        "SARIF",
+        "evidence coverage",
+        "remediation"
+      ],
+      "canonical": "security findings",
+      "destinations": [
+        "development/assurance/security.md",
+        "development/assurance/qualification-d.md"
       ],
       "intent_priority": "canonical-reference"
     },

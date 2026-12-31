@@ -10,7 +10,13 @@ from assurance_catalog import DOCS, LANES, PREFIX, ROOT, catalog, inventory
 from assurance_doctor import READ_ERRORS, capacity, counts, doctor, history
 from assurance_source import MAX_REPORT, canonical, workspace
 
-MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", "help")
+from assurance_security import COMMANDS as SECURITY_READS, SEVERITIES, SUITES
+
+from assurance_edge import COMMANDS as EDGE_READS
+from assurance_remote_view import COMMANDS as REMOTE_READS
+from assurance_performance import FORMATS as EDGE_FORMATS
+
+MENU = ("doctor", "plan", "contract:describe", "status", "history", "trace", "trace:explain", "results", "results:compare", "failures", "reproduce", "experiments", "experiments:describe", *SECURITY_READS, *EDGE_READS, *REMOTE_READS, "help")
 COMMANDS = ("console", *MENU, "completion", "plan:check", "contract:check")
 
 
@@ -23,8 +29,15 @@ def options(args):
     parser = Options(allow_abbrev=False)
     parser.add_argument("command", choices=COMMANDS)
     from assurance_inputs import FORMATS
-    parser.add_argument("--report", choices=FORMATS, default="controller")
+    parser.add_argument("--report", choices=tuple(dict.fromkeys((*FORMATS, *EDGE_FORMATS))), default="controller")
     parser.add_argument("--run", default="")
+    parser.add_argument("--perspective", choices=("S1", "S2", "S3", "S4", "S5", "S6"))
+    parser.add_argument("--scenario")
+    parser.add_argument("--suite", choices=(*SUITES, "smoke"), default="standard")
+    parser.add_argument("--tool")
+    parser.add_argument("--severity", choices=SEVERITIES)
+    parser.add_argument("--review", action="store_true")
+    parser.add_argument("--resolved-run")
     parser.add_argument("--experiment")
     parser.add_argument("--case")
     parser.add_argument("--page", type=int, choices=range(1, 33), default=1)
@@ -47,6 +60,33 @@ def options(args):
     if len(args) > 24 or any(len(arg) > 512 for arg in args):
         parser.error("limit")
     parsed = parser.parse_args(args)
+    if parsed.command in REMOTE_READS:
+        allowed = {"--details", "--format", "--base", "--candidate", "--suite", "--perspective", "--scenario"}
+        if parsed.command in ("remote:status", "remote:report"):
+            allowed.update(("--run", "--report", "--baseline-run"))
+        flags = [v.split("=", 1)[0] for v in args[1:] if v.startswith("-")]
+        if set(flags) - allowed or len(flags) != len(set(flags)):
+            parser.error("unsupported remote selector")
+        if "--report" not in flags:
+            parsed.report = "security"
+        if parsed.report not in ("security", "physical", "android", "isolated", "controller", "pytest"):
+            parser.error("unsupported owner")
+        if parsed.report != "security" and ("--suite" in flags or not parsed.run):
+            parser.error("device reports require their own selector")
+        if parsed.baseline_run and (not parsed.run or parsed.report in ("security", "pytest")):
+            parser.error("select a device evidence pair")
+    elif parsed.perspective or parsed.scenario or parsed.suite == "smoke":
+        parser.error("use a remote view")
+    if parsed.report not in FORMATS and parsed.command not in (*EDGE_READS, *REMOTE_READS, "console"):
+        parser.error("invalid report")
+    if parsed.resolved_run and not (parsed.review and parsed.baseline_run and parsed.compare_source):
+        parser.error("requires an origin, retest and explicit source comparison")
+    if parsed.review and (parsed.command != "security:remediation" or not parsed.run):
+        parser.error("requires a selected review")
+    if parsed.command == "security:sarif":
+        if parsed.format not in (None, "json") or not parsed.run:
+            parser.error("requires a selected suite")
+        parsed.format = "json"
     if parsed.case:
         from assurance_source import DIGEST
         if not DIGEST.fullmatch(parsed.case):
@@ -68,6 +108,15 @@ def options(args):
 def observe(command, args):
     report = dict(schema_version="assurance-view/v1", command=command, guide=DOCS,
                   execution_authorization=False)
+    if command in REMOTE_READS:
+        import assurance_remote_view
+        return assurance_remote_view.view(ROOT, args, command)
+    if command in EDGE_READS:
+        import assurance_edge
+        return assurance_edge.view(ROOT, args, command)
+    if command in SECURITY_READS:
+        import assurance_security
+        return assurance_security.view(ROOT, args, command)
     if command in ("experiments", "experiments:describe"):
         from assurance_experiments import catalog as experiment_catalog
         return experiment_catalog(ROOT, args, command)
@@ -120,7 +169,8 @@ def observe(command, args):
 
 
 def outcome_tone(status):
-    return {"FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
+    return {"INCOMPARABLE": "warn", "INCONCLUSIVE": "warn", "REGRESSION": "danger",
+            "FAIL": "danger", "PASS": "ok", "UNKNOWN": "muted",
             "NOT_ASSESSED": "muted", "OBSERVED": "info"}.get(status, ui.role(status))
 
 
@@ -129,6 +179,19 @@ def render(view, report, details):
         print(report["script"], end="")
         return
     view.heading("Pocket Lab Lite / Assurance / " + report.get("command", "Run contract" if "contract_id" in report else "Plan" if "plan_id" in report else "Doctor"))
+    if report.get("schema_version") == "assurance-remote-view/v1":
+        import assurance_remote_view
+        assurance_remote_view.render(view, report, details)
+        return
+    if report.get("schema_version") == "assurance-edge/v1":
+        import assurance_edge
+        assurance_edge.render(view, report, outcome_tone)
+        return
+    if report.get("schema_version") == "assurance-security/v1":
+        import assurance_security
+        assurance_security.render(view, report, outcome_tone)
+        view.line("Read only. No scan, approval or upload.", "info")
+        return
     if "guidance" in report:
         view.line(report["guidance"], "warn")
     for row in report.get("catalog", report).get("experiments", []):
@@ -144,6 +207,11 @@ def render(view, report, details):
     if "health" in report:
         meta = report["meta"]
         view.field(meta["owner"], meta["completeness"])
+        if meta["owner"] == "security":
+            view.line("Review the retained Dev-PC suite | task " + PREFIX + ":security:overview -- --run ID", "info")
+        if meta["owner"] in ("playwright", "controller", "isolated"):
+            view.line("Inspect measurements | task " + PREFIX + ":performance:summary -- --report "
+                      + meta["owner"] + " --run ID", "info")
         view.line(f"Run {meta['run']} | checkout {meta['commit']} / {meta['tree']} | {meta['linkage']}")
         view.line("Missing | " + ", ".join(meta["missing"]), "warn")
         health = report["health"]
@@ -236,12 +304,16 @@ def render(view, report, details):
                 view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"
                           f" | evidence {row['evidence']}")
     if "readiness" in report or "history" in report or "plan_id" in report:
+        view.line("Evidence views | task " + PREFIX + ":edge:matrix or task " + PREFIX + ":security:overview")
         view.line("Inspect existing evidence | task " + PREFIX + ":results -- --report controller --run ID")
     view.line(DOCS + " | Advisory only. No task dispatched or authorized.", "info")
 
 
 def display(command, args, view=None):
     try:
+        if command == "security:sarif" and args.command == "console":
+            print("Use the explicit security:sarif task with --run for JSON output.")
+            return 0
         report = observe(command, args)
         raw = canonical(report)
         if len(raw) > MAX_REPORT:
@@ -271,8 +343,6 @@ def main(argv=None):
         view = ui.View(args.format, interactive=True)
         while True:
             view.heading("Pocket Lab Lite / Assurance")
-            for n, label in enumerate(MENU, 1):
-                view.line(f"{n}  {label}", "info")
             view.line("Q exits. Each read returns here.")
             key = choose(view, MENU)
             if key in ("q", "b", ""):

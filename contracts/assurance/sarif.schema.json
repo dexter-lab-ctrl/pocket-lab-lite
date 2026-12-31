@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite local SARIF 2.1.0 static projection subset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "runs"
+  ],
+  "properties": {
+    "version": {
+      "const": "2.1.0"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tool",
+          "results",
+          "properties"
+        ],
+        "properties": {
+          "tool": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "driver"
+            ],
+            "properties": {
+              "driver": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "rules"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "Pocket Lab Lite"
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^(bandit\\.B[0-9]{3}|semgrep\\.pocketlab-no-(shell-from-api|direct-nats-from-frontend))$"
+                        }
+                      }
+                    },
+                    "maxItems": 128,
+                    "minItems": 0
+                  }
+                }
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "ruleId",
+                "message",
+                "partialFingerprints",
+                "locations",
+                "properties"
+              ],
+              "properties": {
+                "ruleId": {
+                  "type": "string",
+                  "pattern": "^(bandit\\.B[0-9]{3}|semgrep\\.pocketlab-no-(shell-from-api|direct-nats-from-frontend))$"
+                },
+                "message": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "text"
+                  ],
+                  "properties": {
+                    "text": {
+                      "const": "Review the normalized static finding in local custody."
+                    }
+                  }
+                },
+                "partialFingerprints": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "pocketLabStatic/v1"
+                  ],
+                  "properties": {
+                    "pocketLabStatic/v1": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  }
+                },
+                "locations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "physicalLocation"
+                    ],
+                    "properties": {
+                      "physicalLocation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "artifactLocation",
+                          "region"
+                        ],
+                        "properties": {
+                          "artifactLocation": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "uri"
+                            ],
+                            "properties": {
+                              "uri": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 240,
+                                "pattern": "^pocket-lab-final-structure/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\\.py$"
+                              }
+                            }
+                          },
+                          "region": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "startLine"
+                            ],
+                            "properties": {
+                              "startLine": {"type": "integer", "minimum": 1, "maximum": 1000000}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "maxItems": 1,
+                  "minItems": 1
+                },
+                "properties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "nativeSeverity"
+                  ],
+                  "properties": {
+                    "nativeSeverity": {
+                      "enum": [
+                        "info",
+                        "low",
+                        "medium",
+                        "high",
+                        "critical",
+                        "unknown"
+                      ]
+                    }
+                  }
+                },
+                "level": {
+                  "enum": [
+                    "note",
+                    "warning",
+                    "error"
+                  ]
+                }
+              }
+            },
+            "maxItems": 128,
+            "minItems": 0
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "omitted",
+              "reason",
+              "execution_authorization"
+            ],
+            "properties": {
+              "omitted": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+              "reason": {
+                "const": "UNSUPPORTED_OR_UNBOUND_LOCATION"
+              },
+              "execution_authorization": {
+                "const": false
+              }
+            }
+          }
+        }
+      },
+      "maxItems": 1,
+      "minItems": 1
+    }
+  }
+}

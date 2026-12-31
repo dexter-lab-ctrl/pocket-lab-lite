@@ -14,6 +14,10 @@ from pocket_lab_test_utils import ensure_runtime_path, isolated_state_dir
 
 @pytest.fixture()
 def assurance_runtime(tmp_path, monkeypatch):
+    return _assurance_state(tmp_path, monkeypatch)
+
+
+def _assurance_state(tmp_path, monkeypatch):
     ensure_runtime_path()
     from api_fastapi import deps
     from api_fastapi.db.connection import reset_sqlite_path_cache
@@ -1027,3 +1031,56 @@ def test_worker_command_is_bound_to_durable_runtime_envelope(assurance_runtime):
     result = assurance.execute_run(command)
     assert result["status"] == "FAIL"
     assert result["failure_code"] == "worker_execution_failed"
+
+
+def test_advanced_terminal_redelivery(product_case):
+    """Run the registered redaction decision twice through the worker's domain entry."""
+    from api_fastapi.services import lite_security_assurance as assurance
+    from api_fastapi.db.connection import read_connection
+
+    with product_case("nats-command-replay-integrity") as case:
+        _assurance_state(case.root, case.patch)
+        _insert_synthetic_session()
+        revision = "3" * 40
+        run = assurance.create_run(
+            suite_id="smoke", scenario_id="evidence-redaction", baseline_run_id=None,
+            principal_id="assurance-test-principal", session_id="assurance-test-session",
+            revision_sha=revision, preflight_result={"status": "ready", "sanitized": True})
+        key = run["run_id"]
+        command = dict(run_id=key, command_id=key, trace_id=key, suite_id="smoke",
+                       scenario_id="evidence-redaction", baseline_run_id="",
+                       profile=assurance.ASSURANCE_PROFILE, purpose=assurance.ASSURANCE_PURPOSE,
+                       target_scope=assurance.ASSURANCE_TARGET_SCOPE, runtime_id=run["runtime_id"],
+                       revision_sha=revision, principal_id="assurance-test-principal",
+                       session_id="assurance-test-session")
+        case.patch.setattr(assurance, "preflight", lambda *a, **kw: {"status": "ready", "sanitized": True})
+        case.patch.setattr(assurance, "_inventory_tools", lambda *a, **kw: [])
+        case.patch.setattr(assurance.optimization, "resource_snapshot", lambda: {})
+        decisions = []
+        original = assurance._redaction_contract
+
+        def observed():
+            decisions.append(1)
+            return original()
+
+        case.patch.setattr(assurance, "_redaction_contract", observed)
+
+        def state():
+            with read_connection() as conn:
+                row = conn.execute("SELECT status,worker_operation_id,last_event_sequence FROM assurance_runs "
+                                   "WHERE run_id=?", (key,)).fetchone()
+                scenarios = conn.execute("SELECT scenario_id,status FROM assurance_scenarios "
+                                         "WHERE run_id=? ORDER BY scenario_id", (key,)).fetchall()
+                return dict(run=list(row), scenarios=[list(s) for s in scenarios], calls=len(decisions))
+
+        before = state()
+        assert before["run"][0] == "QUEUED"
+        first = assurance.execute_run(command, worker_instance_id="fixture-worker")
+        assert first["status"] == "PASS"
+        terminal = state()
+        assert terminal["run"][:2] == ["PASS", key] and terminal["calls"] == 1
+        assert terminal["scenarios"] == [["evidence-redaction", "PASS"]]
+        case.positive(key, before, terminal)
+        duplicate = assurance.execute_run(command, worker_instance_id="fixture-replacement")
+        assert duplicate["run_id"] == key and duplicate["status"] == first["status"]
+        case.refused("terminal_unchanged", state())

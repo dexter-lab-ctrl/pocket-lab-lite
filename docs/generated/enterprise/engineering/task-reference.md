@@ -15,12 +15,12 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 322 |
+| Development loop | 331 |
 | Documentation loop | 66 |
 | API-validation loop | 13 |
-| Runtime-evidence loop | 49 |
-| Security-analysis loop | 35 |
-| Release loop | 29 |
+| Runtime-evidence loop | 51 |
+| Security-analysis loop | 41 |
+| Release loop | 30 |
 | Recovery-diagnostics loop | 38 |
 
 ## `default`
@@ -4975,6 +4975,12 @@ Discover assurance routes without executing them
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
+## `lite:dev:assurance:advanced:regression`
+
+Exercise disposable product security controls on the Dev-PC
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
 ## `lite:dev:assurance:completion`
 
 Print Bash or Zsh task completion without installing it
@@ -5002,6 +5008,24 @@ Run bounded diagnostics fixtures without live service access
 ## `lite:dev:assurance:doctor`
 
 Observe local prerequisites for one qualification lane
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:edge:matrix`
+
+Distinguish defined routes from observed evidence
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:edge:preflight`
+
+Explain local capacity and authority limits
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:edge:regression`
+
+Exercise bounded edge evidence fixtures
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
@@ -5041,6 +5065,24 @@ Run bounded invariants fixtures without live service access
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
+## `lite:dev:assurance:performance:compare`
+
+Compare matched measurements without waiving gates
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:performance:reproduce`
+
+Explain the existing owner route without dispatch
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:performance:summary`
+
+Read a selected workload and original gates
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
 ## `lite:dev:assurance:plan`
 
 Explain a local base-to-candidate change without executing tests
@@ -5056,6 +5098,36 @@ Check a canonical exported plan from stdin against the selected refs
 ## `lite:dev:assurance:regression`
 
 Run bounded offline console, planner, proposal and documentation fixtures
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:remote:doctor`
+
+Show local prerequisites and unverified target roles
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:remote:plan`
+
+Map registered scenarios to source and required evidence
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:remote:regression`
+
+Exercise local remote qualification fixtures and ownership contracts
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:remote:report`
+
+Interpret retained private receipts without dispatch
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:remote:status`
+
+Read remote scope and cleanup gaps without connecting
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
@@ -5080,6 +5152,42 @@ Inspect existing local evidence and retry health
 ## `lite:dev:assurance:results:compare`
 
 Compare compatible pinned reports
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:coverage`
+
+Inspect applicable controls and evidence gaps
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:findings`
+
+Show native contributors and matched deltas
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:overview`
+
+Review local tool history and measured cost
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:regression`
+
+Exercise bounded security evidence fixtures
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:remediation`
+
+Inspect private review proposals
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:security:sarif`
+
+Project supported tracked static locations on stdout
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 

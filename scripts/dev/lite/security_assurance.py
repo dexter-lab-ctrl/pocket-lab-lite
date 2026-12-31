@@ -336,6 +336,61 @@ def _remove_continuity(path: Path) -> None:
         return
 
 
+def _check_external_scope(original, observed, suite):
+    """A current signed preflight is necessary, but does not identify a physical device."""
+    if (suite not in {"standard", "adversarial", "deep"}
+            or observed.get("suite_id") != suite or observed.get("status") != "ready"
+            or observed.get("sanitized") is not True
+            or not original.get("runtime_id") or not original.get("revision")
+            or any(observed.get(k) != original.get(k) for k in ("runtime_id", "revision", "registry_hashes"))
+            or not isinstance(original.get("registry_hashes"), dict)
+            or not all(original["registry_hashes"].get(k) for k in ("tools", "scenarios", "suites"))):
+        raise RuntimeError("runtime_scope_changed")
+    checks = observed.get("checks") or {}
+    if not isinstance(checks, dict) or any(not isinstance(checks.get(k), dict) or checks[k].get("ok") is not True
+            for k in ("qualification_environment", "api_ready", "worker_process", "resource_guard")):
+        raise RuntimeError("runtime_readiness_unproven")
+
+
+def _retained_scope(preflight, suite):
+    """Project fixed signed-owner facts only. Unknown capacity remains unknown."""
+    identity = preflight.get("prepared_identity_v1")
+    if identity is not None and (
+        not isinstance(identity, dict) or set(identity) != {"identity", "artifact", "policy", "processes"}
+        or not all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in identity.values())
+    ):
+        raise RuntimeError("prepared_identity_invalid")
+    checks = preflight["checks"]
+    budget = checks["resource_guard"]
+    def known(name):
+        return budget.get(name) if type(budget.get(name)) is bool else None
+
+    return dict(suite=suite, prepared=identity, facts=_preflight_observation(preflight)["facts"],
+                storage_known=known("free_storage_known"), memory_known=known("available_memory_known"),
+                opa_ready=(checks.get("opa") or {}).get("status") == "ready"
+                if suite in ("standard", "deep") else None)
+
+
+def _external_outcome(previous, current):
+    if "FAIL" in (previous, current):
+        return "FAIL"
+    return "PASS" if previous == current == "PASS" else "PARTIAL"
+
+
+def _preflight_observation(preflight):
+    """Retain only bounded observations. The Smoke OPA admission bit is not policy readiness."""
+    checks = preflight.get("checks") or {}
+
+    def fact(key):
+        row = checks.get(key) if isinstance(checks, dict) else None
+        value = row.get("ok") if isinstance(row, dict) else None
+        return value if type(value) is bool else None
+    return dict(version=1, suite="smoke", facts={key: fact(key) for key in (
+        "worktree", "qualification_environment", "test_auth_bypass", "qualification_owner",
+        "destructive_gate", "api_health", "api_ready", "caddy", "nats", "jetstream",
+        "worker_process", "resource_guard")})
+
+
 def _write_unified_manifest(*, qualification_id: str, started_at: str, principal_id: str, fingerprint: str, preflight: dict, runs: dict[str, dict], toolchain: dict, cleanup: dict) -> str:
     """Write one sanitized cross-lane identity outside the repository."""
     path = UNIFIED_EVIDENCE_ROOT / qualification_id / "manifest.json"
@@ -373,6 +428,9 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
                 "scenario_status_counts": scenario_status_counts,
                 "evidence_dir": value.get("evidence_dir"),
                 "registry_sha256": value.get("registry_sha256"),
+                "members_sha256_v1": value.get("members_sha256_v1"),
+                "scope_v1": value.get("scope_v1"),
+                "observations_v1": value.get("observations_v1"),
             }
     registry_hashes = preflight.get("registry_hashes") if isinstance(preflight.get("registry_hashes"), dict) else {}
     payload = {
@@ -396,11 +454,20 @@ def _write_unified_manifest(*, qualification_id: str, started_at: str, principal
             "repository": "REPOSITORY_ROOT",
         },
         "phone_runs": phone_runs,
+        "preflight_v1": _preflight_observation(preflight),
         "toolchain_suites": tool_reports,
         "cleanup": {"status": cleanup.get("status"), "session_count": len(cleanup.get("session_ids") or [])},
         "raw_output_persisted": False,
         "sanitized": True,
     }
+    for suite, item in tool_reports.items():
+        pair = item["observations_v1"]
+        if pair is not None:
+            from assurance_source import digest
+            binding = digest([qualification_id, item["qualification_id"], suite, payload["runtime"],
+                              payload["registry_hashes"], item["members_sha256_v1"], item["scope_v1"],
+                              pair["before"], pair["after"]])
+            item["observations_v1"] = dict(pair, binding=binding)
     encoded = (json.dumps(payload, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode("utf-8")
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -1067,17 +1134,36 @@ def cmd_qualify(args: argparse.Namespace) -> dict:
                         if not args.skip_adversarial:
                             tool_suites.append("adversarial")
                         tool_suites.append("deep")
+
+                        def observe_scope(suite):
+                            _ensure_lease(lease, principal_id=principal_id, key_file=str(key_path),
+                                          ttl_seconds=args.session_ttl_seconds)
+                            current = _request(
+                                "GET", f"/api/lite/harness/security-assurance/preflight?suite_id={suite}",
+                                authenticated=True, session_token=lease["session_token"])
+                            _check_external_scope(preflight, current, suite)
+                            return _retained_scope(current, suite)
+
                         for tool_suite in tool_suites:
                             workflow_phase = f"dev_pc_{tool_suite}"
-                            tool_result = security_assurance_toolchain.run_suite(tool_suite)
+                            before = observe_scope(tool_suite)
+                            tool_result = security_assurance_toolchain.run_suite(
+                                tool_suite, parent=(qualification_id, preflight))
                             toolchain_suites[tool_suite] = tool_result
-                            if tool_result.get("status") == "FAIL":
-                                toolchain["status"] = "FAIL"
-                            elif tool_result.get("status") == "PARTIAL" and toolchain.get("status") == "PASS":
-                                toolchain["status"] = "PARTIAL"
-                    except (OSError, RuntimeError, ValueError) as exc:
-                        toolchain["status"] = "PARTIAL"
-                        toolchain["error"] = str(exc)[:240]
+                            toolchain["status"] = _external_outcome(toolchain["status"], tool_result.get("status"))
+                            tool_result["scope_v1"] = "INCOMPLETE"
+                            pair = {"before": before, "after": None}
+                            tool_result["observations_v1"] = pair
+                            if (tool_result.get("runtime_tunnel") or {}).get("status") == "BLOCKED":
+                                raise RuntimeError("runtime_transport_blocked")
+                            after = observe_scope(tool_suite)
+                            pair["after"] = after
+                            if before["prepared"] != after["prepared"]:
+                                raise RuntimeError("prepared_identity_changed")
+                            tool_result["scope_v1"] = "OBSERVED"
+                    except (OSError, RuntimeError, ValueError):
+                        toolchain["status"] = _external_outcome(toolchain["status"], "PARTIAL")
+                        toolchain["error"] = "dev_pc_qualification_interrupted"
                 else:
                     toolchain["status"] = "BLOCKED"
                     toolchain["reason"] = "DEV-PC lanes require an admitted phone Smoke run"

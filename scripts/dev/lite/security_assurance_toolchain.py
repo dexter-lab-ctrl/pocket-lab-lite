@@ -1487,6 +1487,18 @@ def _base_finding(*, tool_id: str, suite_id: str, identity: str, title: str, sev
     }
 
 
+def _static_location(finding, path, rule, line):
+    """Keep only a bounded repository coordinate. Never inspect a reported file."""
+    if not isinstance(path, str) or not isinstance(rule, str):
+        return
+    relative = path.removeprefix(str(ROOT) + "/").removeprefix("./")
+    if (len(relative) <= 220 and re.fullmatch(
+            r"pocket-lab-final-structure/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_.-]+\.py", relative)
+            and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}", rule)
+            and type(line) is int and 1 <= line <= 1_000_000):
+        finding["static_v1"] = {"path": relative, "line": line, "rule": rule}
+
+
 def _parse_findings(
     tool_id: str,
     suite_id: str,
@@ -1535,11 +1547,13 @@ def _parse_findings(
         for row in payload.get("results") or []:
             if isinstance(row, dict):
                 findings.append(_base_finding(tool_id=tool_id, suite_id=suite_id, identity=f"{row.get('test_id')}|{row.get('filename')}|{row.get('line_number')}", title=str(row.get("issue_text") or row.get("test_id") or "Bandit finding"), severity=str(row.get("issue_severity") or "medium"), summary=f"Bandit {row.get('test_id') or 'rule'} at bounded source location.", component=str(row.get("filename") or "runtime source")))
+                _static_location(findings[-1], row.get("filename"), row.get("test_id"), row.get("line_number"))
     elif tool_id == "semgrep" and isinstance(payload, dict):
         for row in payload.get("results") or []:
             if isinstance(row, dict):
                 extra = row.get("extra") if isinstance(row.get("extra"), dict) else {}
                 findings.append(_base_finding(tool_id=tool_id, suite_id=suite_id, identity=f"{row.get('check_id')}|{row.get('path')}|{(row.get('start') or {}).get('line')}", title=str(extra.get("message") or row.get("check_id") or "Semgrep finding"), severity=str(extra.get("severity") or "medium"), summary=f"Semgrep {row.get('check_id') or 'rule'} at bounded source location.", component=str(row.get("path") or "source")))
+                _static_location(findings[-1], row.get("path"), row.get("check_id"), (row.get("start") or {}).get("line"))
     elif tool_id == "gitleaks":
         report = workspace / "gitleaks.json"
         if report.exists():
@@ -1583,17 +1597,40 @@ def _parse_findings(
                         findings.append(finding)
     elif tool_id in {"pip-audit", "osv-scanner", "grype", "npm-audit"}:
         rows: list[tuple[str, str, str, str]] = []
+        coordinates = {}
+
+        def package_scope(ecosystem, name, version, manifest, aliases=()):
+            # A manifest identifies an aggregate component. Never invent a dependency path.
+            if not all(isinstance(v, str) and v for v in (ecosystem, name, version, manifest)):
+                return
+            manifest = manifest.removeprefix(str(ROOT) + "/").removeprefix("./")
+            if (manifest not in {"package-lock.json", "pocket-lab-final-structure/runtime/requirements.txt"}
+                    or ecosystem.lower() not in {"npm", "pypi", "python"}
+                    or not re.fullmatch(r"[a-zA-Z0-9.+_-]{1,80}", version)
+                    or not re.fullmatch(r"(?:@[a-zA-Z0-9_-]{1,48}/)?[a-zA-Z0-9][a-zA-Z0-9_.-]{0,78}", name)):
+                return
+            coordinates[len(rows)] = dict(
+                ecosystem="npm" if ecosystem.lower() == "npm" else "pypi",
+                package=name, version=version, manifest=manifest,
+                aliases=[x for x in aliases[:16] if isinstance(x, str) and
+                         re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,16}", x)] if isinstance(aliases, list) else [])
         if tool_id == "pip-audit" and isinstance(payload, dict):
             for dep in payload.get("dependencies") or []:
                 if isinstance(dep, dict):
                     for vuln in dep.get("vulns") or []:
                         if isinstance(vuln, dict):
+                            package_scope("pypi", dep.get("name"), dep.get("version"),
+                                          "pocket-lab-final-structure/runtime/requirements.txt", vuln.get("aliases"))
                             rows.append((str(vuln.get("id") or "unknown"), str(dep.get("name") or "package"), str(vuln.get("fix_versions") or ""), "high"))
         elif tool_id == "grype" and isinstance(payload, dict):
             for match in payload.get("matches") or []:
                 if isinstance(match, dict):
                     vuln = match.get("vulnerability") if isinstance(match.get("vulnerability"), dict) else {}
                     artifact = match.get("artifact") if isinstance(match.get("artifact"), dict) else {}
+                    locations = artifact.get("locations")
+                    if isinstance(locations, list) and len(locations) == 1 and isinstance(locations[0], dict):
+                        package_scope(artifact.get("type"), artifact.get("name"), artifact.get("version"),
+                                      locations[0].get("path"))
                     rows.append((str(vuln.get("id") or "unknown"), str(artifact.get("name") or "package"), str(vuln.get("fix", {}).get("versions") if isinstance(vuln.get("fix"), dict) else ""), str(vuln.get("severity") or "medium")))
         elif tool_id == "npm-audit" and isinstance(payload, dict):
             vulns = payload.get("vulnerabilities") if isinstance(payload.get("vulnerabilities"), dict) else {}
@@ -1619,10 +1656,16 @@ def _parse_findings(
                             if not severity:
                                 score = str(pkg.get("max_severity") or "")
                                 severity = "critical" if score.startswith("9") else "high" if score.startswith("7") or score.startswith("8") else "medium"
+                            source = result.get("source")
+                            if isinstance(source, dict):
+                                package_scope(package.get("ecosystem"), package.get("name"), package.get("version"),
+                                              source.get("path"), vuln.get("aliases"))
                             rows.append((str(vuln.get("id") or "unknown"), package_name, "", severity))
-        for advisory, package, fix, severity in rows:
+        for position, (advisory, package, fix, severity) in enumerate(rows):
             finding = _base_finding(tool_id=tool_id, suite_id=suite_id, identity=f"{advisory}|{package}", title=f"Dependency advisory {advisory}", severity=severity, summary=f"Dependency {package} has a reported advisory; remediation metadata is {fix[:120] or 'not supplied'}.", component=package)
             finding["advisory_key"] = f"{advisory}|{package}"[:240]
+            if position in coordinates:
+                finding["package_v1"] = coordinates[position]
             findings.append(finding)
     elif tool_id == "nuclei":
         for line in stdout.splitlines():
@@ -2420,6 +2463,12 @@ def _tool_result(tool_id: str, suite_id: str, binary: Path | None, workspace: Pa
         if artifact_meta.get("status") != "PASS" and completed.get("status") == "PASS":
             completed = {**completed, "status": "PARTIAL", "failure_code": str(artifact_meta.get("failure_code") or "artifact_invalid")}
     findings = _parse_findings(tool_id, suite_id, stdout, stderr, workspace, artifact_payload=artifact_payload)
+    if tool_id in {"bandit", "semgrep"}:
+        parsed = _parse_json(stdout)
+        result["parsed_v1"] = bool(
+            isinstance(parsed, dict) and isinstance(parsed.get("results"), list)
+            and parsed.get("errors") == [] and len(parsed["results"]) == len(findings)
+            and all("static_v1" in row for row in findings))
     if tool_id in {"hurl", "k6"} and completed.get("status") == "FAIL" and not findings:
         findings.append(_base_finding(tool_id=tool_id, suite_id=suite_id, identity=f"{tool_id}-assertion-failed", title=f"{tool_id} runtime security assertion failed", severity="high", summary="A fixed repository-owned runtime security assertion failed.", component="live runtime"))
     if artifact is not None and artifact.name == "syft.cdx.json" and isinstance(artifact_payload, dict):
@@ -2480,20 +2529,63 @@ def _tool_result(tool_id: str, suite_id: str, binary: Path | None, workspace: Pa
     return result
 
 
-def run_suite(suite_id: str) -> dict[str, Any]:
+def _source_pin():
+    # Optional observation only. Preserve native exits when source binding is unavailable.
+    try:
+        if __package__:
+            from .assurance_source import workspace
+        else:
+            from assurance_source import workspace
+        value = workspace(ROOT)
+        if value["workspace_state"] == "CLEAN" and value["checkout"] == "MATCH":
+            return {"commit": value["candidate_commit"], "tree": value["candidate_tree"],
+                    "adapter": _sha256_file(Path(__file__)), "rules": _sha256_file(SEMgrep_RULES)}
+    except (ImportError, OSError, RuntimeError, ValueError):
+        pass
+    return None
+
+
+def _transport_scope(qualification_id, suite_id, pin, registry, parent):
+    """Bind a tool child to the original preflight, without carrying a principal or session."""
+    if not pin:
+        raise RuntimeError("runtime_source_unproven")
+    hashes = dict(tools=registry["hash"], suites=_sha256_file(SUITES_REGISTRY),
+                  scenarios=_sha256_file(SCENARIOS_REGISTRY))
+    origin = None
+    if parent is not None:
+        key, preflight = parent
+        if (not re.fullmatch(r"qualification-[0-9]{8}T[0-9]{6}Z-[0-9]{1,10}", key)
+                or preflight.get("status") != "ready" or preflight.get("revision") != pin["commit"]
+                or not isinstance(preflight.get("runtime_id"), str) or not 0 < len(preflight["runtime_id"]) <= 128
+                or any((preflight.get("registry_hashes") or {}).get(k) not in (v, "sha256:" + v)
+                       for k, v in hashes.items())):
+            raise RuntimeError("runtime_preflight_mismatch")
+        origin = [key, preflight["runtime_id"]]
+    return _sha256_bytes(json.dumps([qualification_id, suite_id, pin, hashes, origin],
+                                    sort_keys=True, separators=(",", ":")).encode())
+
+
+def run_suite(suite_id: str, *, parent=None) -> dict[str, Any]:
     registry = _registry()
     if suite_id not in {"standard", "deep", "adversarial"}:
         raise ValueError("assurance_suite_unknown")
     started_at = _now()
     qualification_id = f"devpc-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{os.getpid()}"
+    pin = _source_pin()
     run_root = EVIDENCE_ROOT / qualification_id / suite_id
-    run_root.mkdir(parents=True, exist_ok=True)
+    run_root.mkdir(mode=0o700, parents=True, exist_ok=False)
     (MANAGED_ROOT / "tmp").mkdir(parents=True, exist_ok=True)
     tool_results: list[dict[str, Any]] = []
     tunnel_summary: dict[str, Any] = {"status": "NOT_REQUIRED", "sanitized": True}
     tunnel_error: str | None = None
     with tempfile.TemporaryDirectory(prefix=f"{qualification_id}-", dir=MANAGED_ROOT / "tmp") as temporary, ExitStack() as stack:
         workspace = Path(temporary)
+        # ExitStack closes the exact SSH child before this callback. An incomplete
+        # directory never has a checksummed terminal report and cannot earn PASS.
+        def retain_transport():
+            if tunnel_summary.get("lease_v1"):
+                _write_json(run_root / "runtime-tunnel.json", tunnel_summary)
+        stack.callback(retain_transport)
         ordered_ids = TOOL_EXECUTION_ORDER + tuple(
             tool_id for tool_id in sorted(registry["toolchain"]) if tool_id not in TOOL_EXECUTION_ORDER
         )
@@ -2518,16 +2610,32 @@ def run_suite(suite_id: str) -> dict[str, Any]:
                 continue
             if lane == "dev_pc_live_runtime" and tunnel_summary.get("status") == "NOT_REQUIRED" and tunnel_error is None:
                 try:
-                    tunnel_state = stack.enter_context(security_assurance_runtime_tunnel.fixed_runtime_tunnel())
+                    route = security_assurance_runtime_tunnel.suite_route(registry["toolchain"], suite_id)
+                    run_ref = _transport_scope(qualification_id, suite_id, pin, registry, parent)
+                    maximum = yaml.safe_load(SUITES_REGISTRY.read_text(encoding="utf-8"))["profiles"][suite_id]["maximum_seconds"]
+                    tunnel_state = stack.enter_context(security_assurance_runtime_tunnel.fixed_runtime_tunnel(
+                        route=route, run_ref=run_ref, seconds=maximum))
                     tunnel_summary = security_assurance_runtime_tunnel.sanitized_tunnel_summary(tunnel_state)
+                    retain_transport()
                 except (OSError, RuntimeError, ValueError) as exc:
-                    tunnel_error = str(exc)[:120] or "runtime_tunnel_unavailable"
+                    tunnel_error = "runtime_tunnel_unavailable"
+                    if re.fullmatch("runtime_[a-z_]{1,80}", str(exc)):
+                        tunnel_error = str(exc)
                     tunnel_summary = {
                         "status": "BLOCKED",
                         "failure_code": tunnel_error,
                         "raw_addresses_persisted_in_assurance_evidence": False,
                         "sanitized": True,
                     }
+            if lane == "dev_pc_live_runtime" and tunnel_error is None:
+                try:
+                    tunnel_state.guard(run_ref, route, remaining=spec["timeout_seconds"])
+                    if (_source_pin() != pin or _sha256_file(TOOLS_REGISTRY) != registry["hash"]
+                            or _transport_scope(qualification_id, suite_id, pin, registry, parent) != run_ref):
+                        raise RuntimeError("runtime_source_changed")
+                except (OSError, RuntimeError, ValueError):
+                    tunnel_error = "runtime_scope_lost"
+                    tunnel_summary.update(status="BLOCKED", failure_code=tunnel_error)
             if lane == "dev_pc_live_runtime" and tunnel_error is not None:
                 tool_results.append({
                     "tool_id": tool_id,
@@ -2543,6 +2651,17 @@ def run_suite(suite_id: str) -> dict[str, Any]:
                 continue
             binary, env = _tool_context(tool_id, workspace)
             tool_results.append(_tool_result(tool_id, suite_id, binary, workspace, env))
+            if lane == "dev_pc_live_runtime":
+                try:
+                    tunnel_state.guard(run_ref, route)
+                    if _source_pin() != pin:
+                        raise RuntimeError("runtime_source_changed")
+                except (OSError, RuntimeError, ValueError):
+                    tunnel_error = "runtime_lease_lost"
+                    tunnel_summary.update(status="BLOCKED", failure_code=tunnel_error)
+    transport = tunnel_summary.get("lease_v1")
+    if transport and (transport["cleanup"] != "CLOSED" or transport["continuity"] != "OBSERVED"):
+        tunnel_summary.update(status="BLOCKED", failure_code="runtime_recovery_required")
     findings = _correlate_findings([finding for row in tool_results for finding in row.get("findings") or []])
     external_scenarios = _aggregate_external_scenarios(suite_id, tool_results)
     delta = _baseline_delta(findings)
@@ -2550,7 +2669,7 @@ def run_suite(suite_id: str) -> dict[str, Any]:
     severe = [row for row in findings if row.get("severity") in {"critical", "high"}]
     scenario_failures = [row for row in external_scenarios if row.get("status") == "FAIL"]
     scenario_incomplete = [row for row in external_scenarios if row.get("status") in {"PARTIAL", "BLOCKED", "NOT_ASSESSED"}]
-    status = "FAIL" if severe or scenario_failures else "PARTIAL" if failures or scenario_incomplete else "PASS"
+    status = "FAIL" if severe or scenario_failures else "PARTIAL" if failures or scenario_incomplete or tunnel_summary["status"] == "BLOCKED" else "PASS"
     report = {
         "schema_version": "1.0.0",
         "qualification_id": qualification_id,
@@ -2573,7 +2692,8 @@ def run_suite(suite_id: str) -> dict[str, Any]:
         "sanitized": True,
     }
     _write_json(run_root / "manifest.json", {key: report[key] for key in ("schema_version", "qualification_id", "suite", "source_sha", "registry_sha256", "started_at", "completed_at", "status", "raw_output_persisted", "sanitized")})
-    _write_json(run_root / "toolchain.json", {"tools": tool_results, "sanitized": True})
+    binding = pin if pin and pin["commit"] == report["source_sha"] and pin == _source_pin() else None
+    _write_json(run_root / "toolchain.json", {"tools": tool_results, "sanitized": True, "source_v1": binding})
     _write_json(run_root / "runtime-tunnel.json", tunnel_summary)
     _write_json(run_root / "scenarios.json", {"scenarios": external_scenarios, "sanitized": True})
     _write_json(run_root / "findings.json", {"findings": findings, "sanitized": True})
@@ -2590,6 +2710,7 @@ def run_suite(suite_id: str) -> dict[str, Any]:
             "sanitized": True,
         },
     )
+    report["members_sha256_v1"] = _sha256_file(run_root / "checksums.json")
     report["evidence_dir"] = f"QUALIFICATION_EVIDENCE_ROOT/{qualification_id}/{suite_id}"
     return report
 

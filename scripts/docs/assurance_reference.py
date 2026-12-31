@@ -24,6 +24,24 @@ DOC = "docs/generated/development/assurance/reference.md"
 MANIFEST = "contracts/generated/assurance/manifest.json"
 GUIDE = "docs/development/assurance/"
 COMMANDS = {
+    "remote:doctor": "Local only. Optional --suite NAME --perspective S1..S6 --scenario ID",
+    "remote:plan": "Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate",
+    "remote:status": "Local scope or --run ID with the remote report selectors",
+    "remote:report": "--run ID [--suite NAME] or --report pytest --run DIGEST or --report physical|android|isolated|controller --run ID [--baseline-run PRIOR]",
+    "advanced:regression": "Offline product tests with private scratch. No selector or live grants",
+    "remote:regression": "Pytest local evidence, in-memory objects and mock transport only",
+    "security:overview": "Optional --run ID --suite standard, deep or adversarial",
+    "security:coverage": "Same suite selectors, observations only",
+    "security:findings": "--run ID [--suite NAME --tool ID --severity LEVEL --case GROUP --page N --baseline-run ID --compare-source]",
+    "security:remediation": "Finding selectors plus optional --review for canonical stdin. Optional --resolved-run ID for recurrence",
+    "security:sarif": "--run ID [--suite NAME], JSON only. No upload",
+    "edge:matrix": "Optional --report FORMAT --run ID",
+    "edge:preflight": "--lane ID [--base REF --candidate REF]",
+    "performance:summary": "--report FORMAT --run ID [--case DIGEST]",
+    "performance:compare": "Summary selectors with --baseline-run PRIOR [--compare-source] or paired android alone",
+    "performance:reproduce": "Optional summary selectors or --lane ID",
+    "security:regression": "Pytest synthetic manifests, controls and review chains",
+    "edge:regression": "Pytest measurement, comparison, custody and role fixtures",
     "experiments": "Optional --experiment ID",
     "experiments:describe": "--experiment ID [--run ID --candidate REF]",
     "results": "--report FORMAT [--run ID] [--page N]",
@@ -47,7 +65,7 @@ COMMANDS = {
     "invariants:regression": "Pytest fixed seeds and disposable database",
     "resilience:regression": "Pytest fixed doubles and recovery simulation",
 }
-CASES = ("doctor", "plan", "contract", "trace", "results", "experiments")
+CASES = ("doctor", "plan", "contract", "trace", "results", "experiments", "security", "review", "performance", "edge", "remote")
 
 
 def architecture(src, model, render):
@@ -63,7 +81,9 @@ def architecture(src, model, render):
     view = model["map"]
     nodes = {n for left, _, right in view["edges"] for n in (left, right)}
     if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
-            "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation"}:
+            "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation",
+            "security", "review", "edge", "measurement", "authority", "remote", "components",
+            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -180,6 +200,207 @@ def diagnostics(src):
     ]
 
 
+def intelligence(src):
+    """Never import a scanner, open a report or evaluate a command to build the portal."""
+    path = DEV + "assurance_controls.py"
+    jsonschema.Draft202012Validator.check_schema(src.json("contracts/assurance/sarif.schema.json"))
+    mapping = src.literal(path, "MAPPING")
+    edition = src.literal(path, "EDITION")
+    test = src.literal(path, "TEST")
+    src.read(test)
+    src.read(DEV + "security_assurance_toolchain.py")
+    src.read(DEV + "security_assurance.py")
+    src.read(DEV + "run-ui-performance-android-baseline.sh")
+    src.read(DEV + "qualify-ui-performance-android-cdp.mjs")
+    src.read(DEV + "qualify-ui-performance-android-baseline.mjs")
+    src.read(DEV + "analyze-ui-performance-android-baseline.mjs")
+    src.read("tests/e2e/lite-performance-helpers.ts")
+    sources = [src.yaml(name) for name in REGISTRIES]
+    tools = {v["id"]: v for v in sources[0]["toolchain"]}
+    scenarios = {v["id"]: v for v in sources[1]["scenarios"]}
+    suites = sources[2]["profiles"]
+    if edition != "5.0.0" or len({m[0] for m in mapping}) != len(mapping):
+        raise ValueError("Unreviewed control association")
+    control_rows = []
+    for code, control, target, refs, scope, manual in mapping:
+        if not scope or not refs or any(k not in scenarios or control not in scenarios[k]["controls"]
+                                        or not set(scenarios[k]["evidence_tools"]) <= tools.keys() for k in refs):
+            raise ValueError("Unknown control dependency")
+        control_rows.append([f"v{edition}-{code}", control, target, scope, ", ".join(refs), manual or "Scoped observations"])
+    edge = DEV + "assurance_edge.py"
+    perf = DEV + "assurance_performance.py"
+    matrix = src.literal(edge, "MATRIX")
+    lanes = {lane.id: lane.task for lane in LANES}
+    metrics = src.literal(perf, "METRICS")
+    gates = [src.literal(perf, key) for key in ("BUDGET", "ANDROID", "CHECK")]
+    for provider in gates + [src.literal(path, "THREATS"), "src/performance/liteAndroidBaselineAnalyzer.test.js"]:
+        if provider not in src.tracked:
+            raise ValueError("Missing assurance authority")
+    src.read(gates[-1])
+    transitions = src.literal(DEV + "assurance_review.py", "TRANSITIONS")
+    if any(state not in transitions for values in transitions.values() for state in values):
+        raise ValueError("Unknown review state")
+    return [
+        "## Security evidence {#security-mapping}",
+        "Source definitions only. Use the [review guide](../../../development/assurance/security.md) and "
+        "[edge guide](../../../development/assurance/edge.md) with a private receipt. No installation, "
+        "observed coverage or certification is implied. " + link(path) + " · " + link(test)
+        + " · [ASVS edition](" + src.literal(path, "STANDARD") + ")",
+        table(["Requirement", "Control", "Surface", "Applicability", "Required cases", "Additional review"], control_rows),
+        table(["Suite", "Owner", "Existing profile", "Maximum seconds", "Explicit", "Qualification only"],
+              [(k, sources[2]["execution_owner"], v.get("existing_security_profile") or "none",
+                v["maximum_seconds"], v["explicit_only"], v["qualification_only"]) for k, v in sorted(suites.items())]),
+        table(["Tool", "Lane", "Capability", "Class", "Timeout seconds", "Suites"],
+              [(k, v["execution_lane"], v["required_capability"], v["resource_class"],
+                v["timeout_seconds"], ", ".join(v["suite_membership"])) for k, v in sorted(tools.items())]),
+        table(["Scenario", "Safety", "Suites", "Evidence tools", "Controls", "Attack paths"],
+              [(k, v["safety_class"], ", ".join(v["suites"]), ", ".join(v.get("evidence_tools", [])) or "owner",
+                ", ".join(v["controls"]), ", ".join(v["attack_paths"])) for k, v in sorted(scenarios.items())]),
+        "## Private review transitions {#review-transitions}",
+        table(["From", "Advisory successor"], [(k, ", ".join(v)) for k, v in transitions.items()]),
+        "Expiry and changed scope reopen review. VERIFIED_RESOLVED refers to an exact static retest and "
+        "the referenced cases. REGRESSED requires an intermediate verified absence. Neither accepts risk.",
+        "Local SARIF 2.1.0 includes ruleId, level where known, a generic message, tracked location, "
+        "partialFingerprints and omission count. Use only the explicit JSON route. No upload. "
+        + link("contracts/assurance/sarif.schema.json"),
+        "## Evidence classes {#edge-roles}",
+        table(["Scope", "Existing route", "Role", "Observation", "Limit"],
+              [(k, lanes[lane], role, scope, limit) for k, lane, role, scope, limit in matrix]),
+        "## Comparable measurements {#edge-metrics}",
+        "Methods and gates · " + " · ".join(map(link, gates)),
+        table(["Metric", "Unit", "Provider", "Direction"], [(k, *v) for k, v in sorted(metrics.items())]),
+        "Pairing requires " + ", ".join(src.literal(perf, "MATCH")) + ". Each unknown or changed field "
+        "produces an unmatched reason. A source change requires consent. No missing measurement becomes zero.",
+        "Native classifications · " + ", ".join(src.literal(perf, "CLASSES")),
+        "Formats · " + ", ".join(src.literal(perf, "FORMATS")) + ". Fixed selectors only. "
+        "No machine names, addresses, arbitrary paths, raw logs or credentials. "
+        "[Independent evidence matrix](../../../development/assurance/qualification-d.md).",
+    ]
+
+
+def remote_reference(src):
+    """Read literals and canonical inventories only. No runtime imports or live facts."""
+    remote = DEV + "assurance_remote.py"
+    cases = DEV + "assurance_remote_cases.py"
+    for path in ("assurance_remote_fixture", "assurance_remote_view", "assurance_remote_evidence",
+                 "security_assurance_runtime_tunnel"):
+        src.read(DEV + path + ".py")
+    for name in ("fixture", "transport"):
+        src.read("tests/dev/test_assurance_remote_" + name + ".py")
+    lanes = src.literal(remote, "PERSPECTIVES")
+    packs = src.literal(cases, "PACKS")
+    fixtures = src.literal(cases, "FIXTURES")
+    tests = src.literal(cases, "PRODUCT")
+    controls = src.literal(cases, "OBSERVATIONS")
+    needs = src.literal(cases, "NEEDS")
+    recovery = src.literal(cases, "RECOVERY")
+    experiments = src.literal(DEV + "assurance_experiments.py", "EXPERIMENTS")
+    checkpoint = "contracts/assurance/checkpoints.schema.json"
+    spec = src.json(checkpoint)
+    jsonschema.Draft202012Validator.check_schema(spec)
+    if (spec.get("additionalProperties") is not False or set(spec["required"]) != {"binding", "before", "after"}
+            or needs.keys() != lanes.keys() or not controls.keys() <= tests.keys()):
+        raise ValueError("Advanced source contract drift")
+    src.read("tests/backend/conftest.py")
+    browser = "tests/e2e/lite-trusted-lifecycle.spec.ts"
+    if "offline historical trust cannot offer activation" not in src.read(browser):
+        raise ValueError("Missing offline workflow fixture")
+    other = ("security/policies/opa/pocketlab/pocketlab_test.rego",
+             "src/lite/components/TrustedLifecyclePanel.test.jsx")
+    if not set(other) <= src.tracked:
+        raise ValueError("Missing related policy or component test")
+    product_rows = []
+    tools, registry, profiles = [src.yaml(p) for p in REGISTRIES]
+    tool_ids = {v["id"] for v in tools["toolchain"]}
+    names = {v["id"]: v for v in registry["scenarios"]}
+    owners = {item.id: item.task for item in LANES}
+    schema_lanes = src.json("contracts/assurance/remote.schema.json")["properties"]["perspective"]
+    if set(schema_lanes["properties"]["id"]["enum"]) != lanes.keys():
+        raise ValueError("Remote perspective drift")
+    lane_rows = [[key, target, route, owners[owner], tier, identity, custody]
+                 for key, (target, route, owner, tier, identity, custody) in lanes.items()]
+    assigned, coverage, suites = set(), [], []
+    for key, profile in profiles["profiles"].items():
+        phone = profile["scenarios"]
+        external = profile.get("external_scenarios", [])
+        selected = phone + external
+        if (len(set(selected)) != len(selected) or not set(selected) <= names.keys()
+                or set(profile["allowed_safety_classes"]) != {"PASSIVE", "SAFE_ACTIVE"}):
+            raise ValueError("Profile drift")
+        suites.append([key, len(phone), len(external), profile["maximum_seconds"]])
+    for pack, components, perspectives, ids in src.literal(cases, "GROUPS"):
+        if pack not in packs or not set(perspectives.split()) <= lanes.keys():
+            raise ValueError("Missing remote scope")
+        for name in ids.split():
+            spec = names[name]
+            if (name in assigned or not set(spec.get("evidence_tools", [])) <= tool_ids
+                    or spec["safety_class"] not in ("PASSIVE", "SAFE_ACTIVE")):
+                raise ValueError("Unknown or duplicate remote contributor")
+            assigned.add(name)
+            fixture = fixtures.get(name)
+            if fixture and fixture[0] not in perspectives.split():
+                raise ValueError("Wrong fixture perspective")
+            disposition = ("human review" if name.startswith("webauthn-") else
+                           "domain owner required" if "S4" in perspectives else
+                           "physical proof required" if "S5" in perspectives else
+                           "isolation required" if "S6" in perspectives else "owner evidence required")
+            views = perspectives.split()
+            levels = " + ".join(sorted({lanes[key][3] for key in views}))
+            related = recovery.get(name, ())
+            if related and ("S6" not in views or not set(related) <= experiments.keys()):
+                raise ValueError("Foreign recovery reference")
+            source = "No direct test link"
+            if name in tests:
+                module, symbol, scope = tests[name]
+                path = (f"tests/dev/test_{module[4:]}.py" if module.startswith("dev/") else
+                        f"tests/backend/test_lite_{module}.py")
+                symbol = "test_" + symbol
+                if not any(getattr(n, "name", None) == symbol for n in src.tree(path).body):
+                    raise ValueError("Missing product test " + symbol)
+                source = link(path, symbol) + " · " + scope
+            product_rows.append([pack, name, levels, perspectives, source,
+                                 " / ".join(controls[name]) if name in controls else "—",
+                                 ", ".join(related) or "—", disposition])
+            coverage.append([pack, name, components, perspectives, spec["execution"],
+                             spec["required_capability"], ", ".join(spec["controls"]),
+                             ", ".join(spec.get("evidence_tools", [])) or "worker receipt",
+                             "fixture only / " + fixture[1] + " / " + fixture[2] if fixture else disposition])
+    if (assigned != names.keys() or not (fixtures.keys() | tests.keys() | recovery.keys()) <= assigned
+            or {r[0] for r in product_rows if r[1] in tests} != packs.keys()):
+        raise ValueError("Incomplete remote associations")
+    return [
+        "## Remote perspectives {#remote-lanes}",
+        "[Guide](../../../development/assurance/remote.md) · "
+        "[Independent gates](../../../development/assurance/qualification-remote.md). "
+        "Task links identify related owners. S4 has no live grant. S6 requires an isolated owner. "
+        "A mixed suite cannot be selected as a browser-only route.",
+        table(["ID", "Target", "Perspective", "Related task", "Tier", "Role", "Custody"], lane_rows),
+        table(["Profile", "Worker", "External", "Maximum seconds"], suites),
+        "## Remote control pairs {#remote-packs}",
+        table(["Pack", "Focus", "Positive", "Negative and readback"], [[k, *v] for k, v in packs.items()]),
+        "## Component coverage {#remote-cases}",
+        f"{len(assigned)} distinct scenario definitions at registry version {registry['schema_version']}. "
+        "Contributors are candidates for evidence. Each perspective needs its own scope and cleanup proof.",
+        table(["Pack", "Scenario", "Components", "Views", "Adapter", "Capability", "Controls",
+               "Registered contributors", "Additional proof"], coverage),
+        "## Product evidence {#product-evidence}",
+        f"{len(tests)} source associations across {len(packs)} packs and {len(names)} distinct definitions. "
+        f"{len(controls)} have a scoped pytest property. {len(fixtures)} have a separate memory model. "
+        f"{len(tool_ids)} tools are registered. These counts overlap and convey no result or permission.",
+        "[How to read the evidence](../../../development/assurance/advanced.md) · "
+        + link(checkpoint, "Signed observations") + " · " + link(browser, "Desktop offline fixture")
+        + " · " + link(other[0], "OPA controls") + " · " + link(other[1], "Lifecycle component"),
+        table(["View", "Level", "Evidence owner", "Prerequisite or gap"],
+              [[k, lanes[k][3], lanes[k][5], need] for k, need in needs.items()]),
+        "Each link identifies the narrow property under test. The related experiment may only test recovery. "
+        "Retain every view in the component matrix, including human review and separate native evidence.",
+        table(["Pack", "Scenario", "Level", "Views", "Test and limit", "Fixture expectation",
+               "Related M07", "Still needed"], product_rows),
+        "## Remote decisions {#remote-decisions}",
+        table(["Reason", "Next safe step"], sorted(src.literal(remote, "REASONS").items())),
+    ]
+
+
 def build(src, render=diagram_assets):
     for path in (GENERATOR, "scripts/docs/storage/source.py", "scripts/docs/storage/generate.py",
                  "scripts/docs/storage/views.py", "scripts/docs/graphviz/graphviz_renderer.py",
@@ -223,6 +444,8 @@ def build(src, render=diagram_assets):
                         + ", ".join(f"`{n}`" for n in names))
     sections.extend(topology)
     sections.extend(diagnostics(src))
+    sections.extend(intelligence(src))
+    sections.extend(remote_reference(src))
     sections.extend(["## Decisions {#decisions}", table(["Doctor reason family", "Remedy"],
                      sorted(src.literal(DEV + "assurance_doctor.py", "REMEDY").items())),
                      "Doctor reason codes join the family and status with an underscore. "
@@ -239,7 +462,7 @@ def build(src, render=diagram_assets):
         jsonschema.Draft202012Validator.check_schema(schema)
         if schema.get("additionalProperties") is not False or schema["properties"]["execution_authorization"] != {"const": False}:
             raise ValueError("Unreviewed contract")
-        test = "tests/dev/test_assurance_" + name + ".py"
+        test = "tests/dev/test_assurance_" + ("security" if name == "review" else name) + ".py"
         src.read(test)
         sections.extend([f"### {name.title()} {{#schema-{name}}}",
                          " · ".join([link(path), link(DEV + "assurance_" + name + ".py"), link(test)]),

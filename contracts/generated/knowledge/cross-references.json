@@ -9429,6 +9429,10 @@
           "type": "verified_by"
         },
         {
+          "source": "reason:interrupted",
+          "type": "verified_by"
+        },
+        {
           "source": "reason:shutdown",
           "type": "verified_by"
         }
@@ -14696,6 +14700,18 @@
         },
         {
           "source": "component:worker",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_assurance_remote.py": [
+        {
+          "source": "reason:approval_read_forbidden",
+          "type": "verified_by"
+        }
+      ],
+      "test:tests/dev/test_assurance_remote_fixture.py": [
+        {
+          "source": "reason:interrupted",
           "type": "verified_by"
         }
       ],
@@ -34921,6 +34937,10 @@
           "type": "verified_by"
         },
         {
+          "target": "test:tests/dev/test_assurance_remote.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/docs/test_living_knowledgebase.py",
           "type": "verified_by"
         },
@@ -37275,6 +37295,10 @@
       ],
       "reason:interrupted": [
         {
+          "target": "test:tests/backend/conftest.py",
+          "type": "verified_by"
+        },
+        {
           "target": "test:tests/backend/test_lite_backend_runtime_promotion.py",
           "type": "verified_by"
         },
@@ -37340,6 +37364,10 @@
         },
         {
           "target": "test:tests/dev/test_assurance_experiments.py",
+          "type": "verified_by"
+        },
+        {
+          "target": "test:tests/dev/test_assurance_remote_fixture.py",
           "type": "verified_by"
         },
         {
@@ -41125,6 +41153,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "e33505fe31b4a5915c86b75f5e8cfdd5ebf7127e74f26339409fc3afdaf5be3a"
+    "source_fingerprint": "2d5b97f224e8c8724e989ced92ab564ba46f8d3359c6a87f59bd181dded88498"
   }
 }

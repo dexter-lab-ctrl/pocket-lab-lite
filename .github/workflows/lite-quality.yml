@@ -63,6 +63,11 @@ jobs:
       - name: Exercise synthetic scope denials using the pinned policy evaluator
         timeout-minutes: 2
         run: opa test security/policies/opa/pocketlab -r 'test_diagnostic_context'
+      - name: Check scoped operator and read-only role policy on fixtures
+        timeout-minutes: 2
+        run: >-
+          opa test security/policies/opa/pocketlab
+          -r 'test_catalog_install_legacy_alias_operator_requires_exact_temporary_exception|test_app_resource_operator_install_requires_temporary_access|test_app_resource_viewer_and_auditor_fail_closed_for_mutation'
       - name: Run full isolated candidate qualification
         run: task lite:photo-backup:candidate:full CANDIDATE_SHA="$CANDIDATE_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -194,6 +199,18 @@ jobs:
       - name: Exercise controlled resilience doubles and recovery simulation
         timeout-minutes: 5
         run: task lite:dev:assurance:resilience:regression
+      - name: Exercise security and edge report fixtures without targets
+        timeout-minutes: 5
+        run: |
+          task lite:dev:assurance:security:regression
+          task lite:dev:assurance:edge:regression
+          npm exec --offline -- vitest run src/performance/liteAndroidBaselineAnalyzer.test.js
+      - name: Exercise remote contracts with local doubles only
+        timeout-minutes: 5
+        run: task lite:dev:assurance:remote:regression
+      - name: Exercise private product fixtures without device access
+        timeout-minutes: 5
+        run: task lite:dev:assurance:advanced:regression
       - name: Check tracked assurance reference before regeneration
         timeout-minutes: 3
         run: task lite:docs:assurance:check

@@ -206,6 +206,10 @@ def write_validation_indexes(validation_dir: Path, items: list[dict[str, Any]], 
                 "result": item.get("result", item.get("status")),
                 "artifact_paths": item.get("artifact_paths", []),
                 "record_path": item.get("record_path"),
+                # Preserve producer-observed identity. The index may span multiple checkouts.
+                "source_commit": item.get("source_commit"),
+                "p4_source_tree": item.get("p4_source_tree"),
+                "p4_source_identity_stable": item.get("p4_source_identity_stable") is True,
             }
             for item in items
         ],

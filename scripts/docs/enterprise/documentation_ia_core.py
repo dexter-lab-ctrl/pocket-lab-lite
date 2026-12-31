@@ -168,6 +168,9 @@ HUBS: dict[str, dict[str, Any]] = {
         "description": "Repository setup, contracts, frontend/backend ownership, testing, parity, and contribution.",
         "links": [
             ("Qualification and assurance", "development/assurance/index.md", "Diagnose prerequisites and plan qualification."),
+            ("Remote qualification", "development/assurance/remote.md", "Read scoped plans and separate device evidence."),
+            ("Advanced device validation", "development/assurance/advanced.md", "Compare product tests, isolated recovery and native evidence."),
+            ("Edge qualification", "development/assurance/edge.md", "Separate browser, controller and physical evidence."),
             ("Assurance reference", "generated/development/assurance/reference.md", "Routes, run contracts and source owners."),
             ("Development Storage Framework", "development/storage/index.md", "Start with capacity, producer safety and interrupted work."),
             ("Developer onboarding", "generated/development/index.md", "Development entry point and current engineering surface."),
@@ -197,6 +200,7 @@ HUBS: dict[str, dict[str, Any]] = {
             ("Threat Model", "generated/enterprise/threat-model/index.md", "Canonical generated threat-model experience and security poster."),
             ("Security Atlas", "generated/enterprise/threat-model/catalog.md", "Static Security Atlas catalog; modeled, not live traffic."),
             ("Trust boundaries", "generated/production/architecture/network-boundaries.md", "Architecture-owned trust boundaries."),
+            ("Review security evidence", "development/assurance/security.md", "Tool observations, scoped controls and private review proposals."),
             ("Security controls", "generated/enterprise/reference/security-controls.md", "Threat → control → implementation → evidence traceability."),
             ("Assets & guardrails", "generated/enterprise/threat-model/assets-guardrails.md", "Protected assets, invariants, and guardrails."),
             ("Data lifecycle & privacy", "generated/enterprise/reference/data-lifecycle.md", "Sanitized lifecycle/privacy map."),
@@ -332,6 +336,9 @@ TRACE_ACTION_FEATURE = {
 }
 
 SEARCH_ALIASES = {
+    "security findings": ["remediation", "ASVS", "SARIF", "evidence coverage"],
+    "remote qualification": ["device native validation", "advanced device validation", "product fixtures", "isolated recovery"],
+    "edge qualification": ["matched performance", "Android baseline", "device roles"],
     "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["disk pressure", "storage doctor", "storage watch", "preflight", "interrupted producer"],
     "device offline": ["agent stopped", "node disconnected", "device not reachable", "restart agent"],
@@ -350,6 +357,9 @@ SEARCH_ALIASES = {
 }
 
 SEARCH_DESTINATIONS = {
+    "remote qualification": ["development/assurance/remote.md", "development/assurance/advanced.md", "development/assurance/qualification-remote.md"],
+    "security findings": ["development/assurance/security.md", "development/assurance/qualification-d.md"],
+    "edge qualification": ["development/assurance/edge.md", "development/assurance/qualification-d.md"],
     "qualification doctor": ["development/assurance/index.md", "development/assurance/troubleshooting.md"],
     "development storage": ["development/storage/index.md", "development/storage/troubleshooting.md"],
     "device offline": ["generated/enterprise/hubs/operate.md", "generated/production/troubleshooting.md", "generated/enterprise/journeys/devices.md"],

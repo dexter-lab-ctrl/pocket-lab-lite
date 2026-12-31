@@ -68,6 +68,7 @@ for run_index in $(seq 1 "$repetitions"); do
   qualifier_status=1
   evidence_count=0
   evidence_files=()
+  attempt_codes=()
   for qualifier_attempt in $(seq 1 "$qualifier_attempts"); do
     rm -rf .pocketlab-dev/performance
     mkdir -p .pocketlab-dev/performance
@@ -86,6 +87,7 @@ for run_index in $(seq 1 "$repetitions"); do
         node scripts/dev/lite/qualify-ui-performance-android-cdp.mjs
     fi
     qualifier_status=$?
+    attempt_codes+=("$qualifier_status")
     set -e
 
     shopt -s nullglob
@@ -113,6 +115,8 @@ for run_index in $(seq 1 "$repetitions"); do
   qualifier_statuses+=("$qualifier_status")
 
   (( evidence_count == expected_interaction_reports )) || fail "${run_name} produced ${evidence_count}/${expected_interaction_reports} physical Android interaction reports after ${qualifier_attempts} attempts."
+  # Preserve every original exit even when a later attempt finally supplied the matrix.
+  (IFS=,; printf '{"schema_version":1,"exits":[%s]}\n' "${attempt_codes[*]}" > "$run_root/attempts.json")
   cp "${evidence_files[@]}" "$run_root/evidence/"
   if [[ "$qualification_scope" == recovery ]] && [[ -f .pocketlab-dev/performance/android-recovery-interactions.json ]]; then
     cp .pocketlab-dev/performance/android-recovery-interactions.json "$run_root/recovery-interactions.json"

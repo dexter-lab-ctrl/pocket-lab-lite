@@ -196,6 +196,12 @@ nav:
           - Reproduce a preparation: development/assurance/contracts.md
           - Debug one attempt: development/assurance/debugging.md
           - Contracts and resilience: development/assurance/resilience.md
+          - Review security evidence: development/assurance/security.md
+          - Compare edge measurements: development/assurance/edge.md
+          - Remote security qualification: development/assurance/remote.md
+          - Advanced device validation: development/assurance/advanced.md
+          - Qualify remote evidence: development/assurance/qualification-remote.md
+          - Qualify increment D: development/assurance/qualification-d.md
           - Resolve blocked checks: development/assurance/troubleshooting.md
           - Routes, schemas and diagrams: generated/development/assurance/reference.md
           - Contributor guide: development/assurance/contribute.md

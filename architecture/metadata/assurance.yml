@@ -12,6 +12,13 @@ components:
   reports: [Evidence adapters, semantic-projection, local, Preserve outcomes and compare compatible reports, scripts/dev/lite/assurance_results.py]
   invariants: [Invariant fixtures, semantic-workflow, local, Exercise bounded transitions, scripts/dev/lite/assurance_invariants.py]
   experiments: [Experiment catalog, semantic-decision, local, Describes fixed disposable scenarios, scripts/dev/lite/assurance_experiments.py]
+  security: [Security evidence, semantic-evidence, local, Reads retained tool results and registry pins, scripts/dev/lite/assurance_security.py]
+  controls: [Control associations, semantic-decision, local, Separates applicable coverage from native execution, scripts/dev/lite/assurance_controls.py]
+  review: [Review proposals, semantic-projection, local, Retains private history without risk acceptance, scripts/dev/lite/assurance_review.py]
+  edge: [Edge roles, semantic-workflow, local, Describes fixed routes and evidence limits, scripts/dev/lite/assurance_edge.py]
+  metrics: [Performance comparison, semantic-health, local, Requires compatible scope and original gates, scripts/dev/lite/assurance_performance.py]
+  remote: [Remote scope, semantic-decision, local, Joins source and perspectives without dispatch, scripts/dev/lite/assurance_remote.py]
+  leases: [Private transport, semantic-workflow, local, Owns fixed routes and exact teardown, scripts/dev/lite/security_assurance_runtime_tunnel.py]
   history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
 map:
   title: Qualification responsibilities
@@ -19,6 +26,10 @@ map:
   edges:
     - [developer, inspects, terminal]
     - [terminal, queries, doctor]
+    - [planner, scopes, remote]
+    - [security, informs, remote]
+    - [leases, records, security]
+    - [remote, explains, terminal]
     - [terminal, requests, planner]
     - [advisor, maps, planner]
     - [planner, identifies, policy]
@@ -33,6 +44,14 @@ map:
     - [trace, correlates, reports]
     - [terminal, reads, reports]
     - [terminal, describes, experiments]
+    - [reports, contextualize, security]
+    - [security, informs, controls]
+    - [security, scopes, review]
+    - [terminal, reads, review]
+    - [reports, contextualize, metrics]
+    - [metrics, inform, edge]
+    - [doctor, informs, edge]
+    - [terminal, describes, edge]
 flows:
   doctor:
     title: Readiness for one lane
@@ -121,3 +140,177 @@ flows:
       - [Admission, scoped authority, Disposable]
       - [Disposable, original receipt, Evidence]
       - [Admission, unavailable, Blocked]
+
+  security:
+    title: Map a security observation
+    summary: A named tool can supply direct observations for a defined scenario. Only applicable cases enter the denominator.
+    steps:
+      - [Registry, defines, Suite]
+      - [Suite, requires, Scenario]
+      - [Tool, direct evidence, Scenario]
+      - [Scenario, matched definition, Control]
+      - [Control, manual evidence missing, Partial]
+      - [Control, failed observation, Failure]
+      - [Control, all required checks, ScopedAssessment]
+  review:
+    title: Follow one finding
+    summary: A scoped note cannot change the underlying report or approve a release.
+    steps:
+      - [Manifest, checked members, Contributors]
+      - [Contributors, safe equivalence, Group]
+      - [Group, private proposal, Review]
+      - [Review, fix and test references, Retest]
+      - [Review, exception proposed, Owner]
+      - [Retest, matched evidence, ScopedResult]
+      - [ScopedResult, recurrence or scope change, Review]
+  edge:
+    title: Distinguish controllers and targets
+    summary: Each arrow is a responsibility or required observation. Only an admitted owner can operate a device.
+    steps:
+      - [Controller, workspace bytes and inodes, Guest]
+      - [Controller, independent capacity, Backing]
+      - [Controller, separate admission, Owner]
+      - [Owner, disposable runtime, Server]
+      - [Owner, separate endpoint, Secondary]
+      - [Renderer, browser evidence, Controller]
+      - [Server, service evidence, Controller]
+  measurement:
+    title: Compare matched measurements
+    summary: Absolute gate outcomes remain independent of advisory direction and relative platform cost.
+    steps:
+      - [Report, native gate, Original]
+      - [Report, before and after controls, Pairs]
+      - [Pairs, missing conditions or retry, Incomparable]
+      - [Pairs, complete scope, Relative]
+      - [Baseline, matching pins, Comparator]
+      - [Candidate, matching pins, Comparator]
+      - [Comparator, missing or incompatible, Incomparable]
+      - [Comparator, eligible, Direction]
+  authority:
+    title: Keep diagnosis separate from approval
+    summary: Future release readiness could consume evidence. No release decision or execution path is implemented.
+    steps:
+      - [Owner, authorized run, Receipt]
+      - [Receipt, read only, Diagnostics]
+      - [Diagnostics, guidance, Developer]
+      - [Diagnostics, deferred input, FutureReadiness]
+      - [Developer, separate request, Admission]
+      - [Admission, existing policy, Owner]
+  remote:
+    title: Dev PC and approved Android runtime
+    summary: Private transport carries distinct registered application and management traffic. Diagnostics only consume retained evidence.
+    steps:
+      - [DevPC, existing owner, PrivateTransport]
+      - [PrivateTransport, application, Caddy]
+      - [PrivateTransport, management, SignedAPI]
+      - [Caddy, ordinary requests, FastAPI]
+      - [SignedAPI, scoped requests, FastAPI]
+      - [FastAPI, phone runtime, Termux]
+      - [Termux, retained observations, Console]
+  components:
+    title: Application and runtime components
+    summary: The browser uses the proxy. Admission belongs to the API and policy. The worker and device owners publish outcomes.
+    steps:
+      - [PWA, same origin, Caddy]
+      - [Caddy, proxy, FastAPI]
+      - [FastAPI, policy, OPA]
+      - [FastAPI, registered commands, JetStream]
+      - [JetStream, delivery, Worker]
+      - [JetStream, device commands, Agent]
+      - [Supervisor, observes, Agent]
+      - [Agent, heartbeat, JetStream]
+      - [Worker, durable evidence, SQLite]
+      - [SQLite, prepared reads, FastAPI]
+  perspectives:
+    title: Which authority can supply each observation
+    summary: Each path names an evidence perspective. An observation cannot grant another path.
+    steps:
+      - [Source, checkout, StaticTools]
+      - [Application, browser, Caddy]
+      - [Internal, scoped proof, Management]
+      - [Workflow, disposable role, DomainOwner]
+      - [Native, physical evidence, Android]
+      - [Resilience, containment, IsolatedOwner]
+  session:
+    title: Inspect and reconcile a remote run
+    summary: Separate authorization precedes any live step. Unknown ownership stops work and preserves the original evidence.
+    steps:
+      - [Doctor, local facts, Plan]
+      - [Plan, separate request, Owner]
+      - [Owner, missing evidence, Deferred]
+      - [Owner, rechecks scope, Admission]
+      - [Admission, applicable claims, Transport]
+      - [Transport, registered work, Terminal]
+      - [Terminal, revoke and settle, Cleanup]
+      - [Cleanup, verified, Report]
+      - [Cleanup, uncertain, Recovery]
+      - [Transport, interrupted, Recovery]
+  fixture:
+    title: Disposable fixture and recovery
+    summary: An offline model exercises one scoped object. Unknown ownership prevents deletion.
+    steps:
+      - [Proposed, local binding, Prepared]
+      - [Prepared, positive control, Baseline]
+      - [Baseline, negative case, Readback]
+      - [Readback, retain outcome, Terminal]
+      - [Prepared, interrupted, Recovery]
+      - [Terminal, revoke, Cleanup]
+      - [Recovery, exact scope, Cleanup]
+      - [Cleanup, uncertain state, Retained]
+      - [Cleanup, confirmed absence, Closed]
+  receipts:
+    title: From observation to evidence review
+    summary: Attempt traces and normalized records keep original errors. Control and measurement owners decide comparability.
+    steps:
+      - [Scenario, positive and negative, Effect]
+      - [Effect, typed references, Trace]
+      - [Trace, attempt, Results]
+      - [Results, contributors, Security]
+      - [Results, measurements, Edge]
+      - [Security, scoped observations, Report]
+      - [Edge, compatible samples, Report]
+  levels:
+    title: Three levels across six perspectives
+    summary: L1 covers S1 source, S2 ordinary Caddy, S3 signed management and S5 physical observations. L2 needs an S4 disposable owner. L3 stays inside S6 on the Dev-PC.
+    steps:
+      - [Scenario, required observation, Observation]
+      - [Observation, source, Checkout]
+      - [Observation, ordinary client, Caddy]
+      - [Observation, signed client, Management]
+      - [Observation, physical role, Android]
+      - [Scenario, controlled workflow, Disposable]
+      - [Disposable, exact grant, Domain]
+      - [Disposable, missing owner, Deferred]
+      - [Scenario, resilience, Isolated]
+      - [Isolated, private claim, Controller]
+  product:
+    title: Expected control and state evidence
+    summary: A valid read establishes the baseline. A denied action must preserve state. Only an authorized effect can have a worker receipt. Each link requires its own proof.
+    steps:
+      - [PWA, ordinary request, Caddy]
+      - [Caddy, application route, FastAPI]
+      - [FastAPI, scoped decision, OPA]
+      - [OPA, positive read, Baseline]
+      - [OPA, denial, Unchanged]
+      - [OPA, admitted command, NATS]
+      - [NATS, delivery, Worker]
+      - [Worker, durable result, SQLite]
+      - [SQLite, prepared read, Projection]
+      - [Projection, compare, Invariant]
+      - [Baseline, expected state, Invariant]
+      - [Unchanged, check no new effect, Invariant]
+      - [Invariant, preserve first result, Terminal]
+      - [Terminal, verify separately, Cleanup]
+  boundaries:
+    title: Review native and isolated evidence separately
+    summary: The Dev-PC reads each receipt in its own custody. Unknown identity, resource scope or cleanup leaves an open obligation. Historical reports cannot authorize another run.
+    steps:
+      - [DevPC, private fixture, Product]
+      - [DevPC, separate admission, Isolated]
+      - [DevPC, exact approval, Android]
+      - [Product, scoped result, Review]
+      - [Isolated, containment and cleanup, Review]
+      - [Android, device and artifact proof, Review]
+      - [Review, missing observation, Deferred]
+      - [Review, uncertain effect, Recovery]
+      - [Review, matching scope, IndependentReview]

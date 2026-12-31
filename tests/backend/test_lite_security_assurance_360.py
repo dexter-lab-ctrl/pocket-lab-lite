@@ -90,6 +90,21 @@ def test_runtime_360_uses_only_fixed_runtime_targets(monkeypatch):
     assert result["scenario_results"]["cross-origin-session-abuse"]["status"] == "PASS"
     assert result["scenario_results"]["csrf-protected-mutation"]["status"] == "PASS"
     assert result["findings"] == []
+    rows = result["scenario_results"]
+    assert rows["tailnet-service-exposure"]["status"] == "PARTIAL"
+    assert rows["hidden-route-and-debug-surface"]["status"] == "PASS"
+    assert rows["malformed-api-state-machine"]["status"] == "PARTIAL"
+
+    def changed(method, path, **options):
+        response = _safe_request(method, path, **options)
+        if path == "/debug":
+            response["status"] = 200
+        return response
+
+    monkeypatch.setattr(probe, "_caddy_request", changed)
+    denied = probe.run("standard")["scenario_results"]
+    assert denied["hidden-route-and-debug-surface"]["status"] == "FAIL"
+    assert denied["tailnet-service-exposure"]["status"] == "PARTIAL"
 
 
 def test_runtime_360_reports_hostile_websocket_as_real_security_finding(monkeypatch):
@@ -136,6 +151,11 @@ def test_runtime_360_reports_hostile_websocket_as_real_security_finding(monkeypa
     assert result["scenario_results"]["websocket-auth-boundary"]["status"] == "FAIL"
     finding = next(row for row in result["findings"] if row["scenario_id"] == "websocket-auth-boundary")
     assert finding["severity"] == "high"
+    assert result["scenario_results"]["slow-client-resource-exhaustion"]["status"] == "PASS"
+    for health, expected in ((None, "PARTIAL"), (503, "FAIL")):
+        monkeypatch.setattr(probe, "_slow_client_probe", lambda: {"health_status_during_hold": health})
+        rows = probe.run("adversarial")["scenario_results"]
+        assert rows["slow-client-resource-exhaustion"]["status"] == expected
     sensitive_fields = {"authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key"}
     assert not (sensitive_fields & _field_names(result))
 
@@ -173,6 +193,8 @@ def test_runtime_360_deep_provenance_stays_fixed_and_explicit(monkeypatch):
     )
 
     result = probe.run("deep")
+    assert result["scenario_results"]["app-package-provenance"]["status"] == "NOT_ASSESSED"
+    assert result["scenario_results"]["runtime-env-secret-boundary"]["status"] == "PARTIAL"
     assert result["scenario_results"]["release-artifact-tamper"]["status"] == "NOT_ASSESSED"
     assert result["scenario_results"]["dependency-confusion-and-lock-integrity"]["status"] == "PASS"
     assert result["scenario_results"]["restore-transaction-integrity"]["status"] == "NOT_ASSESSED"
@@ -193,6 +215,9 @@ def test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets():
     assert "ATTACKER_PORT = 18991" in text
     assert "credentials_injected: false" in text
     assert "storage_values_read: false" in text
+    assert "new URL(value).origin !== new URL(base).origin" in text
+    assert '"pwa-offline-secret-retention": scenario(failed.has("pwa-offline-secret-retention") ? "FAIL" : "PARTIAL"' in text
+    assert 'scenario_id: "browser-origin-control-plane-bypass"' in text
     assert 'identity || "127.0.0.1"' not in text
     assert 'throw new Error("runtime_tls_identity_unavailable")' in text
     assert "ignoreHTTPSErrors: false" in text

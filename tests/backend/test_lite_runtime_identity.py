@@ -90,3 +90,28 @@ def test_runtime_identity_rejects_forged_or_partial_observations():
     with pytest.raises(ValueError, match="runtime_identity_digest_mismatch"):
         # record() verifies the identity digest before touching the database.
         identity.record(sqlite3.connect(":memory:"), observation)
+
+
+def test_advanced_signed_preflight_projects_only_current_source(monkeypatch, tmp_path):
+    _database(monkeypatch, tmp_path)
+    from api_fastapi.db.connection import connection
+    from api_fastapi.services import lite_runtime_identity as identity, lite_security_assurance as assurance
+
+    fields = _values()
+    revision = fields["authenticated_source_commit"]
+    assert assurance.prepared_identity(revision) is None
+    with connection() as conn:
+        identity.record(conn, identity.build_observation(status="stable", reason_code="converged", **fields))
+    first = assurance.prepared_identity(revision)
+    assert set(first) == {"identity", "artifact", "policy", "processes"}
+    assert first["artifact"] == fields["installed_artifact_sha256"]
+    assert "plr-known-good" not in str(first)
+    assert assurance.prepared_identity("f" * 40) is None
+    with connection() as conn:
+        fields["worker_process_identity_sha256"] = "9" * 64
+        identity.record(conn, identity.build_observation(status="stable", reason_code="converged", **fields))
+    second = assurance.prepared_identity(revision)
+    assert second["processes"] != first["processes"] and second["policy"] == first["policy"]
+    with connection() as conn:
+        conn.execute("UPDATE lite_runtime_identity_projection SET installed_artifact_sha256=?", ("8" * 64,))
+    assert assurance.prepared_identity(revision) is None

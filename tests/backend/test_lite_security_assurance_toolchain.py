@@ -779,3 +779,20 @@ def test_registry_versions_and_installer_sources_match_source_owned_recipes():
     assert non_worker - {"cosign"} == set(toolchain.TOOL_EXECUTION_ORDER)
     assert non_worker <= set(toolchain.VERSION_ARGS)
 
+
+
+def test_increment_d_static_and_package_metadata_are_optional_and_bounded(tmp_path):
+    source = "pocket-lab-final-structure/runtime/example.py"
+    row = dict(filename=source, line_number=12, test_id="B101", issue_severity="low")
+    def parse(record):
+        return toolchain._parse_findings("bandit", "standard", "", "", tmp_path,
+                                         artifact_payload={"results": [record]})[0]
+    assert parse(row)["static_v1"] == dict(rule="B101", path=source, line=12)
+    assert "static_v1" not in parse({**row, "filename": "../private/example.py"})
+    assert "static_v1" not in parse({**row, "line_number": -1})
+    package = {"name": "example", "version": "1.2", "vulns": [{"id": "PYSEC-2000-1",
+               "aliases": ["CVE-2000-0001", "unsupported"]}]}
+    original = toolchain._parse_findings("pip-audit", "standard", "", "", tmp_path,
+                                         artifact_payload={"dependencies": [package]})[0]
+    assert original["package_v1"]["aliases"] == ["CVE-2000-0001"]
+    assert original["advisory_key"] == "PYSEC-2000-1|example"

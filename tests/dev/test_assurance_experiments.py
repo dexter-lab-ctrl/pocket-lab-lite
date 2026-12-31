@@ -93,8 +93,9 @@ def owner(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
-    # Never use a host primitive, even on a negative branch.
-    monkeypatch.setattr(module, "os", SimpleNamespace(killpg=Mock()))
+    # Keep read-only path containment on the real os.path module while
+    # doubling the process-group primitive. No host process may be touched.
+    monkeypatch.setattr(module.os, "killpg", Mock())
     monkeypatch.setattr(module, "subprocess", SimpleNamespace(Popen=Mock(side_effect=AssertionError),
                                                            TimeoutExpired=TimeoutError))
     monkeypatch.setattr(module, "_proc_start_ticks", lambda pid: 42)
@@ -273,3 +274,70 @@ def test_owner_receipt_keeps_failure_and_partial_cleanup(monkeypatch):
     doc["run_id"] = "a"*24
     with pytest.raises(ValueError):
         catalog.receipt(ROOT, "worker-restart", run, "HEAD")
+
+
+def test_advanced_isolated_readback_uses_original_owner_and_distinct_cleanup(owner, tmp_path):
+    from assurance_remote_evidence import isolated_recovery
+
+    state = tmp_path / "state"
+    state.mkdir()
+    run, commit, tree = "a" * 24, "b" * 40, "c" * 40
+    process = SimpleNamespace(is_owned=lambda: True)
+    instance = SimpleNamespace(run_id=run, candidate_sha=commit, paths=SimpleNamespace(root=tmp_path, state=state),
+                               nats=SimpleNamespace(process=process))
+    auth = dict(status="PASS", profile="security-assurance-runner", transport="direct_loopback",
+                destructive=False, owner_equivalent=False, credential_values_excluded=True)
+    doc = dict(schema_version=1, repository=owner.REPOSITORY, qualification_mode="DEV-PC CANDIDATE",
+               run_id=run, candidate_sha=commit, sanitized=True, status="PASS",
+               started_at="2025-01-01T00:00:00Z", finished_at="2025-01-01T00:01:00Z", auth_profile=auth,
+               candidate_components=dict.fromkeys(("fastapi", "worker", "node_agent", "supervisor"), commit),
+               endpoint_classes=dict(api="https_loopback", opa="http_loopback", nats="nats_loopback", webdav="https_loopback"),
+               isolation_preflight=dict.fromkeys(("filesystem_root_bound", "destination_not_production",
+                   "production_credentials_removed", "production_nats_not_used", "production_pm2_not_used",
+                   "synthetic_media_only"), True),
+               process_provenance={k: dict(owned=True, running=True, source_tree_verified=True, candidate_sha_bound=True)
+                                   for k in ("api", "worker", "node_agent", "supervisor", "opa")},
+               cleanup=dict(owned_processes_stopped=True, worktree_removed=True, temporary_root_removed=True,
+                            synthetic_principals_revoked=True),
+               scenarios=dict(synthetic_authentication=auth,
+                   exact_candidate_runtime=dict(status="PASS", api=commit, worker=commit, node_agent=commit, supervisor=commit),
+                   owned_worker_crash_recovery=dict(status="PASS", old_pid_owned=True, new_pid_observed=True),
+                   nats_restart_reconnect=dict(status="PASS", jetstream_after_restart=True, agent_heartbeat_after_restart=True),
+                   isolated_nats_jetstream=dict(status="PASS", probe_stream_run_scoped=True,
+                                               durable_consumer_redelivery=True, jetstream=True),
+                   resource_budget=dict(status="PASS", budget=dict(measurement="point_in_time_before_cleanup",
+                       max_live_owned_processes=8, max_root_bytes=200, max_destination_bytes=50),
+                       observed=dict(live_owned_processes=6, runtime_root_bytes=100, destination_bytes=40))))
+
+    def observe_owner():
+        doc["isolation_observation_v1"] = owner.QualificationRun._isolation_observation(instance, doc)
+        return isolated_recovery(canonical(doc), run, commit, tree)
+
+    assert isolated_recovery(canonical(doc), run, commit, tree)["binding"] == "UNOBSERVED"
+    normal = observe_owner()
+    assert normal["next"] == "REVIEW_OWNER_RECEIPT" and normal["effects"] == "UNKNOWN"
+    assert set(normal["experiments"]) == {"worker-restart", "nats-restart"}
+    assert not normal["execution_authorization"]
+    doc["cleanup"]["synthetic_principals_revoked"] = False
+    partial = observe_owner()
+    assert partial["cleanup"] == "PARTIAL" and partial["next"] == "RETAIN_INCOMPLETE"
+    assert partial["experiments"]["worker-restart"]["recovery"] == "OBSERVED"
+    doc["cleanup"]["synthetic_principals_revoked"] = True
+    doc["process_provenance"]["worker"]["owned"] = False
+    with pytest.raises(ValueError):
+        isolated_recovery(canonical(doc), run, commit, tree)
+    assert not observe_owner()["steady"]
+    doc["process_provenance"]["worker"]["owned"] = True
+    doc["scenarios"]["resource_budget"]["observed"]["runtime_root_bytes"] = 201
+    assert observe_owner()["next"] == "RETAIN_INCOMPLETE"
+    with pytest.raises(ValueError):
+        isolated_recovery(canonical(doc), run, "e" * 40, tree)
+    auth["owner_equivalent"] = True
+    with pytest.raises(ValueError):
+        observe_owner()
+    auth["owner_equivalent"] = False
+    doc["isolation_preflight"]["production_nats_not_used"] = False
+    with pytest.raises(ValueError):
+        observe_owner()
+    with pytest.raises(ValueError):
+        catalog.interpret("newer-write", run, b"", {}, commit, tree)

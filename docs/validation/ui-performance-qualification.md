@@ -6,6 +6,9 @@
 
 **Validation status:** the tooling must be run on the exact feature/PR head and, for production qualification, against a prepared live runtime and an actual Android Chromium rendering surface. Repository implementation alone does not prove that a particular phone sustains the target.
 
+Use the [edge guide](../development/assurance/edge.md) for a read-only explanation of a retained
+browser or Android report. Absolute targets, hard gates and the native relative policy remain here.
+
 ## Objective
 
 Pocket Lab Lite targets smooth interaction on 60 Hz Android/Termux and low-power devices without redesigning the UI or moving execution into the browser.

@@ -17,6 +17,10 @@ SCHEMA = ROOT / "pocket-lab-final-structure/runtime/api_fastapi/db/schema"
 
 @pytest.fixture()
 def approvals_runtime(tmp_path, monkeypatch):
+    return _approvals_state(tmp_path, monkeypatch)
+
+
+def _approvals_state(tmp_path, monkeypatch):
     ensure_runtime_path()
     from api_fastapi import deps
     from api_fastapi.db.connection import begin_immediate, connection, reset_sqlite_path_cache
@@ -445,3 +449,114 @@ def test_temporary_app_exception_is_exact_action_app_device_capability_and_revis
             target_revision="contract-install-a",
             policy_revision="revision-p3",
         )
+
+
+def test_advanced_operator_object_scope(product_case):
+    from api_fastapi.db.connection import begin_immediate, connection, read_connection
+    from api_fastapi.services import lite_identity_auth as identity, lite_policy_approvals as approvals
+
+    with product_case("authorization-resource-boundary") as case:
+        _, owner, _, _, _ = _approvals_state(case.root, case.patch)
+        actors = []
+        for actor in ("operator-left", "operator-right"):
+            now = approvals._iso()
+            with connection() as conn, begin_immediate(conn) as tx:
+                tx.execute("""INSERT INTO human_identities(human_id,username_normalized,display_name,status,
+                            auth_version,created_at,updated_at) VALUES (?,?,?,'active',1,?,?)""",
+                           (actor, actor, actor, now, now))
+                tx.execute("""INSERT INTO enterprise_memberships(human_id,role,status,authorization_version,
+                            created_at,updated_at,created_by_human_id,updated_by_human_id)
+                            VALUES (?,'Operator','active',1,?,?,?,?)""",
+                           (actor, now, now, owner["human_id"], owner["human_id"]))
+                session = identity._insert_session(tx, human={"human_id": actor, "auth_version": 1},
+                                                   method="password")
+            auth = identity.authenticate_session_token(session["session_token"])
+            assert auth and auth["actor"]["identity_id"] == actor
+            _insert_approval_required_decision(actor_id=actor, decision_id=actor, target_id="node-" + actor)
+            obj = approvals.create_from_decision(decision_id=actor, initiating_role="Operator")["approval"]
+            actors.append((auth, obj["approval_id"]))
+
+        def state():
+            with read_connection() as conn:
+                return [list(row) for row in conn.execute(
+                    """SELECT a.approval_id,a.status,a.target_id,e.actor_human_id,e.event_type
+                       FROM policy_approvals a JOIN policy_continuation_events e ON e.subject_id=a.approval_id
+                       WHERE a.approval_id IN (?,?) ORDER BY a.approval_id,e.event_id""",
+                    (actors[0][1], actors[1][1]))]
+
+        before = state()
+        assert len(before) == 2
+        for auth, key in actors:
+            result = approvals.read_approval(auth_context=auth, approval_id=key)
+            assert result["approval"]["status"] == "pending"
+            actor = auth["actor"]["identity_id"]
+            assert [key, "pending", "node-" + actor, actor, "approval.requested"] in before
+            assert result["approval"]["target_id"] == "node-" + actor
+        case.positive(actors[0][1], before, state())
+        with pytest.raises(approvals.ApprovalError) as denied:
+            approvals.read_approval(auth_context=actors[1][0], approval_id=actors[0][1])
+        assert denied.value.status_code == 403
+        case.refused(denied.value.reason_code, state())
+
+
+def test_advanced_exception_expiry(product_case):
+    from api_fastapi.db.connection import read_connection
+    from api_fastapi.services import lite_app_governance, lite_policy_approvals as approvals
+
+    with product_case("temporary-exception-scope-bypass") as case:
+        _, _, issuer, actor, _ = _approvals_state(case.root, case.patch)
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        case.patch.setattr(approvals, "_now", lambda: now)
+        case.patch.setattr(approvals, "_active_revision", lambda: "revision-p3")
+        case.patch.setattr(lite_app_governance, "resource_contract", lambda *a, **kw: {
+            "required_capability": "install", "contract_revision": "contract-install-a"})
+        target = dict(human_id=actor, action_id="app.install", app_id="photoprism",
+                      device_id="pocket-lab-lite-server")
+        key = approvals.create_exception(auth_context=issuer, **target, reason="Fixture scope",
+                                         duration_minutes=15)["exception"]["exception_id"]
+        scope = dict(target, required_capability="install", target_revision="contract-install-a",
+                     policy_revision="revision-p3")
+
+        def state():
+            with read_connection() as conn:
+                return [list(row) for row in conn.execute(
+                    "SELECT exception_id,status,policy_revision,expires_at FROM policy_temporary_exceptions "
+                    "WHERE human_id=? ORDER BY exception_id", (actor,))]
+
+        before = state()
+        assert len(before) == 1 and before[0][:3] == [key, "active", "revision-p3"]
+        assert approvals.matching_exception(**scope) == key
+        case.positive(key, before, state())
+        for field in ("human_id", "device_id", "required_capability", "target_revision", "policy_revision"):
+            assert approvals.matching_exception(**dict(scope, **{field: "foreign"})) is None
+        now += timedelta(minutes=15)
+        assert approvals.matching_exception(**scope) is None
+        case.refused("expired", state())
+
+
+def test_advanced_fixture_refuses_uncertain_custody(tmp_path, monkeypatch, product_storage):
+    import pocket_lab_test_utils as utilities
+
+    foreign = tmp_path / "foreign"
+    foreign.mkdir()
+    marker = foreign / "retained"
+    marker.write_text("untouched")
+    outcome = {"cleanup": "UNKNOWN"}
+
+    def unavailable(*args):
+        raise RuntimeError("fixture_prepare_unavailable")
+
+    with monkeypatch.context() as fault:
+        fault.setattr(utilities, "prepare_sqlite_test_database", unavailable)
+        with pytest.raises(RuntimeError, match="fixture_prepare_unavailable"):
+            with product_storage(outcome):
+                pytest.fail("preparation must be mandatory")
+    assert outcome["cleanup"] == "UNKNOWN"
+    with pytest.raises(RuntimeError, match="product_fixture_ownership_changed"):
+        with product_storage(outcome) as (private, patch):
+            patch.setenv("POCKETLAB_LITE_DB_PATH", str(marker))
+    assert private.exists() and outcome["cleanup"] == "UNKNOWN" and marker.read_text() == "untouched"
+    with pytest.raises(InterruptedError):
+        with product_storage(outcome) as (owned, _):
+            raise InterruptedError("local fixture stop")
+    assert outcome["cleanup"] == "PASS" and not owned.exists() and private.exists()

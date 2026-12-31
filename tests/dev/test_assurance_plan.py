@@ -26,6 +26,8 @@ def choose(model, *paths, intent="development"):
 
 
 @pytest.mark.parametrize("path,required", [
+    ("tests/backend/test_lite_fleet_multi_role_invites_governance.py", "product-review remote-review"),
+    ("contracts/assurance/checkpoints.schema.json", "product-review remote-review"),
     ("src/lite/Button.jsx", "frontend stories mocked accessibility visual"),
     ("src/theme/tokens.css", "full security"),
     ("pocket-lab-final-structure/runtime/api_fastapi/routers/apps.py", "backend api consumer parity mocked openapi"),
@@ -150,3 +152,14 @@ def test_bc_dependency_closure_preserves_required_jobs(model, path):
     assert set(("assurance", "diagnostics", "invariants", "resilience")) <= rows.keys()
     assert rows["isolated"]["required"] and rows["registry"]["required"]
     assert rows["isolated"]["disposition"] == "deferred"
+
+
+def test_security_and_edge_impact_only(model):
+    for path in ("security/assurance/tools.yaml", "scripts/dev/lite/assurance_security.py", "unknown/new"):
+        assert "security-review" in choose(model, path)
+    for path in ("src/performance/test.js", "runtime/worker.py", "scripts/dev/lite/run-android.sh"):
+        assert "edge-review" in choose(model, path)
+    rows = choose(model, "src/performance/edge.js", intent="qualification")
+    assert rows["edge-review"]["required"] and rows["security-review"]["required"]
+    assert rows["android-browser"]["disposition"] == "deferred"
+    assert not rows["android-browser"]["required"]

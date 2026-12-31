@@ -15,7 +15,12 @@ This advisor predicts consequences; it never mutates source/runtime. Inputs: sou
 
 | Changed path | Potential impacts | Tests/tasks | Generated artifacts | Reviews | Security |
 | --- | --- | --- | --- | --- | --- |
-| scripts/dev/lite/assurance | diagnostics, fixture contracts | lite:dev:assurance:resilience:regression, lite:docs:check | Release Delta, Change Impact | qualification | risk-based |
+| tests/backend/ | product assertions, local fixture custody | lite:dev:assurance:advanced:regression, lite:dev:assurance:remote:regression | Release Delta, Change Impact | qualification | risk-based |
+| scripts/dev/lite/security_assurance | transport ownership, security evidence | lite:dev:assurance:remote:regression, lite:dev:assurance:security:regression | Release Delta, Change Impact | security | required |
+| security/assurance/ | security evidence, control applicability | lite:dev:assurance:remote:regression, lite:dev:assurance:security:regression, lite:security:assurance:check | Release Delta, Change Impact | security | required |
+| src/performance/ | performance budgets, measurement compatibility | lite:dev:assurance:edge:regression, lite:test:e2e:mocked | Release Delta, Change Impact | qualification | risk-based |
+| scripts/dev/lite/run-isolated-runtime | role and custody | lite:dev:assurance:edge:regression | Release Delta, Change Impact | qualification | risk-based |
+| scripts/dev/lite/assurance | diagnostics, fixture contracts | lite:dev:assurance:advanced:regression, lite:dev:assurance:remote:regression, lite:dev:assurance:security:regression, lite:dev:assurance:edge:regression, lite:dev:assurance:resilience:regression, lite:docs:check | Release Delta, Change Impact | qualification | risk-based |
 | contracts/assurance/ | evidence schemas | lite:dev:assurance:diagnostics:regression, lite:dev:assurance:invariants:regression | Documentation Intelligence, Release Delta, Knowledgebase | qualification | risk-based |
 | tests/dev/test_assurance | evidence and recovery | lite:dev:assurance:resilience:regression | Release Delta, Change Impact | qualification | risk-based |
 | pocket-lab-final-structure/runtime/api_fastapi/ | OpenAPI, API/UI trace, Schemathesis, parity, reason codes, events, docs, release compatibility | lite:api:check, lite:api:schemathesis, lite:api:breaking-changes, lite:docs:check, lite:check | Release Delta, Change Impact | backend/API, security when auth/evidence changes | risk-based |

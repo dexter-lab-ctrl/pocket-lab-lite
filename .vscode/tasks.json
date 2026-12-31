@@ -4,6 +4,83 @@
   "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
   "tasks": [
     {
+      "label": "Pocket Lab Lite · Assurance: Disposable product tests",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:advanced:regression"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Remote doctor",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:remote:doctor"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Remote plan",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:remote:plan"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Remote status",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:remote:status"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Remote report",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:remote:report"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Security inventory",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:security:overview"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Control mapping",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:security:coverage"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Review proposals",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:security:remediation"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Edge roles",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:edge:matrix"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Edge prerequisites",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:edge:preflight"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Pocket Lab Lite · Assurance: Performance comparison",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:performance:compare"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Results",
       "type": "process",
       "command": "task",

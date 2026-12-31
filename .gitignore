@@ -69,3 +69,8 @@ docs/assets/lite-ui/*.png
 
 # Local documentation tool configuration and caches
 /.pocketlab-dev/
+
+# SchemaSpy's generated vendor assets are documentation output, not the
+# frontend build dist/ directory ignored above.
+!docs/generated/schemaspy/bower/admin-lte/dist/
+!docs/generated/schemaspy/bower/admin-lte/dist/**
