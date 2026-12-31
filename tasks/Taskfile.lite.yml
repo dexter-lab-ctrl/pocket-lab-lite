@@ -232,6 +232,38 @@ tasks:
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py
         tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py
+        tests/dev/test_assurance_readiness.py
+
+  lite:dev:assurance:readiness:
+    desc: 'Read exact candidate obligations and advisory readiness without dispatch'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:readiness:explain:
+    desc: 'Explain readiness evidence, ownership and fail-closed blockers'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:explain --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:readiness:checklist:
+    desc: 'Print the bounded next-safe-step readiness checklist'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:checklist --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:readiness:compare:
+    desc: 'Compare two private digest-addressed readiness exports without waiving gates'
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -B scripts/dev/lite/assurance.py readiness:compare --options={{shellQuote .CLI_ARGS}}'
+
+  lite:dev:assurance:readiness:regression:
+    desc: 'Run deterministic M10 readiness and continuous-qualification fixtures'
+    cmds:
+      - >-
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_readiness.py
 
   lite:dev:assurance:contract:describe:
     desc: 'Describe an explicit controller proposal or another lane boundary'

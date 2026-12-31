@@ -16935,6 +16935,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_readiness.py",
+      "name": "tests/dev/test_assurance_readiness.py",
+      "source_refs": [
+        "tests/dev/test_assurance_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_remote.py",
       "name": "tests/dev/test_assurance_remote.py",
       "source_refs": [

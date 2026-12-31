@@ -34711,6 +34711,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_readiness.py",
+      "name": "tests/dev/test_assurance_readiness.py",
+      "source_refs": [
+        "tests/dev/test_assurance_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_remote.py",
       "name": "tests/dev/test_assurance_remote.py",
       "source_refs": [
@@ -40570,6 +40580,7 @@
         "test:tests/dev/test_assurance_invariants.py",
         "test:tests/dev/test_assurance_performance.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_readiness.py",
         "test:tests/dev/test_assurance_remote.py",
         "test:tests/dev/test_assurance_remote_fixture.py",
         "test:tests/dev/test_assurance_remote_transport.py",
@@ -42413,6 +42424,7 @@
         "test:tests/dev/test_assurance_invariants.py",
         "test:tests/dev/test_assurance_performance.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_readiness.py",
         "test:tests/dev/test_assurance_remote.py",
         "test:tests/dev/test_assurance_remote_fixture.py",
         "test:tests/dev/test_assurance_remote_transport.py",
@@ -125568,9 +125580,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "2d5b97f224e8c8724e989ced92ab564ba46f8d3359c6a87f59bd181dded88498",
+  "source_fingerprint": "f2aee569ff84d945b4a17095ee81ebe7055410ed8820aac07be319310db77e14",
   "statistics": {
-    "entity_count": 1769,
+    "entity_count": 1770,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -125587,7 +125599,7 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 471,
+      "test": 472,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
@@ -125595,6 +125607,6 @@
       "vocabulary": 39
     },
     "relation_count": 4597,
-    "source_count": 511
+    "source_count": 512
   }
 }

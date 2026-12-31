@@ -15,7 +15,7 @@ confidence: generated
 
 ## Inventory
 
-- Pages: **647**
+- Pages: **648**
 - Top-level hubs: **9**
 - Feature Journeys: **8**
 - Cross-links: **925**

@@ -5,6 +5,7 @@ components:
   doctor: [Doctor, semantic-health, local, Reads local prerequisites, scripts/dev/lite/assurance_doctor.py]
   advisor: [Change Impact Advisor, brand-github, local, Owns path rules, scripts/docs/enterprise/change_advisor.py]
   planner: [Planner, semantic-projection, local, Combines prerequisites and mandatory gates, scripts/dev/lite/assurance_plan.py]
+  readiness: [Release readiness, semantic-decision, local, Projects exact obligations and evidence into advisory decisions, scripts/dev/lite/assurance_readiness.py]
   policy: [Run contract, semantic-decision, local, Compares exact expectations, scripts/dev/lite/assurance_contract.py]
   controller: [Coordinated controller, semantic-worker, local, Owns isolated execution, scripts/dev/lite/qualification_controller.py]
   allocation: [Storage admission, semantic-durable-state, local, Reserves full demand under existing locks, scripts/dev/lite/dev_storage_reservation.py]
@@ -31,8 +32,11 @@ map:
     - [leases, records, security]
     - [remote, explains, terminal]
     - [terminal, requests, planner]
+    - [terminal, reads, readiness]
     - [advisor, maps, planner]
     - [planner, identifies, policy]
+    - [readiness, consumes, planner]
+    - [readiness, explains, terminal]
     - [developer, separately requests, controller]
     - [controller, compares, policy]
     - [controller, requests, allocation]
@@ -196,6 +200,16 @@ flows:
       - [Diagnostics, deferred input, FutureReadiness]
       - [Developer, separate request, Admission]
       - [Admission, existing policy, Owner]
+  readiness:
+    title: Release readiness and continuous qualification
+    summary: Exact candidate identity and supported evidence produce an advisory obligation matrix without dispatch or authorization.
+    steps:
+      - [Candidate, exact identity, Obligations]
+      - [Obligations, typed receipts, Evidence]
+      - [Evidence, compatibility checks, Decisions]
+      - [Decisions, stale or missing, Checklist]
+      - [Checklist, separate owner action, Review]
+      - [Review, no execution grant, Authority]
   remote:
     title: Dev PC and approved Android runtime
     summary: Private transport carries distinct registered application and management traffic. Diagnostics only consume retained evidence.

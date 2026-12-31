@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 647,
+  "page_count": 648,
   "page_types": [
     "overview",
     "guide",
@@ -5081,6 +5081,30 @@
       "source_or_generator": "development/assurance/qualification-d.md",
       "title": "Qualify Increment D",
       "url": "/development/assurance/qualification-d/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/qualification-e.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "release",
+      "generated": false,
+      "id": "page:development/assurance/qualification-e",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification-e.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification-e.md",
+      "title": "Increment E: release readiness and continuous qualification",
+      "url": "/development/assurance/qualification-e/"
     },
     {
       "additional_audiences": [],
@@ -21383,7 +21407,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "8ac5a102ebcf424feb2b62f1877ea7084dd7633ef326e9d3922f590beb5edfa8",
+  "source_fingerprint": "658820f1d429ee01b17640ed8880d0559ef335df0e477550b6af7b584bd4a964",
   "top_level": [
     "start-here",
     "use",

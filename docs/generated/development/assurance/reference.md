@@ -7,7 +7,7 @@ confidence: source-derived
 generated: true
 generator: scripts/docs/assurance_reference.py
 schema_revision: 1
-source_fingerprint: 030c0464322afec4742123184d196efd019075586568642c4ce861d7c77b111c
+source_fingerprint: ad461e03e762cfc730e0fa27363e7bab9cb04174dbe1e759f5c2362c466544a3
 validation_status: generated
 ---
 
@@ -42,6 +42,11 @@ Use Task and the project venv. Append options after `--`. Read routes support `-
 | `task lite:dev:assurance:performance:summary` | Read a selected workload and original gates | --report FORMAT --run ID [--case DIGEST] | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:plan` | Explain a local base-to-candidate change without executing tests | --base REF --candidate REF --intent development, qualification or release. Optional --export | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:plan:check` | Check a canonical exported plan from stdin against the selected refs | Matching plan options and canonical plan on stdin | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness` | Read exact candidate obligations and advisory readiness without dispatch | --base REF --candidate REF --intent development, qualification or release | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness:checklist` | Print the bounded next-safe-step readiness checklist | Readiness blockers and bounded next-safe-step checklist | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness:compare` | Compare two private digest-addressed readiness exports without waiving gates | --baseline-run REPORT_ID --run REPORT_ID for private exported reports | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness:explain` | Explain readiness evidence, ownership and fail-closed blockers | Readiness with evidence ownership, reason codes and next safe actions | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness:regression` | Run deterministic M10 readiness and continuous-qualification fixtures | Deterministic M10 readiness and comparison fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:regression` | Run bounded offline console, planner, proposal and documentation fixtures | Bounded synthetic fixtures only | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:doctor` | Show local prerequisites and unverified target roles | Local only. Optional --suite NAME --perspective S1..S6 --scenario ID | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:plan` | Map registered scenarios to source and required evidence | Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
@@ -142,8 +147,11 @@ Definitions only. Device, live, unobserved and missing capabilities require inde
 | leases | records | security |
 | remote | explains | terminal |
 | terminal | requests | planner |
+| terminal | reads | readiness |
 | advisor | maps | planner |
 | planner | identifies | policy |
+| readiness | consumes | planner |
+| readiness | explains | terminal |
 | developer | separately requests | controller |
 | controller | compares | policy |
 | controller | requests | allocation |
@@ -220,6 +228,10 @@ Combines prerequisites and mandatory gates. [assurance_plan.py](https://github.c
 ### Run contract {#component-policy}
 
 Compares exact expectations. [assurance_contract.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_contract.py)
+
+### Release readiness {#component-readiness}
+
+Projects exact obligations and evidence into advisory decisions. [assurance_readiness.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_readiness.py)
 
 ### Remote scope {#component-remote}
 
@@ -531,6 +543,22 @@ flowchart TD
     Unchanged -->|"check no new effect"| Invariant
     Invariant -->|"preserve first result"| Terminal
     Terminal -->|"verify separately"| Cleanup
+```
+
+## Release readiness and continuous qualification {#flow-readiness}
+
+Exact candidate identity and supported evidence produce an advisory obligation matrix without dispatch or authorization.
+
+```mermaid
+flowchart TD
+    accTitle: Release readiness and continuous qualification
+    accDescr: Exact candidate identity and supported evidence produce an advisory obligation matrix without dispatch or authorization.
+    Candidate -->|"exact identity"| Obligations
+    Obligations -->|"typed receipts"| Evidence
+    Evidence -->|"compatibility checks"| Decisions
+    Decisions -->|"stale or missing"| Checklist
+    Checklist -->|"separate owner action"| Review
+    Review -->|"no execution grant"| Authority
 ```
 
 ## From observation to evidence review {#flow-receipts}
@@ -1150,6 +1178,51 @@ Doctor reason codes join the family and status with an underscore. REPLAN means 
 | FOUNDATION | full registry package assurance |
 
 
+## Readiness reason codes {#readiness-reasons}
+
+| Code | Meaning |
+| --- | --- |
+| ARTIFACT_BINDING_INVALID | The artifact is not bound to the exact source candidate and tree. |
+| ARTIFACT_DIGEST_MISSING | Artifact identity is absent; a source digest cannot substitute for bytes. |
+| CANDIDATE_CHECKOUT_MISMATCH | The requested candidate is not the current checkout. |
+| CANDIDATE_DIRTY | The candidate checkout is dirty; this assessment cannot bind to a release candidate. |
+| CANDIDATE_HISTORY_INCOMPLETE | The checkout is shallow or its source history is incomplete. |
+| CANDIDATE_IDENTITY_UNKNOWN | A required source identity could not be resolved. |
+| CI_ATTEMPT_FAILED | A required CI attempt failed; later attempts do not erase that history. |
+| CI_ATTEMPT_INCOMPLETE | The required CI attempt history is incomplete or ambiguous. |
+| CI_CHECKOUT_MISMATCH | The hosted job receipt does not prove the exact candidate checkout. |
+| CI_RECEIPT_UNAVAILABLE | No supported hosted CI receipt is available for the exact candidate and checkout. |
+| EVIDENCE_BINDING_INVALID | The receipt is not bound to the exact candidate, profile or timestamp. |
+| EVIDENCE_DIGEST_INVALID | The receipt digest or reference is malformed. |
+| EVIDENCE_EXPIRY_INVALID | The evidence expiry value is malformed or cannot be evaluated. |
+| EVIDENCE_FAILED | The supported receipt records a confirmed failure. |
+| EVIDENCE_INCOMPLETE | The receipt is partial and cannot satisfy the obligation. |
+| EVIDENCE_MALFORMED | The evidence object is not a supported bounded receipt. |
+| EVIDENCE_REFERENCE_INVALID | The receipt reference is not a bounded digest. |
+| EVIDENCE_REVIEW_REQUIRED | The observation is a review proposal and not a verified resolution. |
+| EVIDENCE_SCHEMA_INCOMPATIBLE | The evidence schema is not the supported readiness receipt schema. |
+| EVIDENCE_STALE | The receipt is expired or explicitly stale for this as-of time. |
+| EVIDENCE_TARGET_MISMATCH | The receipt target does not match the obligation scope. |
+| EVIDENCE_VERIFIED | The supported receipt is complete and compatible with the obligation. |
+| HISTORY_INCOMPARABLE | The two reports do not share compatible candidate, profile or policy identity. |
+| HISTORY_NOT_FOUND | The selected private readiness report was not found or failed custody checks. |
+| LANE_EVIDENCE_MISSING | No supported receipt for this lane is bound to the exact candidate. |
+| LANE_OWNER_DEFERRED | This lane requires a separate owner or environment and remains deferred. |
+| LANE_ROUTE_UNREGISTERED | The catalog route is not currently registered by its Task owner. |
+| NO_SUPPORTED_HISTORY | No digest-addressed M10 export was supplied for comparison. |
+| OWNER_APPROVAL_MISSING | Independent Owner approval is not present; M10 cannot create it. |
+| OWNER_ONLY_DEFERRED | The requirement belongs to a separate Owner or physical/runtime authority. |
+| PLAN_FALLBACK | The existing planner retained a conservative fallback or unresolved input. |
+| PLAN_UNAVAILABLE | The existing change-impact plan could not be constructed. |
+| RELEASE_ARTIFACT_MISSING | No current admissible release artifact receipt is available. |
+| SECURITY_COVERAGE_INCOMPLETE | Security contributors or applicable controls remain unassessed. |
+| SECURITY_RECEIPT_UNAVAILABLE | Security coverage is not assessed by an exact supported receipt. |
+| SECURITY_REVIEW_ONLY | A review proposal is advisory and is not a verified mitigation or acceptance. |
+| SOURCE_IDENTITY_VERIFIED | Exact base, candidate, tree and clean checkout are observed. |
+| STORAGE_ACCOUNTING_INCOMPLETE | Storage accounting is incomplete; capacity observations do not prove reclamation. |
+| STORAGE_OBSERVATION_ONLY | The current capacity observation is not an admission or execution receipt. |
+
+
 ## Schemas and traceability {#contracts}
 
 Each v1 object is closed. Exact comparison binds source and policy. Plan observations are separate. Proposal values never replace actual controller receipts.
@@ -1396,3 +1469,31 @@ Each v1 object is closed. Exact comparison binds source and policy. Plan observa
 | stop | ['identity-change', 'lost-authority', 'unknown-capacity', 'unrelated-effect', 'deadline', 'unexpected-result', 'uncertain-cleanup'] |
 | evidence | ['baseline', 'positive', 'invariant', 'after', 'correlation', 'terminal', 'quiescence', 'cleanup'] |
 | retention | original-owner |
+
+
+### Readiness {#schema-readiness}
+
+[readiness.schema.json](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/assurance/readiness.schema.json) · [assurance_readiness.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_readiness.py) · [test_assurance_readiness.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tests/dev/test_assurance_readiness.py)
+
+| Required field | Shape |
+| --- | --- |
+| schema_version | assurance-readiness/v1 |
+| command | enumeration |
+| report_id | string |
+| execution_authorization | False |
+| assessed_at | string |
+| intent | enumeration |
+| scope | string |
+| source | enumeration |
+| identity | enumeration |
+| aggregate | enumeration |
+| obligations | array |
+| blockers | array |
+| checklist | array |
+| next_safe_action | string |
+| history | state, records |
+| comparison | enumeration |
+| baseline | enumeration |
+| guidance | string |
+| plan_id | ['string', 'null'] |
+| plan_uncertainties | array |

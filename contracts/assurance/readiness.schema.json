@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite release readiness projection v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "command", "execution_authorization", "assessed_at", "intent",
+    "scope", "source", "identity", "aggregate", "obligations", "blockers", "checklist",
+    "next_safe_action", "history", "comparison", "baseline", "guidance", "plan_id",
+    "plan_uncertainties"
+  ],
+  "properties": {
+    "schema_version": {"const": "assurance-readiness/v1"},
+    "command": {"enum": ["readiness", "readiness:explain", "readiness:checklist", "readiness:compare"]},
+    "report_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "execution_authorization": {"const": false},
+    "assessed_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "intent": {"enum": ["development", "qualification", "release"]},
+    "scope": {"type": "string", "maxLength": 160},
+    "source": {"$ref": "#/$defs/source"},
+    "identity": {"$ref": "#/$defs/identity"},
+    "aggregate": {"$ref": "#/$defs/aggregate"},
+    "obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}, "maxItems": 256},
+    "blockers": {"type": "array", "items": {"$ref": "#/$defs/blocker"}, "maxItems": 128},
+    "checklist": {"type": "array", "items": {"$ref": "#/$defs/checklist"}, "maxItems": 128},
+    "next_safe_action": {"type": "string", "maxLength": 512},
+    "history": {
+      "type": "object", "additionalProperties": false,
+      "required": ["state", "records"],
+      "properties": {
+        "state": {"enum": ["NOT_REQUESTED", "PRIVATE_EXPORT", "UNAVAILABLE"]},
+        "records": {"type": "array", "items": {"type": "object", "additionalProperties": false, "maxProperties": 8}, "maxItems": 16}
+      }
+    },
+    "comparison": {"anyOf": [{"$ref": "#/$defs/comparison"}, {"type": "null"}]},
+    "baseline": {
+      "anyOf": [
+        {"type": "object", "additionalProperties": false, "required": ["report_id", "candidate_commit", "candidate_tree"],
+         "properties": {"report_id": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "candidate_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"}, "candidate_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"}}},
+        {"type": "null"}
+      ]
+    },
+    "guidance": {"type": "string", "maxLength": 512},
+    "plan_id": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "plan_uncertainties": {"type": "array", "items": {"type": "string", "maxLength": 96}, "maxItems": 64, "uniqueItems": true}
+  },
+  "$defs": {
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["candidate_commit", "candidate_tree", "base_commit", "base_tree", "checkout", "workspace_state", "untracked", "ignored", "shallow", "repository"],
+      "properties": {
+        "candidate_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "candidate_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "base_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "base_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "checkout": {"enum": ["MATCH", "MISMATCH", "UNKNOWN"]},
+        "workspace_state": {"enum": ["CLEAN", "DIRTY", "UNKNOWN"]},
+        "untracked": {"type": ["boolean", "null"]},
+        "ignored": {"type": ["boolean", "null"]},
+        "shallow": {"type": ["boolean", "null"]},
+        "repository": {"type": "string", "maxLength": 255}
+      }
+    },
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["base_commit", "base_tree", "candidate_commit", "candidate_tree", "fingerprints", "artifact"],
+      "properties": {
+        "base_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "base_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "candidate_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "candidate_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "fingerprints": {
+          "type": "object", "additionalProperties": false,
+          "required": ["catalog", "policy", "impact", "schema", "ci"],
+          "properties": {
+            "catalog": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "policy": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "impact": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "schema": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "ci": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+          }
+        },
+        "artifact": {
+          "type": "object", "additionalProperties": false,
+          "required": ["status", "type", "digest", "source_commit", "source_tree", "profile", "relationship"],
+          "properties": {
+            "status": {"enum": ["VERIFIED", "MISSING", "INCOMPATIBLE", "UNKNOWN"]},
+            "type": {"type": ["string", "null"], "maxLength": 96},
+            "digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+            "source_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+            "source_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+            "profile": {"type": "string", "maxLength": 64},
+            "relationship": {"type": "string", "maxLength": 96}
+          }
+        }
+      }
+    },
+    "aggregate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decision", "evidence_status", "scope", "mandatory_total", "mandatory_verified", "applicable_total", "status_counts"],
+      "properties": {
+        "decision": {"enum": ["READY FOR SCOPED OWNER REVIEW", "NOT READY — FAILED", "NOT READY — INCOMPLETE/BLOCKED", "UNKNOWN"]},
+        "evidence_status": {"enum": ["COMPLETE", "PARTIAL", "UNKNOWN"]},
+        "scope": {"type": "string", "maxLength": 160},
+        "mandatory_total": {"type": "integer", "minimum": 0, "maximum": 256},
+        "mandatory_verified": {"type": "integer", "minimum": 0, "maximum": 256},
+        "applicable_total": {"type": "integer", "minimum": 0, "maximum": 256},
+        "status_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}, "maxProperties": 32}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "kind", "reference", "digest", "candidate_commit", "candidate_tree", "profile", "target", "observed_at", "freshness", "compatibility", "completeness", "original_outcome", "attempt", "attempt_history", "absent_fields", "terminal", "cleanup"],
+      "properties": {
+        "status": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]},
+        "kind": {"enum": ["none", "fixture", "receipt", "ci", "artifact", "observation"]},
+        "reference": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "digest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "candidate_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "candidate_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
+        "profile": {"type": ["string", "null"], "maxLength": 64},
+        "target": {"type": ["string", "null"], "maxLength": 96},
+        "observed_at": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+        "freshness": {"enum": ["CURRENT", "STALE", "UNKNOWN"]},
+        "compatibility": {"enum": ["COMPATIBLE", "INCOMPATIBLE", "UNKNOWN"]},
+        "completeness": {"enum": ["COMPLETE", "PARTIAL", "UNKNOWN"]},
+        "original_outcome": {"type": ["string", "null"], "maxLength": 64},
+        "attempt": {"type": ["integer", "null"], "minimum": 1, "maximum": 32},
+        "attempt_history": {"type": "array", "items": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]}, "maxItems": 32},
+        "absent_fields": {"type": "array", "items": {"type": "string", "maxLength": 96}, "maxItems": 16},
+        "terminal": {"type": "string", "maxLength": 64},
+        "cleanup": {"type": "string", "maxLength": 64}
+      }
+    },
+    "action": {
+      "type": "object", "additionalProperties": false,
+      "required": ["text", "route", "owner_action", "permission_required", "prerequisites"],
+      "properties": {
+        "text": {"type": "string", "maxLength": 512},
+        "route": {"type": ["string", "null"], "pattern": "^lite(?::[a-z0-9-]+)+$"},
+        "owner_action": {"type": "boolean"},
+        "permission_required": {"type": "boolean"},
+        "prerequisites": {"type": "array", "items": {"type": "string", "maxLength": 96}, "maxItems": 16, "uniqueItems": true}
+      }
+    },
+    "cleanup": {
+      "type": "object", "additionalProperties": false,
+      "required": ["owner", "terminal", "disposition"],
+      "properties": {"owner": {"type": "string", "maxLength": 240}, "terminal": {"type": "string", "maxLength": 64}, "disposition": {"type": "string", "maxLength": 64}}
+    },
+    "obligation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "status", "applicable", "mandatory", "origin", "owner", "scope", "profile", "target", "reason_code", "reason", "evidence", "cleanup", "next_action"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{1,127}$"},
+        "status": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]},
+        "applicable": {"type": "boolean"},
+        "mandatory": {"type": "boolean"},
+        "origin": {"type": "string", "maxLength": 240},
+        "owner": {"type": "string", "maxLength": 240},
+        "scope": {"type": "string", "maxLength": 240},
+        "profile": {"enum": ["development", "qualification", "release"]},
+        "target": {"enum": ["devpc", "hosted", "native", "release"]},
+        "reason_code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,95}$"},
+        "reason": {"type": "string", "maxLength": 512},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "cleanup": {"$ref": "#/$defs/cleanup"},
+        "next_action": {"$ref": "#/$defs/action"}
+      }
+    },
+    "blocker": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "status", "mandatory", "reason_code", "reason", "owner", "scope", "next_action"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{1,127}$"},
+        "status": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]},
+        "mandatory": {"const": true}, "reason_code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,95}$"},
+        "reason": {"type": "string", "maxLength": 512}, "owner": {"type": "string", "maxLength": 240}, "scope": {"type": "string", "maxLength": 240}, "next_action": {"$ref": "#/$defs/action"}
+      }
+    },
+    "checklist": {
+      "type": "object", "additionalProperties": false,
+      "required": ["order", "obligation_id", "priority", "status", "action", "route", "owner_action", "permission_required", "prerequisites"],
+      "properties": {
+        "order": {"type": "integer", "minimum": 1, "maximum": 128}, "obligation_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{1,127}$"}, "priority": {"enum": ["REQUIRED", "CONTEXT"]}, "status": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]}, "action": {"type": "string", "maxLength": 512}, "route": {"type": ["string", "null"], "pattern": "^lite(?::[a-z0-9-]+)+$"}, "owner_action": {"type": "boolean"}, "permission_required": {"type": "boolean"}, "prerequisites": {"type": "array", "items": {"type": "string", "maxLength": 96}, "maxItems": 16, "uniqueItems": true}
+      }
+    },
+    "comparison": {
+      "type": "object", "additionalProperties": false,
+      "required": ["eligible", "disposition", "reasons", "changes"],
+      "properties": {
+        "eligible": {"type": "boolean"}, "disposition": {"enum": ["COMPARABLE", "INCOMPARABLE"]}, "reasons": {"type": "array", "items": {"type": "string", "maxLength": 160}, "maxItems": 32, "uniqueItems": true},
+        "changes": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["obligation_id", "disposition", "before", "after"], "properties": {"obligation_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.:-]{1,127}$"}, "disposition": {"enum": ["NEWLY_BLOCKING", "STILL_BLOCKING", "RESOLVED_WITH_EVIDENCE", "NOW_STALE", "APPLICABILITY_CHANGED"]}, "before": {"type": "string", "maxLength": 64}, "after": {"type": "string", "maxLength": 64}}}, "maxItems": 128}
+      }
+    }
+  }
+}

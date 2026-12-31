@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 85035e4d2082f341174b0dfde11dee5d11358daea35b0b6883123217619dcf86
+source_fingerprint: 3109163fc3cf1123631e0cfb92f04566f67fe720ec8701e4e5ade0e43339adb4
 schema_revision: 1
 validation_status: generated
 ---
@@ -62,6 +62,11 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:assurance:performance:summary`
 - `lite:dev:assurance:plan`
 - `lite:dev:assurance:plan:check`
+- `lite:dev:assurance:readiness`
+- `lite:dev:assurance:readiness:checklist`
+- `lite:dev:assurance:readiness:compare`
+- `lite:dev:assurance:readiness:explain`
+- `lite:dev:assurance:readiness:regression`
 - `lite:dev:assurance:regression`
 - `lite:dev:assurance:remote:doctor`
 - `lite:dev:assurance:remote:plan`
