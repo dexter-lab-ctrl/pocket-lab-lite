@@ -233,7 +233,7 @@ tasks:
         tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py
         tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py
         tests/dev/test_assurance_readiness.py
-        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py
 
   lite:dev:assurance:receipts:regression:
     desc: Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence
@@ -241,7 +241,7 @@ tasks:
       - >-
         PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
-        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py
 
   lite:dev:assurance:readiness:
     desc: 'Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation'

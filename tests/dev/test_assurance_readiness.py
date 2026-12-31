@@ -226,43 +226,24 @@ def test_private_export_is_digest_addressed_and_read_only_comparison(tmp_path, s
         readiness._read_export("../foreign")
 
 
-def _ci_run_payload():
-    return {
-        "id": 685001, "repository": {"full_name": "dexter-lab-ctrl/pocket-lab-lite"},
-        "workflow_name": "Pocket Lab Lite quality", "path": readiness.CI,
-        "event": "pull_request", "head_sha": SOURCE["candidate_commit"],
-        "head_branch": "feat/test", "run_attempt": 1,
-        "updated_at": "2026-12-31T00:00:00Z",
-        "pull_requests": [{"number": 685, "head": {"sha": SOURCE["candidate_commit"]},
-                            "base": {"sha": SOURCE["base_commit"], "ref": "main"}}],
-    }
-
-
-def _ci_jobs_payload(name="quick-and-docs", *, conclusion="success", status="completed"):
-    return {"jobs": [{
-        "id": 9001, "name": name, "status": status, "conclusion": conclusion,
-        "steps": [{"name": marker, "status": "completed", "conclusion": "success"}
-                   for marker in readiness.CI_JOB_SCOPE[name]],
-    }]}
-
-
-def test_public_collection_consumes_authenticated_ci_and_rejects_merge_jobs(seams, monkeypatch):
-    monkeypatch.setattr(readiness, "_github_repository",
-                        lambda root: "dexter-lab-ctrl/pocket-lab-lite")
-    monkeypatch.setattr(readiness, "_ci_checkout_mode",
-                        lambda root, job: ("EXACT_CANDIDATE" if job == "quick-and-docs" else "SYNTHETIC_MERGE",
-                                           "f" * 64))
-    monkeypatch.setattr(readiness, "_github_api",
-                        lambda root, endpoint: (_ci_run_payload() if "/jobs" not in endpoint
-                                               else _ci_jobs_payload()))
+@pytest.mark.parametrize("event", ["push", "pull_request"])
+def test_public_collection_consumes_authenticated_ci_and_rejects_merge_jobs(seams, monkeypatch, event):
+    from test_assurance_ci import provider
+    data, _, _, _ = provider("quick-and-docs", event)
+    monkeypatch.setattr(readiness, "_github_repository", lambda root: "dexter-lab-ctrl/pocket-lab-lite")
+    monkeypatch.setattr(readiness, "_github_api", lambda root, endpoint: data[endpoint])
     evidence, collection = readiness.collect_evidence(
         ROOT, "main", "HEAD", "qualification", as_of=AS_OF, now=NOW, ci_run="685001")
     report = _schema(readiness.assess(ROOT, "main", "HEAD", "qualification", as_of=AS_OF, now=NOW,
                                      evidence=evidence, collection=collection))
-    ci = next(row for row in report["obligations"] if row["id"] == "ci:quick-and-docs")
+    rows = {row["id"]: row for row in report["obligations"]}
+    ci = rows["ci:quick-and-docs"]
     assert collection["mode"] == "AUTHENTICATED_CI"
     assert collection["sources"][0]["authenticated"] is True
-    assert ci["status"] == "VERIFIED"
+    assert ci["status"] == ("VERIFIED" if event == "push" else "INCOMPATIBLE")
+    if event == "pull_request":
+        assert rows["integration:quick-and-docs"]["status"] == "VERIFIED"
+        assert ci["id"] in {item["id"] for item in report["blockers"]}
     assert ci["evidence"]["kind"] == "ci"
     assert report["execution_authorization"] is False
 

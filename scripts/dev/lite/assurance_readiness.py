@@ -19,6 +19,7 @@ import stat
 import subprocess
 from urllib.parse import urlsplit
 
+from assurance_ci import api as _github_api
 from assurance_catalog import CI, DOCS, LANES, PREFIX, ROOT
 from assurance_doctor import READ_ERRORS, capacity
 from assurance_plan import INTENTS, JOBS, build as build_plan, schema
@@ -76,6 +77,8 @@ REASONS = {
     "CI_RUN_BINDING_INVALID": "The CI run is not bound to the exact pull request candidate and base.",
     "CI_RUN_NOT_FOUND": "The selected CI run was not found through the authenticated repository owner.",
     "CI_WORKFLOW_MISMATCH": "The CI run is not the repository's current bounded quality workflow.",
+    "CI_ARTIFACT_INVALID": "The run lacks a verifiable, current job artifact or checkout binding.",
+    "PR_INTEGRATION_VERIFIED": "The actual merge checkout passed the integration checks only.",
     "CI_JOB_MISSING": "A required CI job is absent from the selected run.",
     "CI_SCOPE_INCOMPLETE": "The required CI job did not expose its declared terminal gate step.",
     "CI_API_MALFORMED": "The authenticated CI response was malformed or exceeded the bounded contract.",
@@ -279,62 +282,6 @@ def _github_repository(root):
     return path if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", path) else None
 
 
-def _github_api(root, endpoint):
-    """Perform one explicit, bounded, authenticated GitHub API read."""
-    if not re.fullmatch(
-            r"repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]{1,20}"
-            r"(?:/jobs\?per_page=100)?", endpoint):
-        raise ValueError("CI_API_MALFORMED")
-    env = os.environ.copy()
-    env.update(GH_PROMPT_DISABLED="1", GH_PAGER="cat", GIT_TERMINAL_PROMPT="0")
-    try:
-        result = subprocess.run(
-            ["gh", "api", endpoint, "--method", "GET",
-             "--header", "Accept: application/vnd.github+json"],
-            cwd=str(root), env=env, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            timeout=CI_TIMEOUT_SECONDS, check=False,
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
-        raise ValueError("CI_LOOKUP_UNAVAILABLE") from exc
-    if result.returncode != 0:
-        raise ValueError("CI_LOOKUP_UNAVAILABLE")
-    if len(result.stdout) == 0 or len(result.stdout) > MAX_CI_RESPONSE:
-        raise ValueError("CI_API_MALFORMED")
-    try:
-        return decode(result.stdout)
-    except (TypeError, ValueError, json.JSONDecodeError) as exc:
-        raise ValueError("CI_API_MALFORMED") from exc
-
-
-def _ci_job_block(root, job):
-    try:
-        text = read(root, CI, 1_000_000).decode("utf-8")
-    except READ_ERRORS + (UnicodeError,) as exc:
-        raise ValueError("CI_WORKFLOW_MISMATCH") from exc
-    match = re.search(
-        rf"(?ms)^  {re.escape(job)}:\n(.*?)(?=^  [A-Za-z0-9_.-]+:\n|\Z)", text)
-    if not match:
-        raise ValueError("CI_WORKFLOW_MISMATCH")
-    return text, match.group(1)
-
-
-def _ci_checkout_mode(root, job):
-    text, block = _ci_job_block(root, job)
-    if block.count("uses: actions/checkout@") != 1:
-        return "UNKNOWN", digest(text)
-    exact_env = (
-        "CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}" in block
-        and "ref: ${{ env.CANDIDATE_SHA }}" in block
-    )
-    exact_direct = "ref: ${{ github.event.pull_request.head.sha || github.sha }}" in block
-    if exact_env or exact_direct:
-        return "EXACT_CANDIDATE", digest(text)
-    if "ref:" in block:
-        return "UNKNOWN", digest(text)
-    return "SYNTHETIC_MERGE", digest(text)
-
-
 def _ci_timestamp(run, as_of):
     value = run.get("updated_at") or run.get("completed_at")
     parsed = _timestamp(value, as_of=as_of)
@@ -378,92 +325,96 @@ def _ci_receipt(source, intent, run_id, attempt, job, checkout_mode, workflow_di
     }
 
 
+def _project_lane(original, intent, *, hosted=False):
+    start, result = original["start"], original["result"]
+    status = original["status"]
+    return dict(schema_version=RECEIPT_SCHEMA, obligation_id="lane:" + start["lane"],
+                candidate_commit=start["candidate"], candidate_tree=start["tree"], profile=intent,
+                target="devpc", status="PARTIAL" if status == "CANCELLED" else status,
+                observed_at=result["ended"], attempt=1, attempt_history=[],
+                complete=status in ("VERIFIED", "FAILED"), digest=original["digest"],
+                reference=original["identity"], original_outcome=status,
+                terminal="INTERRUPTED" if status == "CANCELLED" else "COMPLETED",
+                cleanup=result["cleanup"], fixture=False, hosted=hosted,
+                counts={key: result[key] for key in ("selected", "required", "passed", "failed", "skipped", "blocked")},
+                evidence_class=start["class"], producer_attempt=start["attempt"])
+
+
 def _collect_ci(root, base, source, intent, as_of, run_id, expected_jobs):
-    """Read one exact PR workflow run through authenticated GitHub tooling."""
-    repository = _github_repository(root)
-    if not repository:
+    import assurance_ci as ci
+    if _github_repository(root) != ci.REPO:
         raise ValueError("CI_REPOSITORY_MISMATCH")
-    run = _github_api(root, f"repos/{repository}/actions/runs/{run_id}")
-    if (str(run.get("id")) != str(run_id)
-            or (run.get("repository") or {}).get("full_name") != repository):
-        raise ValueError("CI_REPOSITORY_MISMATCH")
-    workflow_name = run.get("workflow_name") or run.get("name")
-    if (workflow_name != CI_WORKFLOW_NAME
-            or run.get("path") != CI):
-        raise ValueError("CI_WORKFLOW_MISMATCH")
-    if run.get("event") != "pull_request" or run.get("head_sha") != source.get("candidate_commit"):
+    if not CI_RUN_SELECTOR.fullmatch(run_id) or _identity_status(source)[0] != "VERIFIED":
         raise ValueError("CI_RUN_BINDING_INVALID")
-    attempt = run.get("run_attempt")
-    if type(attempt) is not int or not 1 <= attempt <= 32:
-        raise ValueError("CI_ATTEMPT_INCOMPLETE")
-    pull_requests = run.get("pull_requests")
-    if not isinstance(pull_requests, list) or len(pull_requests) > 32:
-        raise ValueError("CI_RUN_BINDING_INVALID")
-    matched_pr = next((item for item in pull_requests
-                       if isinstance(item, dict)
-                       and (item.get("head") or {}).get("sha") == source.get("candidate_commit")
-                       and (item.get("base") or {}).get("sha") == source.get("base_commit")
-                       and (not base or (item.get("base") or {}).get("ref") == base)), None)
-    if matched_pr is None:
-        raise ValueError("CI_RUN_BINDING_INVALID")
+    endpoint = ci.API + "actions/runs/" + run_id
+    run = _github_api(root, endpoint)
+    number = ci.verify_run(root, source, run_id, run, _github_api)
     observed_at = _ci_timestamp(run, as_of)
-    jobs_value = _github_api(root, f"repos/{repository}/actions/runs/{run_id}/jobs?per_page=100")
-    jobs = jobs_value.get("jobs") if isinstance(jobs_value, dict) else None
-    if not isinstance(jobs, list) or len(jobs) > 100 or any(not isinstance(item, dict) for item in jobs):
-        raise ValueError("CI_API_MALFORMED")
-    by_name = {item.get("name"): item for item in jobs if isinstance(item.get("name"), str)}
-    evidence = {"ci": {}, "_ci_errors": {}}
-    workflow_digest = digest(read(root, CI, 1_000_000))
-    source_record = {
-        "kind": "ci", "owner": "GitHub Actions", "repository": repository,
-        "reference": digest({"run": run, "jobs": jobs}), "observed_at": observed_at,
-        "authenticated": True, "candidate_commit": source.get("candidate_commit"),
-        "candidate_tree": source.get("candidate_tree"), "base_commit": source.get("base_commit"),
-        "workflow": CI_WORKFLOW_NAME, "workflow_path": CI, "event": "pull_request",
-        "head_branch": str(run.get("head_branch", ""))[:160],
-        "pull_request": matched_pr.get("number"), "scope": "hosted exact checkout",
-        "jobs": [],
-    }
-    for job_name in expected_jobs:
-        job = by_name.get(job_name)
-        if job is None:
-            evidence["_ci_errors"]["ci:" + job_name] = "CI_JOB_MISSING"
-            source_record["jobs"].append({"id": None, "name": job_name, "status": "missing",
-                                          "conclusion": None, "checkout": "UNKNOWN",
-                                          "scope": "MISSING", "disposition": "MISSING"})
+    attempt = run["run_attempt"]
+    jobs = ci.index_jobs(run, _github_api(root, endpoint + "/jobs?filter=all&per_page=100"))
+    try:
+        artifacts = _github_api(root, endpoint + "/artifacts?per_page=100")
+    except READ_ERRORS:
+        artifacts = {}
+    definition = ci.definitions(root)
+    evidence = {"ci": {}, "receipts": {}, "_ci_errors": {}}
+    record = dict(kind="ci", owner="GitHub Actions", repository=ci.REPO,
+                  reference=digest([run_id, attempt, observed_at]), observed_at=observed_at,
+                  authenticated=True, candidate_commit=source["candidate_commit"],
+                  candidate_tree=source["candidate_tree"], base_commit=source["base_commit"] if number else None,
+                  workflow=CI_WORKFLOW_NAME, workflow_path=CI, event=run["event"],
+                  head_branch="main" if number is None else None, pull_request=number,
+                  scope="Hosted checkout and task members", jobs=[])
+    for name in expected_jobs:
+        identifier = "ci:" + name
+        job = jobs.get((name, attempt))
+        if not job:
+            evidence["_ci_errors"][identifier] = "CI_JOB_MISSING"
+            record["jobs"].append(dict(id=None, name=name, status="missing", conclusion=None,
+                                       checkout="UNKNOWN", scope="MISSING", disposition="MISSING"))
             continue
-        checkout_mode, _ = _ci_checkout_mode(root, job_name)
-        steps = job.get("steps")
-        scope_ok = isinstance(steps, list) and all(
-            any(isinstance(step, dict) and step.get("name") == marker
-                and step.get("status") == "completed" and step.get("conclusion") == "success"
-                for step in steps)
-            for marker in CI_JOB_SCOPE.get(job_name, ()))
-        reason_code = "EVIDENCE_VERIFIED"
-        status = "VERIFIED"
-        complete = True
-        if checkout_mode != "EXACT_CANDIDATE":
-            status, reason_code, complete = "INCOMPATIBLE", "CI_CHECKOUT_MISMATCH", False
-        elif not scope_ok:
-            status, reason_code, complete = "INCOMPATIBLE", "CI_SCOPE_INCOMPLETE", False
-        elif attempt != 1:
-            status, reason_code, complete = "INCOMPATIBLE", "CI_ATTEMPT_INCOMPLETE", False
-        elif job.get("status") != "completed":
-            status, reason_code, complete = "PARTIAL", "CI_ATTEMPT_INCOMPLETE", False
-        elif job.get("conclusion") != "success":
-            status, reason_code, complete = "FAILED", "CI_ATTEMPT_FAILED", True
-        receipt = _ci_receipt(source, intent, run_id, attempt, job, checkout_mode,
-                              workflow_digest, observed_at, status, reason_code, complete)
-        evidence["ci"]["ci:" + job_name] = receipt
-        source_record["jobs"].append({
-            "id": str(job.get("id", ""))[:32], "name": job_name,
-            "status": str(job.get("status", "UNKNOWN"))[:32],
-            "conclusion": str(job.get("conclusion", "UNKNOWN"))[:32],
-            "checkout": checkout_mode,
-            "scope": "COMPLETE" if scope_ok else "INCOMPLETE",
-            "disposition": status,
-        })
-    return evidence, source_record
+        previous = [jobs.get((name, i)) for i in range(1, attempt)]
+        history = [_normal_status(item.get("conclusion")) if item else "UNKNOWN" for item in previous]
+        role, complete, details = "UNKNOWN", False, {}
+        if job["status"] != "completed" or run["status"] != "completed":
+            status, reason = "PARTIAL", "CI_ATTEMPT_INCOMPLETE"
+        elif not ci.successful(job):
+            status = "FAILED" if job["conclusion"] in ("failure", "timed_out", "startup_failure") else "PARTIAL"
+            reason = "CI_ATTEMPT_FAILED" if status == "FAILED" else "CI_ATTEMPT_INCOMPLETE"
+        elif any(not item or item["status"] != "completed" for item in previous):
+            status, reason = "INCOMPATIBLE", "CI_ATTEMPT_INCOMPLETE"
+        else:
+            try:
+                tasks = ci.verify_steps(root, job, CI_JOB_SCOPE[name])
+                bundle, artifact = ci.artifact_for(root, run, job, artifacts, as_of, _github_api)
+                role = ci.checkout_class(root, run, source, job, bundle, definition, _github_api)
+                records = ci.verified_records(root, job, bundle, role, tasks, as_of)
+                details = dict(artifact_id=str(artifact["id"]), package_digest=digest(bundle),
+                               checkout_commit=bundle["source"]["checkout"],
+                               checkout_tree=bundle["source"]["checkout_tree"],
+                               lane_results={k: v["status"] for k, v in records.items()},
+                               pending=bundle["pending"])
+                complete = True
+                if role == "EXACT_CANDIDATE":
+                    status, reason = "VERIFIED", "EVIDENCE_VERIFIED"
+                    for key, original in records.items():
+                        if "lane:" + key in evidence["receipts"]:
+                            raise ValueError("CI_LANE_CONFLICT")
+                        evidence["receipts"]["lane:" + key] = _project_lane(original, intent, hosted=True)
+                else:
+                    status, reason = "INCOMPATIBLE", "CI_CHECKOUT_MISMATCH"
+            except ci.ARCHIVE_ERRORS:
+                status, reason, role, complete = "INCOMPATIBLE", "CI_ARTIFACT_INVALID", "UNKNOWN", False
+        receipt = _ci_receipt(source, intent, run_id, attempt, job, role, definition,
+                              observed_at, status, reason, complete)
+        receipt.update(attempt_history=history, evidence_class=role,
+                       reference=digest([run_id, attempt, job["id"], details]))
+        evidence["ci"][identifier] = receipt
+        record["jobs"].append(dict(id=str(job["id"]), name=name, status=job["status"],
+                                   conclusion=job.get("conclusion"), checkout=role,
+                                   scope="COMPLETE" if complete else "PARTIAL",
+                                   disposition=status, attempt=attempt, **details))
+    return evidence, record
 
 
 def _collect_owner(root, source, intent, as_of, selector):
@@ -534,16 +485,15 @@ def collect_evidence(root=ROOT, base="HEAD~1", candidate="HEAD", intent="develop
         try:
             ci_evidence, source_record = _collect_ci(
                 root, base, source, intent, assessed_at, str(ci_run), expected_jobs)
-            evidence.update({"ci": ci_evidence.get("ci", {})})
+            evidence.update(ci_evidence)
             evidence.setdefault("_ci_errors", {}).update(ci_evidence.get("_ci_errors", {}))
             collection["sources"].append(source_record)
             for item in source_record["jobs"]:
                 if item["disposition"] != "VERIFIED":
-                    _add_collection_error(collection, "CI_CHECKOUT_MISMATCH" if item["checkout"] == "SYNTHETIC_MERGE"
-                                          else "CI_SCOPE_INCOMPLETE" if item["scope"] != "COMPLETE"
-                                          else item["disposition"])
-        except ValueError as exc:
-            code = str(exc)
+                    _add_collection_error(collection, "CI_CHECKOUT_MISMATCH" if item["checkout"] == "PR_INTEGRATION"
+                                          else ci_evidence["ci"].get("ci:" + item["name"], {}).get("reason_code", "CI_JOB_MISSING"))
+        except READ_ERRORS as exc:
+            code = str(exc) if str(exc) in REASONS else "CI_LOOKUP_UNAVAILABLE"
             _add_collection_error(collection, code if code in REASONS else "CI_LOOKUP_UNAVAILABLE")
             evidence["_ci_errors"] = {"ci:" + job: code for job in expected_jobs}
             if plan_error:
@@ -604,6 +554,8 @@ def _normal_status(value):
         return "VERIFIED"
     if value in ("FAIL", "FAILED", "FAILURE", "failure", "TIMED_OUT", "STARTUP_FAILURE"):
         return "FAILED"
+    if value in ("cancelled", "CANCELLED", "skipped", "timed_out"):
+        return "PARTIAL" if value != "timed_out" else "FAILED"
     if value in STATUSES:
         return value
     if value in ("SKIPPED", "NOT_RUN"):
@@ -656,7 +608,7 @@ def _evidence_from_receipt(receipt, source, profile, as_of, *, kind="receipt",
     )
     if not valid:
         return _empty_evidence("INCOMPATIBLE", reason="EVIDENCE_BINDING_INVALID", kind=kind)
-    if attempt > 1 and (not normalized_history or normalized_history[0] == "VERIFIED"):
+    if attempt > 1 and (not normalized_history or (not fixture and len(history) != attempt - 1)):
         return _empty_evidence("INCOMPATIBLE", reason="CI_ATTEMPT_INCOMPLETE", kind=kind)
     if expired or receipt.get("freshness") == "STALE":
         status = "STALE"
@@ -675,6 +627,7 @@ def _evidence_from_receipt(receipt, source, profile, as_of, *, kind="receipt",
     if original == "UNKNOWN" and isinstance(original_value, str):
         original = original_value[:64]
     return {
+        **{k: receipt[k] for k in ("evidence_class", "counts", "producer_attempt", "hosted") if k in receipt},
         "status": status, "kind": kind, "reference": ref, "digest": value or ref,
         "candidate_commit": candidate, "candidate_tree": tree,
         "profile": profile, "target": str(receipt.get("target", "unknown"))[:96],
@@ -959,6 +912,14 @@ def assess(root=ROOT, base="HEAD~1", candidate="HEAD", intent="development", *, 
             obligations.append(_lane_obligation(row, intent, source, assessed_at, evidence))
     for job in sorted(set(plan.get("ci_obligations", []))):
         obligations.append(_ci_obligation(job, intent, source, assessed_at, evidence))
+        receipt = evidence.get("ci", {}).get("ci:" + job, {})
+        if receipt.get("evidence_class") == "PR_INTEGRATION" and receipt.get("complete") is True:
+            integration = dict(receipt, status="VERIFIED", absent_fields=[], reason_code="PR_INTEGRATION_VERIFIED")
+            proof = _evidence_from_receipt(integration, source, intent, assessed_at, kind="ci")
+            obligations.append(_obligation("integration:" + job, status=proof["status"],
+                applicable=True, mandatory=False, origin=CI, owner="GitHub Actions", target="hosted",
+                profile=intent, scope="PR_INTEGRATION", reason_code="PR_INTEGRATION_VERIFIED",
+                next_action=_next("Review the separate exact candidate obligation."), evidence=proof))
     artifact, artifact_proof = _artifact_identity(evidence, source, intent, assessed_at)
     for req in RELEASE_REQUIREMENTS:
         row = _requirement_obligation(req, intent, source, assessed_at, evidence)
@@ -1178,6 +1139,10 @@ def render(view, report, details=False):
                       (" | " + row["next_action"]["route"] if row["next_action"]["route"] else ""))
             evidence = row["evidence"]
             view.line("  Evidence | " + evidence["status"] + " / " + evidence["kind"] + " / " + evidence["compatibility"])
+            if evidence.get("evidence_class"):
+                view.line("  Scope | " + evidence["evidence_class"] + " | original " + str(evidence["original_outcome"]))
+            if evidence.get("counts"):
+                view.line("  Cases | " + " · ".join(f"{k} {v}" for k, v in evidence["counts"].items()))
     if report.get("checklist"):
         view.line("Next safe actions")
         for item in report["checklist"][:MAX_CHECKLIST]:
