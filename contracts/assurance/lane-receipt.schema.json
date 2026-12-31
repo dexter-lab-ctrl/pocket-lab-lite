@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pocket Lab Lite single Task execution and owner member identities",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version","start","result","start_digest","result_digest","identity","status","reason","digest","artifact","expires_at","execution_authorization"],
+  "properties": {
+    "schema_version": {"const": "assurance-lane-receipt/v1"},
+    "start": {"$ref": "#/$defs/start"},
+    "result": {"$ref": "#/$defs/result"},
+    "start_digest": {"$ref": "#/$defs/hash"},
+    "result_digest": {"$ref": "#/$defs/hash"},
+    "identity": {"$ref": "#/$defs/hash"},
+    "status": {"enum": ["VERIFIED","FAILED","PARTIAL","BLOCKED","CANCELLED","INCOMPATIBLE"]},
+    "reason": {"enum": ["COMPLETE","PROCESS_FAILED","INTERRUPTED","SCOPE_INCOMPLETE","SOURCE_CHANGED","OWNER_BLOCKED"]},
+    "digest": {"$ref": "#/$defs/hash"},
+    "artifact": {"type": "null"},
+    "expires_at": {"type": "null"},
+    "execution_authorization": {"const": false}
+  },
+  "$defs": {
+    "hash": {"type": "string","pattern": "^[a-f0-9]{64}$"},
+    "sha": {"type": "string","pattern": "^[a-f0-9]{40}$"},
+    "time": {"type": "string","pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"},
+    "count": {"type": "integer","minimum": 0,"maximum": 8192},
+    "start": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repository","owner","run","attempt","lane","task","scope","mode","profile","candidate","tree","checkout","checkout_tree","ref_digest","base","class","definition","environment","custody","started","provider","clean"],
+      "properties": {
+        "repository": {"const": "dexter-lab-ctrl/pocket-lab-lite"},
+        "owner": {"const": "validation"},
+        "run": {"type": "string","pattern": "^[a-f0-9]{24}$"},
+        "attempt": {"type": "integer","minimum": 1,"maximum": 32},
+        "lane": {"type": "string","pattern": "^[a-z][a-z-]{0,47}$"},
+        "task": {"type": "string","pattern": "^lite:[a-z0-9:-]{1,120}$"},
+        "scope": {"enum": ["unit","runtime","security","repository","contract","docs","mock","isolated"]},
+        "mode": {"enum": ["pytest","aggregate","registry","redaction","isolated"]},
+        "profile": {"const": "devpc"},
+        "candidate": {"$ref": "#/$defs/sha"}, "tree": {"$ref": "#/$defs/sha"},
+        "checkout": {"$ref": "#/$defs/sha"}, "checkout_tree": {"$ref": "#/$defs/sha"},
+        "ref_digest": {"$ref": "#/$defs/hash"},
+        "base": {"anyOf": [{"$ref": "#/$defs/sha"},{"type":"null"}]},
+        "class": {"enum": ["EXACT_CANDIDATE","PR_INTEGRATION"]},
+        "definition": {"$ref": "#/$defs/hash"}, "environment": {"$ref": "#/$defs/hash"},
+        "custody": {"$ref": "#/$defs/hash"}, "started": {"$ref": "#/$defs/time"},
+        "clean": {"type": "boolean"},
+        "provider": {"anyOf": [{"type":"null"}, {
+          "type":"object","additionalProperties":false,"required":["job","run","attempt","event","workflow","revision"],
+          "properties": {
+            "job":{"enum":["isolated-devpc-qualification","quick-and-docs"]},
+            "run":{"type":"string","pattern":"^[1-9][0-9]{0,19}$"},
+            "attempt":{"type":"integer","minimum":1,"maximum":32},
+            "event":{"enum":["pull_request","push"]},
+            "workflow":{"$ref":"#/$defs/hash"}, "revision":{"$ref":"#/$defs/sha"}
+          }
+        }]}
+      }
+    },
+    "result": {
+      "type":"object","additionalProperties":false,
+      "required":["start_digest","ended","stable","exit_code","inventory","selected","required","passed","failed","skipped","blocked","member","cleanup"],
+      "properties":{
+        "start_digest":{"$ref":"#/$defs/hash"}, "ended":{"$ref":"#/$defs/time"},
+        "stable":{"type":"boolean"}, "exit_code":{"type":"integer","minimum":-255,"maximum":255},
+        "inventory":{"$ref":"#/$defs/hash"},
+        "selected":{"$ref":"#/$defs/count"}, "required":{"$ref":"#/$defs/count"},
+        "passed":{"$ref":"#/$defs/count"}, "failed":{"$ref":"#/$defs/count"},
+        "skipped":{"$ref":"#/$defs/count"}, "blocked":{"$ref":"#/$defs/count"},
+        "member":{"$ref":"#/$defs/hash"},
+        "cleanup":{"enum":["ORIGINAL_OWNER","VERIFIED","INCOMPLETE"]}
+      }
+    }
+  }
+}
