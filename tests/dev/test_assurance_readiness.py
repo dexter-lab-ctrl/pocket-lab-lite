@@ -202,6 +202,7 @@ def test_comparison_is_like_for_like_and_preserves_dispositions(seams):
     result = readiness.compare_reports(current, baseline)
     assert result["eligible"] is True
     assert any(row["disposition"] == "RESOLVED_WITH_EVIDENCE" for row in result["changes"])
+    assert all(row["obligation_id"] != "storage:admission" for row in result["changes"])
     changed = deepcopy(current)
     changed["identity"]["fingerprints"]["policy"] = digest("changed-policy")
     incomparable = readiness.compare_reports(changed, baseline)

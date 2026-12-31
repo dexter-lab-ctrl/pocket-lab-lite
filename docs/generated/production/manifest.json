@@ -32,7 +32,7 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "3109163fc3cf1123631e0cfb92f04566f67fe720ec8701e4e5ade0e43339adb4",
+  "source_fingerprint": "35250899ee6a90269df894f3b18c80064b1d076f2cab0eda6c137868019ff220",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
     ".github/workflows/lite-quality.yml": "c1fbfc202d86046b447356f6b9fd8fe353887333c470c486f6a6a6ff61afc8b3",
@@ -63,7 +63,7 @@
     "scripts/dev/lite/assurance_invariants.py": "e2dd21ffaab51516320c8d4756ef9270303c8d88cd25c03d7ef5cd6a74b1063d",
     "scripts/dev/lite/assurance_performance.py": "0642e72551171101f5995804666a0f5524ae344438c3002eb2d8167b831dfa8e",
     "scripts/dev/lite/assurance_plan.py": "f61e93dfd34988c84d8e46073113a1b74b67166a86661ec7ab961e4b420ce2d4",
-    "scripts/dev/lite/assurance_readiness.py": "d9cdfeb6642495e800f153f8a4a5ad47aa35475162c9a8c5a68f37975073ad4f",
+    "scripts/dev/lite/assurance_readiness.py": "eabcfe136b35a37bcd53cdb70b5c121f6003d41a9545af818cba02cf0f111202",
     "scripts/dev/lite/assurance_remote.py": "a47cfd8a1fc793179966cbf51cd1e8031eaf7b627d4b42399c168c64552cbc55",
     "scripts/dev/lite/assurance_remote_cases.py": "8b494256d8b35c28349e5c171d64b3ae607d2668482e3b1efd7e03012d8b4628",
     "scripts/dev/lite/assurance_remote_evidence.py": "95609029729620f97020c8a8be5f8b1f971ec989d62d8f3a3a3fb0f8b114781a",

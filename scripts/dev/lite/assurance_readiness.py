@@ -721,6 +721,8 @@ def compare_reports(current, baseline):
             disposition = "APPLICABILITY_CHANGED"
         elif before["status"] == after["status"] == "VERIFIED":
             continue
+        elif before["status"] == after["status"] and not before["mandatory"]:
+            continue
         elif before["status"] == "VERIFIED" and after["status"] != "VERIFIED":
             disposition = "NOW_STALE" if after["status"] == "STALE" else "NEWLY_BLOCKING"
         elif before["status"] != "VERIFIED" and after["status"] == "VERIFIED":
