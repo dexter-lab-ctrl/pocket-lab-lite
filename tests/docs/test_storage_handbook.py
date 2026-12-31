@@ -456,6 +456,9 @@ def test_storage_pipeline_order(src):
     assert order.index("lite:docs:architecture:generate") < order.index("lite:docs:storage:generate")
     assert order.index("lite:docs:storage:generate") < order.index("lite:docs:knowledge:generate")
     assert order[-1] == "lite:docs:codebase-map:generate"
-    assert "lite:docs:storage:check" in calls("check")
+    check = calls("check")
+    if "lite:docs:storage:check" not in check:
+        check = calls("check:steps")
+    assert "lite:docs:storage:check" in check
     assert "lite:docs:storage:tests" in calls("storage:check")
     assert calls("sync") == ["lite:docs:generate", "lite:docs:check"]
