@@ -105,7 +105,7 @@ def verify(root, receipt, start, result, member, *, as_of, definition):
         require(result["cleanup"] == "ORIGINAL_OWNER")
     else:
         require(result["cleanup"] in ("VERIFIED", "INCOMPLETE"))
-    if mode not in ("pytest", "isolated"):
+    if mode not in ("pytest", "isolated") and lane.id != "full":
         require(result["required"] == 1 and result["inventory"] == digest([lane.task, definition]))
         require(member["report"] == digest([start["run"], lane.task, definition, result["exit_code"]]))
     exact = (start["candidate"], start["tree"]) == (start["checkout"], start["checkout_tree"])

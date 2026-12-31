@@ -64,6 +64,7 @@ COMMANDS = {
     "readiness:explain": "Readiness with evidence ownership, reason codes, collection source and next safe actions",
     "readiness:checklist": "Readiness blockers, evidence collection state and bounded next-safe-step checklist",
     "readiness:compare": "--baseline-run REPORT_ID --run REPORT_ID for private exported reports",
+    "receipts:regression": "Synthetic receipt, custody, CI and publication refusal fixtures",
     "readiness:regression": "Deterministic M10 readiness and comparison fixtures",
     "regression": "Bounded synthetic fixtures only",
     "diagnostics:regression": "Pytest trace and report contracts",

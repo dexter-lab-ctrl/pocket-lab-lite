@@ -12,6 +12,11 @@ concurrency:
   group: pocket-lab-lite-quality-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  POCKETLAB_LANE_RECEIPTS: '1'
+  LANE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+  LANE_BASE: ${{ github.event.pull_request.base.sha || '' }}
+
 jobs:
   isolated-devpc-qualification:
     runs-on: ubuntu-24.04
@@ -22,6 +27,8 @@ jobs:
         with:
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
+      - name: Observe actual quality checkout
+        run: python3 scripts/dev/lite/assurance_hosted.py start
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.14.4'
@@ -69,6 +76,8 @@ jobs:
           opa test security/policies/opa/pocketlab
           -r 'test_catalog_install_legacy_alias_operator_requires_exact_temporary_exception|test_app_resource_operator_install_requires_temporary_access|test_app_resource_viewer_and_auditor_fail_closed_for_mutation'
       - name: Run full isolated candidate qualification
+        env:
+          TMPDIR: /tmp
         run: task lite:photo-backup:candidate:full CANDIDATE_SHA="$CANDIDATE_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
@@ -77,6 +86,21 @@ jobs:
           path: /tmp/pocket-lab-lite-qualification-evidence
           if-no-files-found: warn
           retention-days: 14
+      - name: Finalize lane evidence
+        if: always()
+        run: .venv/bin/python scripts/dev/lite/assurance_hosted.py finish
+      - name: Upload bounded lane evidence
+        id: lane_upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: lite-lanes-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pocketlab-quality/quality.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Record lane artifact ${{ steps.lane_upload.outputs.artifact-id }}
+        if: always() && steps.lane_upload.outcome == 'success'
+        run: echo 'Lane artifact upload finished'
 
   ui-performance-qualification:
     # Keep the unchanged 60 FPS gate, but measure on a fresh runner rather
@@ -90,6 +114,10 @@ jobs:
       LITE_PERF_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - name: Observe actual quality checkout
+        run: python3 scripts/dev/lite/assurance_hosted.py start
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '24.16.0'
@@ -107,9 +135,25 @@ jobs:
           path: |
             .pocketlab-dev/performance
             .pocketlab-dev/validation
+            !.pocketlab-dev/validation/lane-receipts/**
             .pocketlab-dev/playwright-report
           if-no-files-found: warn
           retention-days: 14
+      - name: Finalize lane evidence
+        if: always()
+        run: python3 scripts/dev/lite/assurance_hosted.py finish
+      - name: Upload bounded lane evidence
+        id: lane_upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: lite-lanes-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pocketlab-quality/quality.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Record lane artifact ${{ steps.lane_upload.outputs.artifact-id }}
+        if: always() && steps.lane_upload.outcome == 'success'
+        run: echo 'Lane artifact upload finished'
 
   quick-and-docs:
     runs-on: ubuntu-24.04
@@ -119,6 +163,10 @@ jobs:
       SOURCE_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+      - name: Observe actual quality checkout
+        run: python3 scripts/dev/lite/assurance_hosted.py start
       - name: Record deterministic source generation timestamp
         run: echo "SOURCE_GENERATED_AT=$(git show -s --format=%cI HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -261,9 +309,25 @@ jobs:
           name: pocket-lab-lite-validation
           path: |
             .pocketlab-dev/validation
+            !.pocketlab-dev/validation/lane-receipts/**
             .pocketlab-dev/playwright-report
             .pocketlab-dev/performance
             allure-results
             site
           if-no-files-found: warn
           retention-days: 14
+      - name: Finalize lane evidence
+        if: always()
+        run: .venv/bin/python scripts/dev/lite/assurance_hosted.py finish
+      - name: Upload bounded lane evidence
+        id: lane_upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: lite-lanes-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pocketlab-quality/quality.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Record lane artifact ${{ steps.lane_upload.outputs.artifact-id }}
+        if: always() && steps.lane_upload.outcome == 'success'
+        run: echo 'Lane artifact upload finished'

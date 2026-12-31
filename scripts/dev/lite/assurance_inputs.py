@@ -32,8 +32,14 @@ def read_owned(root, kind, key):
         if kind == "controller":
             directory, name = ".pocketlab-dev/qualification-runs/" + key, "qualification-run.json"
         else:
-            # Only the fixed POSIX default. No TMPDIR override or probing for alternate roots.
-            root = Path("/tmp/pocket-lab-lite-qualification-evidence")
+            # Only the two original defaults. Never honor a caller-supplied TMPDIR.
+            retained = Path("/tmp/pocket-lab-lite-qualification-evidence")
+            managed = root / ".pocketlab-dev/tmp/pocket-lab-lite-qualification-evidence"
+            if os.path.lexists(managed / key):
+                require(not os.path.lexists(retained / key))
+                root = managed
+            else:
+                root = retained
             directory, name = key, "qualification-manifest.json"
     elif kind == "security":
         require(SECURITY.fullmatch(key))

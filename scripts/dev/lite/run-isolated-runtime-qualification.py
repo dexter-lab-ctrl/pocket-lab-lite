@@ -1834,6 +1834,9 @@ class QualificationRun:
             "error": error,
             "sanitized": True,
         }
+        if getattr(self, "lane_start", None):
+            manifest["lane_run"] = self.lane_start["run"]
+            manifest["candidate_tree"] = self.lane_start["checkout_tree"]
         manifest["isolation_observation_v1"] = self._isolation_observation(manifest)
         path = self.paths.evidence / "qualification-manifest.json"
         path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -2320,7 +2323,12 @@ def main(argv: list[str] | None = None) -> int:
             opa_binary=args.opa_bin,
             evidence_dir=args.evidence_dir,
         )
+        if os.environ.get("POCKETLAB_LANE_RECEIPTS") == "1" and args.evidence_dir is None:
+            from assurance_run import start_owner, complete
+            run.lane_start = start_owner(repo, "isolated")
         status, manifest = run.run()
+        if getattr(run, "lane_start", None):
+            complete(repo, run.lane_start, 0 if status == "PASS" else 1, isolated_key=run.run_id)
         print(json.dumps({"status": status, "candidate_sha": run.candidate_sha, "run_id": run.run_id, "manifest": str(manifest) if manifest else None}, indent=2, sort_keys=True))
         return 0 if status == "PASS" else 1
     except QualificationError as exc:
