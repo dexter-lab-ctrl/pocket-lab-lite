@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg id="pocketlab-assurance-system-light" role="img" aria-labelledby="pocketlab-assurance-system-light-title pocketlab-assurance-system-light-desc" width="3525.00" height="808.00" preserveAspectRatio="xMidYMid meet" focusable="false" viewBox="0.00 0.00 3525.00 808.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<svg id="pocketlab-assurance-system-light" role="img" aria-labelledby="pocketlab-assurance-system-light-title pocketlab-assurance-system-light-desc" width="4527.00" height="653.00" preserveAspectRatio="xMidYMid meet" focusable="false" viewBox="0.00 0.00 4527.00 653.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <title id="pocketlab-assurance-system-light-title">Qualification responsibilities</title>
 <desc id="pocketlab-assurance-system-light-desc">Local diagnostics feed developer decisions. Only an explicit controller request enters existing storage admission and produces run evidence.</desc>
-<metadata id="pocketlab-source-fingerprint">b6717dc5845c2f5965fa4996c8a5abec5dc0b1533f49158ac7a1bc8b73f221bf</metadata>
+<metadata id="pocketlab-source-fingerprint">5090024bc704a49343b1e918cf1932321d4fd70d66b7cc579cc4f8f07949bc1f</metadata>
 <defs class="pl-architecture-icon-symbols">
 <symbol id="pl-icon-brand-github" viewBox="0 0 24 24" overflow="visible"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></symbol>
 <symbol id="pl-icon-semantic-decision" viewBox="0 0 48 48" overflow="visible"><g fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4l20 20-20 20L4 24z" /><path d="M24 14v12M24 34h.1" /></g></symbol>
@@ -14,339 +14,389 @@
 <symbol id="pl-icon-semantic-worker" viewBox="0 0 48 48" overflow="visible"><g fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8" /><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5" /></g></symbol>
 <symbol id="pl-icon-semantic-workflow" viewBox="0 0 48 48" overflow="visible"><g fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="10" r="4" /><circle cx="39" cy="24" r="4" /><circle cx="9" cy="38" r="4" /><path d="M13 10h10c8 0 8 14 16 14M13 38h10c8 0 8-14 16-14" /></g></symbol>
 </defs>
-<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 793.4)">
-<polygon fill="#ffffff" stroke="none" points="-14.4,14.4 -14.4,-793.4 3510.48,-793.4 3510.48,14.4 -14.4,14.4"/>
-<text xml:space="preserve" text-anchor="middle" x="1748.04" y="-756" font-family="Arial" font-size="20.00" fill="#172033">Qualification responsibilities</text>
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(14.4 638.65)">
+<polygon fill="#ffffff" stroke="none" points="-14.4,14.4 -14.4,-638.65 4512.93,-638.65 4512.93,14.4 -14.4,14.4"/>
+<text xml:space="preserve" text-anchor="middle" x="2249.27" y="-601.25" font-family="Arial" font-size="20.00" fill="#172033">Qualification responsibilities</text>
 <g id="clust1" class="cluster">
 <title>cluster_local</title>
-<path fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5,2" d="M20,-278.75C20,-278.75 3476.08,-278.75 3476.08,-278.75 3482.08,-278.75 3488.08,-284.75 3488.08,-290.75 3488.08,-290.75 3488.08,-727.75 3488.08,-727.75 3488.08,-733.75 3482.08,-739.75 3476.08,-739.75 3476.08,-739.75 20,-739.75 20,-739.75 14,-739.75 8,-733.75 8,-727.75 8,-727.75 8,-290.75 8,-290.75 8,-284.75 14,-278.75 20,-278.75"/>
-<text xml:space="preserve" text-anchor="middle" x="1748.04" y="-716.75" font-family="Arial" font-size="20.00" fill="#172033">Local checkout</text>
+<path fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5,2" d="M512.48,-8C512.48,-8 4478.53,-8 4478.53,-8 4484.53,-8 4490.53,-14 4490.53,-20 4490.53,-20 4490.53,-389 4490.53,-389 4490.53,-395 4484.53,-401 4478.53,-401 4478.53,-401 512.48,-401 512.48,-401 506.48,-401 500.48,-395 500.48,-389 500.48,-389 500.48,-20 500.48,-20 500.48,-14 506.48,-8 512.48,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="2495.51" y="-378" font-family="Arial" font-size="20.00" fill="#172033">Local checkout</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_user</title>
-<path fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5,2" d="M697.3,-134.75C697.3,-134.75 1429.93,-134.75 1429.93,-134.75 1435.93,-134.75 1441.93,-140.75 1441.93,-146.75 1441.93,-146.75 1441.93,-266.75 1441.93,-266.75 1441.93,-272.75 1435.93,-278.75 1429.93,-278.75 1429.93,-278.75 697.3,-278.75 697.3,-278.75 691.3,-278.75 685.3,-272.75 685.3,-266.75 685.3,-266.75 685.3,-146.75 685.3,-146.75 685.3,-140.75 691.3,-134.75 697.3,-134.75"/>
-<text xml:space="preserve" text-anchor="middle" x="1063.62" y="-255.75" font-family="Arial" font-size="20.00" fill="#172033">Current user</text>
+<path fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5,2" d="M20,-441C20,-441 2433.88,-441 2433.88,-441 2439.88,-441 2445.88,-447 2445.88,-453 2445.88,-453 2445.88,-573 2445.88,-573 2445.88,-579 2439.88,-585 2433.88,-585 2433.88,-585 20,-585 20,-585 14,-585 8,-579 8,-573 8,-573 8,-453 8,-453 8,-447 14,-441 20,-441"/>
+<text xml:space="preserve" text-anchor="middle" x="1226.94" y="-562" font-family="Arial" font-size="20.00" fill="#172033">Current user</text>
 </g>
 <!-- advisor&#45;&gt;planner -->
 <g id="edge9" class="edge">
 <title>advisor&#45;&gt;planner</title>
 <g id="a_edge9"><a xlink:title="maps">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M268.86,-403.8C292.54,-401.43 317.33,-398.96 341.25,-396.57"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="341.37,-399.09 348.29,-395.87 340.87,-394.07 341.37,-399.09"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1427.39,-270.09C1451.17,-277.08 1476.08,-284.39 1500.09,-291.45"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1499.26,-293.83 1506.88,-293.44 1500.68,-288.99 1499.26,-293.83"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="309.4" y="-402.92" font-family="Arial" font-size="8.00" fill="#475569">maps</text>
+<text xml:space="preserve" text-anchor="middle" x="1467.93" y="-287.15" font-family="Arial" font-size="8.00" fill="#475569">maps</text>
+</g>
+<!-- collector&#45;&gt;custody -->
+<g id="edge33" class="edge">
+<title>collector&#45;&gt;custody</title>
+<g id="a_edge33"><a xlink:title="records">
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M758.86,-293.62C781.38,-286.83 804.9,-279.73 827.63,-272.87"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="828.14,-275.35 834.3,-270.86 826.68,-270.53 828.14,-275.35"/>
+</a>
+</g>
+<text xml:space="preserve" text-anchor="middle" x="797.38" y="-287.15" font-family="Arial" font-size="8.00" fill="#475569">records</text>
 </g>
 <!-- controller&#45;&gt;allocation -->
 <g id="edge15" class="edge">
 <title>controller&#45;&gt;allocation</title>
 <g id="a_edge15"><a xlink:title="requests">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1442.11,-466.04C1465.65,-462.09 1490.29,-457.95 1514.08,-453.96"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1514.4,-456.46 1521.08,-452.78 1513.57,-451.49 1514.4,-456.46"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1769.51,-120.67C1793.15,-113.85 1817.91,-106.71 1841.79,-99.81"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1842.31,-102.29 1848.53,-97.87 1840.91,-97.45 1842.31,-102.29"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1482.56" y="-463.11" font-family="Arial" font-size="8.00" fill="#475569">requests</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-114.09" font-family="Arial" font-size="8.00" fill="#475569">requests</text>
 </g>
 <!-- controller&#45;&gt;history -->
 <g id="edge16" class="edge">
 <title>controller&#45;&gt;history</title>
 <g id="a_edge16"><a xlink:title="records">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1442.11,-509.46C1465.65,-513.41 1490.29,-517.55 1514.08,-521.54"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1513.57,-524.01 1521.08,-522.72 1514.4,-519.04 1513.57,-524.01"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1769.73,-161.92C1909.11,-166.14 2110.98,-172.25 2110.98,-172.25 2110.98,-172.25 2140.32,-177.11 2176.72,-183.14"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2175.86,-185.55 2183.38,-184.25 2176.69,-180.58 2175.86,-185.55"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1482.56" y="-520.11" font-family="Arial" font-size="8.00" fill="#475569">records</text>
+<text xml:space="preserve" text-anchor="middle" x="1980.78" y="-174.4" font-family="Arial" font-size="8.00" fill="#475569">records</text>
 </g>
 <!-- controller&#45;&gt;policy -->
 <g id="edge14" class="edge">
 <title>controller&#45;&gt;policy</title>
 <g id="a_edge14"><a xlink:title="compares">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1388.11,-526.08C1448.5,-556.78 1523.18,-594.75 1523.18,-594.75 1523.18,-594.75 1532.11,-598.2 1545.27,-603.3"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1544.22,-605.6 1551.85,-605.84 1546.04,-600.9 1544.22,-605.6"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1769.51,-186.19C1793.05,-191.32 1817.69,-196.69 1841.48,-201.87"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1840.93,-204.33 1848.5,-203.4 1842,-199.4 1840.93,-204.33"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1482.56" y="-583.64" font-family="Arial" font-size="8.00" fill="#475569">compares</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-199.37" font-family="Arial" font-size="8.00" fill="#475569">compares</text>
+</g>
+<!-- custody&#45;&gt;readiness -->
+<g id="edge34" class="edge">
+<title>custody&#45;&gt;readiness</title>
+<g id="a_edge34"><a xlink:title="informs">
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1091.97,-270.38C1114.44,-277.17 1137.9,-284.27 1160.59,-291.13"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1159.62,-293.47 1167.24,-293.14 1161.08,-288.64 1159.62,-293.47"/>
+</a>
+</g>
+<text xml:space="preserve" text-anchor="middle" x="1130.41" y="-287.15" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
 </g>
 <!-- doctor&#45;&gt;edge -->
 <g id="edge30" class="edge">
 <title>doctor&#45;&gt;edge</title>
 <g id="a_edge30"><a xlink:title="informs">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2128.58,-316.75C2221.53,-316.75 2330.43,-316.75 2330.43,-316.75 2330.43,-316.75 2330.43,-316.75 3026.23,-316.75 3026.23,-316.75 3127.85,-316.75 3218.42,-316.75"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3218.21,-319.27 3225.41,-316.75 3218.21,-314.23 3218.21,-319.27"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2786.43,-212.56C3150.81,-231.01 4157.88,-282 4157.88,-282 4157.88,-282 4185.97,-288.97 4221.16,-297.71"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4220.47,-300.13 4228.07,-299.42 4221.68,-295.24 4220.47,-300.13"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2673.08" y="-318.9" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
+<text xml:space="preserve" text-anchor="middle" x="3504.71" y="-251.56" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
 </g>
 <!-- experiments&#45;&gt;invariants -->
 <g id="edge20" class="edge">
 <title>experiments&#45;&gt;invariants</title>
 <g id="a_edge20"><a xlink:title="references">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1783.92,-354.56C1808.44,-361.71 1834.17,-369.22 1858.95,-376.45"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1858.02,-378.81 1865.63,-378.4 1859.43,-373.97 1858.02,-378.81"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2786.37,-332C2810.78,-332 2836.4,-332 2861.07,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2860.82,-334.52 2868.01,-332 2860.81,-329.48 2860.82,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1825.71" y="-371.9" font-family="Arial" font-size="8.00" fill="#475569">references</text>
+<text xml:space="preserve" text-anchor="middle" x="2828.16" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">references</text>
 </g>
 <!-- history&#45;&gt;doctor -->
 <g id="edge17" class="edge">
 <title>history&#45;&gt;doctor</title>
 <g id="a_edge17"><a xlink:title="informs">
-<path fill="none" stroke="#7c3aed" stroke-width="1.15" stroke-dasharray="1,5" d="M1753.29,-506.47C1770.8,-499.69 1783.58,-494.75 1783.58,-494.75 1783.58,-494.75 1806.58,-348 1806.58,-348 1806.58,-348 1829.19,-344.29 1858.83,-339.43"/>
-<polygon fill="#7c3aed" stroke="#7c3aed" stroke-width="1.15" points="1858.95,-341.96 1865.65,-338.31 1858.13,-336.99 1858.95,-341.96"/>
+<path fill="none" stroke="#7c3aed" stroke-width="1.15" stroke-dasharray="1,5" d="M2446.45,-206C2469.32,-206 2493.21,-206 2516.32,-206"/>
+<polygon fill="#7c3aed" stroke="#7c3aed" stroke-width="1.15" points="2516.19,-208.52 2523.39,-206 2516.19,-203.48 2516.19,-208.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1825.71" y="-350.15" font-family="Arial" font-size="8.00" fill="#7c3aed">informs</text>
+<text xml:space="preserve" text-anchor="middle" x="2485.76" y="-208.15" font-family="Arial" font-size="8.00" fill="#7c3aed">informs</text>
 </g>
 <!-- history&#45;&gt;trace -->
 <g id="edge18" class="edge">
 <title>history&#45;&gt;trace</title>
 <g id="a_edge18"><a xlink:title="identifies">
-<path fill="none" stroke="#7c3aed" stroke-width="1.15" stroke-dasharray="1,5" d="M1784.17,-523.38C1924.46,-500.29 2128.23,-466.75 2128.23,-466.75 2128.23,-466.75 2156.56,-459.75 2192.01,-450.98"/>
-<polygon fill="#7c3aed" stroke="#7c3aed" stroke-width="1.15" points="2192.58,-453.43 2198.97,-449.26 2191.37,-448.54 2192.58,-453.43"/>
+<path fill="none" stroke="#7c3aed" stroke-width="1.15" stroke-dasharray="1,5" d="M2446.34,-237.03C2488.96,-247.22 2525.63,-256 2525.63,-256 2525.63,-256 3130.68,-282 3130.68,-282 3130.68,-282 3159.01,-289 3194.46,-297.77"/>
+<polygon fill="#7c3aed" stroke="#7c3aed" stroke-width="1.15" points="3193.82,-300.21 3201.42,-299.49 3195.03,-295.32 3193.82,-300.21"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1998.03" y="-510.5" font-family="Arial" font-size="8.00" fill="#7c3aed">identifies</text>
+<text xml:space="preserve" text-anchor="middle" x="2828.16" y="-271.75" font-family="Arial" font-size="8.00" fill="#7c3aed">identifies</text>
 </g>
 <!-- invariants&#45;&gt;trace -->
 <g id="edge19" class="edge">
 <title>invariants&#45;&gt;trace</title>
 <g id="a_edge19"><a xlink:title="records">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2128.58,-416.75C2149.31,-416.75 2170.83,-416.75 2191.77,-416.75"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2191.76,-419.27 2198.96,-416.75 2191.76,-414.23 2191.76,-419.27"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3131.03,-332C3151.76,-332 3173.28,-332 3194.22,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3194.21,-334.52 3201.41,-332 3194.21,-329.48 3194.21,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2164.73" y="-418.9" font-family="Arial" font-size="8.00" fill="#475569">records</text>
+<text xml:space="preserve" text-anchor="middle" x="3167.18" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">records</text>
 </g>
 <!-- leases&#45;&gt;security -->
 <g id="edge5" class="edge">
 <title>leases&#45;&gt;security</title>
 <g id="a_edge5"><a xlink:title="records">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2803.47,-638.97C2830.39,-632.36 2858.87,-625.36 2886.09,-618.68"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2886.42,-621.19 2892.81,-617.03 2885.21,-616.3 2886.42,-621.19"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3805.92,-200C3832.73,-200 3861.07,-200 3888.19,-200"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3888.01,-202.52 3895.21,-200 3888.01,-197.48 3888.01,-202.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2849.16" y="-635.05" font-family="Arial" font-size="8.00" fill="#475569">records</text>
+<text xml:space="preserve" text-anchor="middle" x="3851.61" y="-202.15" font-family="Arial" font-size="8.00" fill="#475569">records</text>
 </g>
 <!-- metrics&#45;&gt;edge -->
 <g id="edge29" class="edge">
 <title>metrics&#45;&gt;edge</title>
 <g id="a_edge29"><a xlink:title="inform">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M3155.96,-358.68C3176.56,-354.38 3197.92,-349.92 3218.7,-345.59"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3219.01,-348.09 3225.55,-344.16 3217.98,-343.16 3219.01,-348.09"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M4158.41,-332C4178.91,-332 4200.18,-332 4220.87,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4220.76,-334.52 4227.96,-332 4220.76,-329.48 4220.76,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="3191.56" y="-355.47" font-family="Arial" font-size="8.00" fill="#475569">inform</text>
+<text xml:space="preserve" text-anchor="middle" x="4194.01" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">inform</text>
 </g>
 <!-- planner&#45;&gt;policy -->
 <g id="edge10" class="edge">
 <title>planner&#45;&gt;policy</title>
 <g id="a_edge10"><a xlink:title="identifies">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M611.18,-414.56C651.36,-424.42 685.3,-432.75 685.3,-432.75 685.3,-432.75 1246.81,-555.84 1514.11,-614.44"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1513.44,-616.87 1521.01,-615.95 1514.51,-611.95 1513.44,-616.87"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1769.51,-293.91C1793.15,-286.95 1817.91,-279.66 1841.79,-272.63"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1842.34,-275.09 1848.53,-270.64 1840.91,-270.26 1842.34,-275.09"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1123.66" y="-538.45" font-family="Arial" font-size="8.00" fill="#475569">identifies</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-287.15" font-family="Arial" font-size="8.00" fill="#475569">identifies</text>
 </g>
 <!-- planner&#45;&gt;remote -->
 <g id="edge3" class="edge">
 <title>planner&#45;&gt;remote</title>
 <g id="a_edge3"><a xlink:title="scopes">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M611.35,-382.75C651.34,-382.75 695.51,-382.75 736.06,-382.75"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="735.98,-385.27 743.18,-382.75 735.98,-380.23 735.98,-385.27"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1769.51,-332C1793.05,-332 1817.69,-332 1841.48,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1841.26,-334.52 1848.46,-332 1841.26,-329.48 1841.26,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="648.05" y="-384.9" font-family="Arial" font-size="8.00" fill="#475569">scopes</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">scopes</text>
+</g>
+<!-- provider&#45;&gt;readiness -->
+<g id="edge35" class="edge">
+<title>provider&#45;&gt;readiness</title>
+<g id="a_edge35"><a xlink:title="informs">
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1094.81,-332C1115.31,-332 1136.58,-332 1157.27,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1157.16,-334.52 1164.36,-332 1157.16,-329.48 1157.16,-334.52"/>
+</a>
+</g>
+<text xml:space="preserve" text-anchor="middle" x="1130.41" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
 </g>
 <!-- readiness&#45;&gt;planner -->
 <g id="edge11" class="edge">
 <title>readiness&#45;&gt;planner</title>
 <g id="a_edge11"><a xlink:title="consumes">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M268.86,-341.89C292.54,-346.48 317.33,-351.29 341.25,-355.92"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="340.76,-358.4 348.31,-357.29 341.72,-353.45 340.76,-358.4"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1427.39,-332C1451.07,-332 1475.86,-332 1499.78,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1499.61,-334.52 1506.81,-332 1499.61,-329.48 1499.61,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="309.4" y="-353.88" font-family="Arial" font-size="8.00" fill="#475569">consumes</text>
+<text xml:space="preserve" text-anchor="middle" x="1467.93" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">consumes</text>
 </g>
 <!-- readiness&#45;&gt;terminal -->
 <g id="edge12" class="edge">
 <title>readiness&#45;&gt;terminal</title>
 <g id="a_edge12"><a xlink:title="explains">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M238.73,-278.48C396.24,-217.91 685.3,-106.75 685.3,-106.75 685.3,-106.75 1065.78,-106.75 1065.78,-106.75 1065.78,-106.75 1158.53,-113.75 1158.53,-113.75 1158.53,-113.75 1182.64,-123.89 1211.67,-136.1"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1210.34,-138.27 1217.95,-138.74 1212.29,-133.62 1210.34,-138.27"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M1383.94,-370.37C1442.34,-396.36 1508.93,-426 1508.93,-426 1508.93,-426 1850.58,-476 1850.58,-476 1850.58,-476 2133.98,-487 2133.98,-487 2133.98,-487 2162.48,-487 2162.48,-487 2162.48,-487 2167.71,-486.72 2176.24,-486.28"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2176.14,-488.81 2183.2,-485.91 2175.88,-483.77 2176.14,-488.81"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="648.05" y="-127.73" font-family="Arial" font-size="8.00" fill="#475569">explains</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-474.66" font-family="Arial" font-size="8.00" fill="#475569">explains</text>
 </g>
 <!-- remote&#45;&gt;terminal -->
 <g id="edge6" class="edge">
 <title>remote&#45;&gt;terminal</title>
 <g id="a_edge6"><a xlink:title="explains">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M957.7,-344.43C1032.8,-308.97 1144.23,-256.36 1221.74,-219.77"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1222.59,-222.15 1228.03,-216.8 1220.44,-217.59 1222.59,-222.15"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2102.81,-370.35C2135.73,-380.77 2162.48,-389.25 2162.48,-389.25 2162.48,-389.25 2185.48,-407 2185.48,-407 2185.48,-407 2210.41,-420.89 2238.37,-436.47"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2236.88,-438.53 2244.4,-439.83 2239.34,-434.13 2236.88,-438.53"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1123.66" y="-282.4" font-family="Arial" font-size="8.00" fill="#475569">explains</text>
+<text xml:space="preserve" text-anchor="middle" x="2148.23" y="-391.4" font-family="Arial" font-size="8.00" fill="#475569">explains</text>
 </g>
 <!-- reports&#45;&gt;metrics -->
 <g id="edge28" class="edge">
 <title>reports&#45;&gt;metrics</title>
 <g id="a_edge28"><a xlink:title="contextualize">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2803.47,-392.05C2830.28,-391.29 2858.62,-390.48 2885.74,-389.71"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2885.63,-392.23 2892.76,-389.5 2885.49,-387.19 2885.63,-392.23"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3805.92,-332C3832.73,-332 3861.07,-332 3888.19,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3888.01,-334.52 3895.21,-332 3888.01,-329.48 3888.01,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2849.16" y="-393.5" font-family="Arial" font-size="8.00" fill="#475569">contextualize</text>
+<text xml:space="preserve" text-anchor="middle" x="3851.61" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">contextualize</text>
 </g>
 <!-- reports&#45;&gt;security -->
 <g id="edge24" class="edge">
 <title>reports&#45;&gt;security</title>
 <g id="a_edge24"><a xlink:title="contextualize">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2744.94,-434C2803.1,-465.39 2885.39,-509.81 2945.58,-542.3"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2944.11,-544.37 2951.65,-545.57 2946.51,-539.93 2944.11,-544.37"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3778.28,-293.64C3821.71,-277.27 3872.5,-258.12 3916.79,-241.43"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3917.5,-243.85 3923.35,-238.95 3915.73,-239.13 3917.5,-243.85"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2849.16" y="-503.72" font-family="Arial" font-size="8.00" fill="#475569">contextualize</text>
+<text xml:space="preserve" text-anchor="middle" x="3851.61" y="-276.05" font-family="Arial" font-size="8.00" fill="#475569">contextualize</text>
 </g>
 <!-- security&#45;&gt;controls -->
 <g id="edge25" class="edge">
 <title>security&#45;&gt;controls</title>
 <g id="a_edge25"><a xlink:title="informs">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M3155.96,-584.75C3176.46,-584.75 3197.73,-584.75 3218.42,-584.75"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3218.31,-587.27 3225.51,-584.75 3218.31,-582.23 3218.31,-587.27"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M4158.41,-173.32C4179.01,-169.08 4200.37,-164.69 4221.15,-160.42"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4221.45,-162.93 4228,-159.01 4220.44,-157.99 4221.45,-162.93"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="3191.56" y="-586.9" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
+<text xml:space="preserve" text-anchor="middle" x="4194.01" y="-170.19" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
 </g>
 <!-- security&#45;&gt;remote -->
 <g id="edge4" class="edge">
 <title>security&#45;&gt;remote</title>
 <g id="a_edge4"><a xlink:title="informs">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2894.6,-594.44C2752.04,-605.11 2542.88,-620.75 2542.88,-620.75 2542.88,-620.75 1783.58,-694.75 1783.58,-694.75 1783.58,-694.75 1523.18,-694.75 1523.18,-694.75 1523.18,-694.75 1181.53,-537.75 1181.53,-537.75 1181.53,-537.75 1065.78,-426.75 1065.78,-426.75 1065.78,-426.75 1043.66,-421.61 1014.55,-414.84"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1015.44,-412.46 1007.86,-413.28 1014.3,-417.37 1015.44,-412.46"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3896.87,-170.63C3848.78,-159.74 3805.73,-150 3805.73,-150 3805.73,-150 3545.33,-150 3545.33,-150 3545.33,-150 2185.48,-156 2185.48,-156 2185.48,-156 2110.98,-282 2110.98,-282 2110.98,-282 2102.05,-285.45 2088.89,-290.55"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2088.12,-288.15 2082.31,-293.09 2089.94,-292.85 2088.12,-288.15"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1998.03" y="-688.63" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
+<text xml:space="preserve" text-anchor="middle" x="3000.48" y="-155.11" font-family="Arial" font-size="8.00" fill="#475569">informs</text>
 </g>
 <!-- security&#45;&gt;review -->
 <g id="edge26" class="edge">
 <title>security&#45;&gt;review</title>
 <g id="a_edge26"><a xlink:title="scopes">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M3113.54,-546.46C3159.03,-526.52 3214.74,-502.08 3261.37,-481.63"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3262.19,-484.02 3267.78,-478.82 3260.17,-479.41 3262.19,-484.02"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M4158.41,-212.56C4178.91,-214.54 4200.18,-216.6 4220.87,-218.6"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4220.56,-221.1 4227.97,-219.29 4221.04,-216.08 4220.56,-221.1"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="3191.56" y="-518.75" font-family="Arial" font-size="8.00" fill="#475569">scopes</text>
+<text xml:space="preserve" text-anchor="middle" x="4194.01" y="-219.11" font-family="Arial" font-size="8.00" fill="#475569">scopes</text>
 </g>
 <!-- trace&#45;&gt;reports -->
 <g id="edge21" class="edge">
 <title>trace&#45;&gt;reports</title>
 <g id="a_edge21"><a xlink:title="correlates">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M2461.81,-408.75C2485.35,-407.3 2509.99,-405.77 2533.78,-404.3"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2533.73,-406.83 2540.76,-403.87 2533.42,-401.8 2533.73,-406.83"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M3464.26,-332C3487.8,-332 3512.44,-332 3536.23,-332"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3536.01,-334.52 3543.21,-332 3536.01,-329.48 3536.01,-334.52"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2502.26" y="-409.03" font-family="Arial" font-size="8.00" fill="#475569">correlates</text>
+<text xml:space="preserve" text-anchor="middle" x="3504.71" y="-334.15" font-family="Arial" font-size="8.00" fill="#475569">correlates</text>
+</g>
+<!-- developer&#45;&gt;collector -->
+<g id="edge32" class="edge">
+<title>developer&#45;&gt;collector</title>
+<g id="a_edge32"><a xlink:title="runs existing task">
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M316.01,-452.24C379.98,-427.72 458.75,-397.52 521.35,-373.53"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="522.23,-375.89 528.05,-370.96 520.43,-371.18 522.23,-375.89"/>
+</a>
+</g>
+<text xml:space="preserve" text-anchor="middle" x="444.48" y="-416.65" font-family="Arial" font-size="8.00" fill="#475569">runs existing task</text>
 </g>
 <!-- developer&#45;&gt;controller -->
 <g id="edge13" class="edge">
 <title>developer&#45;&gt;controller</title>
 <g id="a_edge13"><a xlink:title="separately requests">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M984.43,-237.5C1026.92,-255.91 1065.78,-272.75 1065.78,-272.75 1065.78,-272.75 1088.78,-295.75 1088.78,-295.75 1088.78,-295.75 1194.5,-387.2 1260.01,-443.88"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1258.2,-445.64 1265.3,-448.45 1261.5,-441.83 1258.2,-445.64"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M251.37,-442.49C337.59,-352.33 500.48,-182 500.48,-182 500.48,-182 629.68,-157 629.68,-157 629.68,-157 629.68,-157 1297.73,-157 1297.73,-157 1405.44,-157.32 1499.68,-157.59"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1499.52,-160.11 1506.73,-157.61 1499.54,-155.07 1499.52,-160.11"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1123.66" y="-354.63" font-family="Arial" font-size="8.00" fill="#475569">separately requests</text>
+<text xml:space="preserve" text-anchor="middle" x="964.08" y="-159.15" font-family="Arial" font-size="8.00" fill="#475569">separately requests</text>
+</g>
+<!-- developer&#45;&gt;publisher -->
+<g id="edge36" class="edge">
+<title>developer&#45;&gt;publisher</title>
+<g id="a_edge36"><a xlink:title="separately reviews">
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M272.55,-444.68C361.71,-381.04 500.48,-282 500.48,-282 500.48,-282 509.41,-278.55 522.57,-273.45"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="523.34,-275.85 529.15,-270.91 521.52,-271.15 523.34,-275.85"/>
+</a>
+</g>
+<text xml:space="preserve" text-anchor="middle" x="444.48" y="-341.81" font-family="Arial" font-size="8.00" fill="#475569">separately reviews</text>
 </g>
 <!-- developer&#45;&gt;terminal -->
 <g id="edge1" class="edge">
 <title>developer&#45;&gt;terminal</title>
 <g id="a_edge1"><a xlink:title="inspects">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1065.4,-185.1C1101.35,-184.02 1138.35,-182.91 1172.36,-181.89"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1172.08,-184.42 1179.2,-181.69 1171.93,-179.38 1172.08,-184.42"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M377.42,-516.46C495.84,-529.39 629.68,-544 629.68,-544 629.68,-544 629.68,-544 1131.41,-544 1131.41,-544 2162.48,-506 2162.48,-506 2162.48,-506 2167.71,-505.07 2176.24,-503.56"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2176.57,-506.06 2183.22,-502.32 2175.69,-501.1 2176.57,-506.06"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1123.66" y="-186.4" font-family="Arial" font-size="8.00" fill="#475569">inspects</text>
+<text xml:space="preserve" text-anchor="middle" x="1296.73" y="-544.8" font-family="Arial" font-size="8.00" fill="#475569">inspects</text>
 </g>
 <!-- terminal&#45;&gt;doctor -->
 <g id="edge2" class="edge">
 <title>terminal&#45;&gt;doctor</title>
 <g id="a_edge2"><a xlink:title="queries">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1442.33,-199.56C1581.71,-223.02 1783.58,-257 1783.58,-257 1783.58,-257 1817.76,-266.57 1858.77,-278.05"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1858.04,-280.46 1865.65,-279.97 1859.4,-275.61 1858.04,-280.46"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2385.44,-440.68C2416.3,-423.49 2445.88,-407 2445.88,-407 2445.88,-407 2468.88,-364.25 2468.88,-364.25 2468.88,-364.25 2525.63,-282 2525.63,-282 2525.63,-282 2552.87,-265.98 2582.33,-248.65"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2583.42,-250.93 2588.35,-245.11 2580.87,-246.58 2583.42,-250.93"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1653.38" y="-259.15" font-family="Arial" font-size="8.00" fill="#475569">queries</text>
+<text xml:space="preserve" text-anchor="middle" x="2485.76" y="-366.4" font-family="Arial" font-size="8.00" fill="#475569">queries</text>
 </g>
 <!-- terminal&#45;&gt;edge -->
 <g id="edge31" class="edge">
 <title>terminal&#45;&gt;edge</title>
 <g id="a_edge31"><a xlink:title="describes">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1405.21,-139.47C1437.08,-126.28 1464.93,-114.75 1464.93,-114.75 1464.93,-114.75 1652.38,-75.75 1652.38,-75.75 1652.38,-75.75 1652.38,-75.75 3026.23,-75.75 3026.23,-75.75 3204.68,-114.75 3204.68,-114.75 3204.68,-114.75 3278.08,-212.16 3322.93,-271.69"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3320.86,-273.13 3327.2,-277.37 3324.88,-270.1 3320.86,-273.13"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2446.45,-501.26C2541.81,-517.61 2654.83,-537 2654.83,-537 2654.83,-537 2654.83,-537 4028.68,-537 4028.68,-537 4207.13,-498 4207.13,-498 4207.13,-498 4273.39,-425.73 4318.48,-376.56"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4320.23,-378.38 4323.24,-371.37 4316.51,-374.97 4320.23,-378.38"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2331.43" y="-77.9" font-family="Arial" font-size="8.00" fill="#475569">describes</text>
+<text xml:space="preserve" text-anchor="middle" x="3333.88" y="-539.15" font-family="Arial" font-size="8.00" fill="#475569">describes</text>
 </g>
 <!-- terminal&#45;&gt;experiments -->
 <g id="edge23" class="edge">
 <title>terminal&#45;&gt;experiments</title>
 <g id="a_edge23"><a xlink:title="describes">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1380.37,-215.97C1421.02,-238.94 1464.93,-263.75 1464.93,-263.75 1464.93,-263.75 1486.09,-269.73 1514.19,-277.68"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1513.41,-280.08 1521.03,-279.61 1514.78,-275.23 1513.41,-280.08"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2385.44,-440.68C2416.3,-423.49 2445.88,-407 2445.88,-407 2445.88,-407 2468.88,-389.25 2468.88,-389.25 2468.88,-389.25 2492.08,-382.11 2522.09,-372.87"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2522.48,-375.38 2528.62,-370.86 2521,-370.57 2522.48,-375.38"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1482.56" y="-274.79" font-family="Arial" font-size="8.00" fill="#475569">describes</text>
+<text xml:space="preserve" text-anchor="middle" x="2485.76" y="-391.4" font-family="Arial" font-size="8.00" fill="#475569">describes</text>
 </g>
 <!-- terminal&#45;&gt;planner -->
 <g id="edge7" class="edge">
 <title>terminal&#45;&gt;planner</title>
 <g id="a_edge7"><a xlink:title="requests">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1181.08,-143.48C1122.33,-127.95 1065.78,-113 1065.78,-113 1065.78,-113 685.3,-113 685.3,-113 685.3,-113 573.65,-260.86 515.67,-337.64"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="513.95,-335.73 511.62,-343 517.97,-338.77 513.95,-335.73"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2184.94,-450.87C2171.41,-447.94 2162.48,-446 2162.48,-446 2162.48,-446 1850.58,-382 1850.58,-382 1850.58,-382 1817.93,-374.24 1778.36,-364.84"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1779.1,-362.43 1771.51,-363.21 1777.93,-367.33 1779.1,-362.43"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="875.54" y="-115.15" font-family="Arial" font-size="8.00" fill="#475569">requests</text>
+<text xml:space="preserve" text-anchor="middle" x="1980.78" y="-436.92" font-family="Arial" font-size="8.00" fill="#475569">requests</text>
 </g>
 <!-- terminal&#45;&gt;readiness -->
 <g id="edge8" class="edge">
 <title>terminal&#45;&gt;readiness</title>
 <g id="a_edge8"><a xlink:title="reads">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1273.89,-139.74C1228.84,-93.28 1158.53,-20.75 1158.53,-20.75 1158.53,-20.75 662.3,0 662.3,0 662.3,0 633.8,0 633.8,0 633.8,0 291.4,-20.75 291.4,-20.75 291.4,-20.75 205.52,-187.77 162.78,-270.89"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="160.63,-269.56 159.58,-277.11 165.12,-271.86 160.63,-269.56"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2185.09,-470.34C2047.78,-461.17 1850.58,-448 1850.58,-448 1850.58,-448 1508.93,-382 1508.93,-382 1508.93,-382 1475.86,-374.17 1435.9,-364.71"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="1436.56,-362.28 1428.97,-363.07 1435.39,-367.18 1436.56,-362.28"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="648.05" y="-2.15" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
+<text xml:space="preserve" text-anchor="middle" x="1809.96" y="-445.54" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
 </g>
 <!-- terminal&#45;&gt;reports -->
 <g id="edge22" class="edge">
 <title>terminal&#45;&gt;reports</title>
 <g id="a_edge22"><a xlink:title="reads">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1442.33,-186.01C1581.71,-194.89 1783.58,-207.75 1783.58,-207.75 1783.58,-207.75 2128.23,-257 2128.23,-257 2128.23,-257 2372.81,-319.4 2533.94,-360.51"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="2533.22,-362.92 2540.82,-362.26 2534.47,-358.04 2533.22,-362.92"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2446.45,-455.59C2541.81,-438.39 2654.83,-418 2654.83,-418 2654.83,-418 2654.83,-418 3334.88,-418 3334.88,-418 3442.57,-390.73 3536.67,-366.91"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3537.11,-369.4 3543.47,-365.19 3535.87,-364.51 3537.11,-369.4"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="1998.03" y="-259.15" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
+<text xml:space="preserve" text-anchor="middle" x="3000.48" y="-420.15" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
 </g>
 <!-- terminal&#45;&gt;review -->
 <g id="edge27" class="edge">
 <title>terminal&#45;&gt;review</title>
 <g id="a_edge27"><a xlink:title="reads">
-<path fill="none" stroke="#475569" stroke-width="1.15" d="M1442.11,-160.99C1538.09,-148.56 1652.38,-133.75 1652.38,-133.75 1652.38,-133.75 1652.38,-133.75 3026.23,-133.75 3026.23,-133.75 3227.68,-366.75 3227.68,-366.75 3227.68,-366.75 3253.22,-381.18 3281.6,-397.21"/>
-<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="3280.23,-399.34 3287.74,-400.68 3282.71,-394.95 3280.23,-399.34"/>
+<path fill="none" stroke="#475569" stroke-width="1.15" d="M2446.45,-479C2541.81,-479 2654.83,-479 2654.83,-479 2654.83,-479 2654.83,-479 4028.68,-479 4028.68,-479 4207.13,-348 4207.13,-348 4207.13,-348 4230.13,-282 4230.13,-282 4230.13,-282 4239.06,-278.55 4252.22,-273.45"/>
+<polygon fill="#475569" stroke="#475569" stroke-width="1.15" points="4252.99,-275.85 4258.8,-270.91 4251.17,-271.15 4252.99,-275.85"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="middle" x="2331.43" y="-135.9" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
+<text xml:space="preserve" text-anchor="middle" x="3333.88" y="-481.15" font-family="Arial" font-size="8.00" fill="#475569">reads</text>
 </g>
 <!-- advisor -->
 <g id="node1" class="node">
 <title>advisor</title>
 <g id="a_node1"><a xlink:href="../../../generated/development/assurance/reference/#component-advisor" xlink:title="Change Impact Advisor. Owns path rules" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M256.4,-454.51C256.4,-454.51 20,-454.51 20,-454.51 14,-454.51 8,-448.51 8,-442.51 8,-442.51 8,-390.99 8,-390.99 8,-384.99 14,-378.99 20,-378.99 20,-378.99 256.4,-378.99 256.4,-378.99 262.4,-378.99 268.4,-384.99 268.4,-390.99 268.4,-390.99 268.4,-442.51 268.4,-442.51 268.4,-448.51 262.4,-454.51 256.4,-454.51"/>
-<g id="a_node1_0"><g class="pl-node-icon" data-component="advisor" data-icon-cell="15.20,-448.75,58.00,64.00" data-icon-tile="22.20,-438.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="22.20" y="-438.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-brand-github" x="30.20" y="-431.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1414.93,-269.76C1414.93,-269.76 1178.53,-269.76 1178.53,-269.76 1172.53,-269.76 1166.53,-263.76 1166.53,-257.76 1166.53,-257.76 1166.53,-206.24 1166.53,-206.24 1166.53,-200.24 1172.53,-194.24 1178.53,-194.24 1178.53,-194.24 1414.93,-194.24 1414.93,-194.24 1420.93,-194.24 1426.93,-200.24 1426.93,-206.24 1426.93,-206.24 1426.93,-257.76 1426.93,-257.76 1426.93,-263.76 1420.93,-269.76 1414.93,-269.76"/>
+<g id="a_node1_0"><g class="pl-node-icon" data-component="advisor" data-icon-cell="1173.73,-264.00,58.00,64.00" data-icon-tile="1180.73,-254.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1180.73" y="-254.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-brand-github" x="1188.73" y="-247.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-420.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Change Impact Advisor</text>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-411.2" font-family="Arial" font-size="9.00" fill="#172033">Owns path rules</text>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-403.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-235.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Change Impact Advisor</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-226.45" font-family="Arial" font-size="9.00" fill="#172033">Owns path rules</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-218.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
@@ -354,275 +404,331 @@
 <g id="node2" class="node">
 <title>allocation</title>
 <g id="a_node2"><a xlink:href="../../../generated/development/assurance/reference/#component-allocation" xlink:title="Storage admission. Reserves full demand under existing locks" target="_top">
-<path fill="#fef3c7" stroke="#64748b" stroke-width="1.25" d="M1783.58,-473.23C1783.58,-478.44 1725.22,-482.67 1653.38,-482.67 1581.54,-482.67 1523.18,-478.44 1523.18,-473.23 1523.18,-473.23 1523.18,-388.27 1523.18,-388.27 1523.18,-383.06 1581.54,-378.83 1653.38,-378.83 1725.22,-378.83 1783.58,-383.06 1783.58,-388.27 1783.58,-388.27 1783.58,-473.23 1783.58,-473.23"/>
-<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1783.58,-473.23C1783.58,-468.02 1725.22,-463.79 1653.38,-463.79 1581.54,-463.79 1523.18,-468.02 1523.18,-473.23"/>
-<g id="a_node2_1"><g class="pl-node-icon" data-component="allocation" data-icon-cell="1530.38,-462.75,58.00,64.00" data-icon-tile="1537.38,-452.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1537.38" y="-452.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-durable-state" x="1545.38" y="-445.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<path fill="#fef3c7" stroke="#64748b" stroke-width="1.25" d="M2110.98,-102.48C2110.98,-107.69 2052.62,-111.92 1980.78,-111.92 1908.94,-111.92 1850.58,-107.69 1850.58,-102.48 1850.58,-102.48 1850.58,-17.52 1850.58,-17.52 1850.58,-12.31 1908.94,-8.08 1980.78,-8.08 2052.62,-8.08 2110.98,-12.31 2110.98,-17.52 2110.98,-17.52 2110.98,-102.48 2110.98,-102.48"/>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M2110.98,-102.48C2110.98,-97.27 2052.62,-93.04 1980.78,-93.04 1908.94,-93.04 1850.58,-97.27 1850.58,-102.48"/>
+<g id="a_node2_1"><g class="pl-node-icon" data-component="allocation" data-icon-cell="1857.78,-92.00,58.00,64.00" data-icon-tile="1864.78,-82.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1864.78" y="-82.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-durable-state" x="1872.78" y="-75.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-438.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Storage admission</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-429.7" font-family="Arial" font-size="9.00" fill="#172033">Reserves full demand under</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-420.7" font-family="Arial" font-size="9.00" fill="#172033">existing locks</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-412.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-68.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Storage admission</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-58.95" font-family="Arial" font-size="9.00" fill="#172033">Reserves full demand under</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-49.95" font-family="Arial" font-size="9.00" fill="#172033">existing locks</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-41.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+</a>
+</g>
+</g>
+<!-- collector -->
+<g id="node3" class="node">
+<title>collector</title>
+<g id="a_node3"><a xlink:href="../../../generated/development/assurance/reference/#component-collector" xlink:title="Task observations. Records the original command and terminal member" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M748.88,-369.76C748.88,-369.76 512.48,-369.76 512.48,-369.76 506.48,-369.76 500.48,-363.76 500.48,-357.76 500.48,-357.76 500.48,-306.24 500.48,-306.24 500.48,-300.24 506.48,-294.24 512.48,-294.24 512.48,-294.24 748.88,-294.24 748.88,-294.24 754.88,-294.24 760.88,-300.24 760.88,-306.24 760.88,-306.24 760.88,-357.76 760.88,-357.76 760.88,-363.76 754.88,-369.76 748.88,-369.76"/>
+<g id="a_node3_2"><g class="pl-node-icon" data-component="collector" data-icon-cell="507.68,-364.00,58.00,64.00" data-icon-tile="514.68,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="514.68" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="522.68" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+</g>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Task observations</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Records the original command and</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">terminal member</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- controller -->
-<g id="node3" class="node">
+<g id="node4" class="node">
 <title>controller</title>
-<g id="a_node3"><a xlink:href="../../../generated/development/assurance/reference/#component-controller" xlink:title="Coordinated controller. Owns isolated execution" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1429.93,-525.51C1429.93,-525.51 1193.53,-525.51 1193.53,-525.51 1187.53,-525.51 1181.53,-519.51 1181.53,-513.51 1181.53,-513.51 1181.53,-461.99 1181.53,-461.99 1181.53,-455.99 1187.53,-449.99 1193.53,-449.99 1193.53,-449.99 1429.93,-449.99 1429.93,-449.99 1435.93,-449.99 1441.93,-455.99 1441.93,-461.99 1441.93,-461.99 1441.93,-513.51 1441.93,-513.51 1441.93,-519.51 1435.93,-525.51 1429.93,-525.51"/>
-<g id="a_node3_2"><g class="pl-node-icon" data-component="controller" data-icon-cell="1188.73,-519.75,58.00,64.00" data-icon-tile="1195.73,-509.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1195.73" y="-509.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-worker" x="1203.73" y="-502.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node4"><a xlink:href="../../../generated/development/assurance/reference/#component-controller" xlink:title="Coordinated controller. Owns isolated execution" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1757.33,-195.76C1757.33,-195.76 1520.93,-195.76 1520.93,-195.76 1514.93,-195.76 1508.93,-189.76 1508.93,-183.76 1508.93,-183.76 1508.93,-132.24 1508.93,-132.24 1508.93,-126.24 1514.93,-120.24 1520.93,-120.24 1520.93,-120.24 1757.33,-120.24 1757.33,-120.24 1763.33,-120.24 1769.33,-126.24 1769.33,-132.24 1769.33,-132.24 1769.33,-183.76 1769.33,-183.76 1769.33,-189.76 1763.33,-195.76 1757.33,-195.76"/>
+<g id="a_node4_3"><g class="pl-node-icon" data-component="controller" data-icon-cell="1516.13,-190.00,58.00,64.00" data-icon-tile="1523.13,-180.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1523.13" y="-180.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-worker" x="1531.13" y="-173.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-491.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Coordinated controller</text>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-482.2" font-family="Arial" font-size="9.00" fill="#172033">Owns isolated execution</text>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-474.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-161.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Coordinated controller</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-152.45" font-family="Arial" font-size="9.00" fill="#172033">Owns isolated execution</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-144.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- controls -->
-<g id="node4" class="node">
+<g id="node5" class="node">
 <title>controls</title>
-<g id="a_node4"><a xlink:href="../../../generated/development/assurance/reference/#component-controls" xlink:title="Control associations. Separates applicable coverage from native execution" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3476.08,-622.51C3476.08,-622.51 3239.68,-622.51 3239.68,-622.51 3233.68,-622.51 3227.68,-616.51 3227.68,-610.51 3227.68,-610.51 3227.68,-558.99 3227.68,-558.99 3227.68,-552.99 3233.68,-546.99 3239.68,-546.99 3239.68,-546.99 3476.08,-546.99 3476.08,-546.99 3482.08,-546.99 3488.08,-552.99 3488.08,-558.99 3488.08,-558.99 3488.08,-610.51 3488.08,-610.51 3488.08,-616.51 3482.08,-622.51 3476.08,-622.51"/>
-<g id="a_node4_3"><g class="pl-node-icon" data-component="controls" data-icon-cell="3234.88,-616.75,58.00,64.00" data-icon-tile="3241.88,-606.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3241.88" y="-606.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="3249.88" y="-599.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node5"><a xlink:href="../../../generated/development/assurance/reference/#component-controls" xlink:title="Control associations. Separates applicable coverage from native execution" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M4478.53,-169.76C4478.53,-169.76 4242.13,-169.76 4242.13,-169.76 4236.13,-169.76 4230.13,-163.76 4230.13,-157.76 4230.13,-157.76 4230.13,-106.24 4230.13,-106.24 4230.13,-100.24 4236.13,-94.24 4242.13,-94.24 4242.13,-94.24 4478.53,-94.24 4478.53,-94.24 4484.53,-94.24 4490.53,-100.24 4490.53,-106.24 4490.53,-106.24 4490.53,-157.76 4490.53,-157.76 4490.53,-163.76 4484.53,-169.76 4478.53,-169.76"/>
+<g id="a_node5_4"><g class="pl-node-icon" data-component="controls" data-icon-cell="4237.33,-164.00,58.00,64.00" data-icon-tile="4244.33,-154.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="4244.33" y="-154.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="4252.33" y="-147.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-592.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Control associations</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-583.7" font-family="Arial" font-size="9.00" fill="#172033">Separates applicable coverage from</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-574.7" font-family="Arial" font-size="9.00" fill="#172033">native execution</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-566.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-140.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Control associations</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-130.95" font-family="Arial" font-size="9.00" fill="#172033">Separates applicable coverage from</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-121.95" font-family="Arial" font-size="9.00" fill="#172033">native execution</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-113.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+</a>
+</g>
+</g>
+<!-- custody -->
+<g id="node6" class="node">
+<title>custody</title>
+<g id="a_node6"><a xlink:href="../../../generated/development/assurance/reference/#component-custody" xlink:title="Validation receipts. Binds immutable attempts to their owner" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1082.28,-269.76C1082.28,-269.76 845.88,-269.76 845.88,-269.76 839.88,-269.76 833.88,-263.76 833.88,-257.76 833.88,-257.76 833.88,-206.24 833.88,-206.24 833.88,-200.24 839.88,-194.24 845.88,-194.24 845.88,-194.24 1082.28,-194.24 1082.28,-194.24 1088.28,-194.24 1094.28,-200.24 1094.28,-206.24 1094.28,-206.24 1094.28,-257.76 1094.28,-257.76 1094.28,-263.76 1088.28,-269.76 1082.28,-269.76"/>
+<g id="a_node6_5"><g class="pl-node-icon" data-component="custody" data-icon-cell="841.08,-264.00,58.00,64.00" data-icon-tile="848.08,-254.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="848.08" y="-254.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-durable-state" x="856.08" y="-247.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+</g>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-240.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Validation receipts</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-230.95" font-family="Arial" font-size="9.00" fill="#172033">Binds immutable attempts to their</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-221.95" font-family="Arial" font-size="9.00" fill="#172033">owner</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-213.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- doctor -->
-<g id="node5" class="node">
+<g id="node7" class="node">
 <title>doctor</title>
-<g id="a_node5"><a xlink:href="../../../generated/development/assurance/reference/#component-doctor" xlink:title="Doctor. Reads local prerequisites" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2116.23,-354.51C2116.23,-354.51 1879.83,-354.51 1879.83,-354.51 1873.83,-354.51 1867.83,-348.51 1867.83,-342.51 1867.83,-342.51 1867.83,-290.99 1867.83,-290.99 1867.83,-284.99 1873.83,-278.99 1879.83,-278.99 1879.83,-278.99 2116.23,-278.99 2116.23,-278.99 2122.23,-278.99 2128.23,-284.99 2128.23,-290.99 2128.23,-290.99 2128.23,-342.51 2128.23,-342.51 2128.23,-348.51 2122.23,-354.51 2116.23,-354.51"/>
-<g id="a_node5_4"><g class="pl-node-icon" data-component="doctor" data-icon-cell="1875.03,-348.75,58.00,64.00" data-icon-tile="1882.03,-338.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1882.03" y="-338.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-health" x="1890.03" y="-331.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node7"><a xlink:href="../../../generated/development/assurance/reference/#component-doctor" xlink:title="Doctor. Reads local prerequisites" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2774.03,-243.76C2774.03,-243.76 2537.63,-243.76 2537.63,-243.76 2531.63,-243.76 2525.63,-237.76 2525.63,-231.76 2525.63,-231.76 2525.63,-180.24 2525.63,-180.24 2525.63,-174.24 2531.63,-168.24 2537.63,-168.24 2537.63,-168.24 2774.03,-168.24 2774.03,-168.24 2780.03,-168.24 2786.03,-174.24 2786.03,-180.24 2786.03,-180.24 2786.03,-231.76 2786.03,-231.76 2786.03,-237.76 2780.03,-243.76 2774.03,-243.76"/>
+<g id="a_node7_6"><g class="pl-node-icon" data-component="doctor" data-icon-cell="2532.83,-238.00,58.00,64.00" data-icon-tile="2539.83,-228.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2539.83" y="-228.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-health" x="2547.83" y="-221.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-320.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Doctor</text>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-311.2" font-family="Arial" font-size="9.00" fill="#172033">Reads local prerequisites</text>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-303.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-209.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Doctor</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-200.45" font-family="Arial" font-size="9.00" fill="#172033">Reads local prerequisites</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-192.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- edge -->
-<g id="node6" class="node">
+<g id="node8" class="node">
 <title>edge</title>
-<g id="a_node6"><a xlink:href="../../../generated/development/assurance/reference/#component-edge" xlink:title="Edge roles. Describes fixed routes and evidence limits" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3476.08,-354.51C3476.08,-354.51 3239.68,-354.51 3239.68,-354.51 3233.68,-354.51 3227.68,-348.51 3227.68,-342.51 3227.68,-342.51 3227.68,-290.99 3227.68,-290.99 3227.68,-284.99 3233.68,-278.99 3239.68,-278.99 3239.68,-278.99 3476.08,-278.99 3476.08,-278.99 3482.08,-278.99 3488.08,-284.99 3488.08,-290.99 3488.08,-290.99 3488.08,-342.51 3488.08,-342.51 3488.08,-348.51 3482.08,-354.51 3476.08,-354.51"/>
-<g id="a_node6_5"><g class="pl-node-icon" data-component="edge" data-icon-cell="3234.88,-348.75,58.00,64.00" data-icon-tile="3241.88,-338.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3241.88" y="-338.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="3249.88" y="-331.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node8"><a xlink:href="../../../generated/development/assurance/reference/#component-edge" xlink:title="Edge roles. Describes fixed routes and evidence limits" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M4478.53,-369.76C4478.53,-369.76 4242.13,-369.76 4242.13,-369.76 4236.13,-369.76 4230.13,-363.76 4230.13,-357.76 4230.13,-357.76 4230.13,-306.24 4230.13,-306.24 4230.13,-300.24 4236.13,-294.24 4242.13,-294.24 4242.13,-294.24 4478.53,-294.24 4478.53,-294.24 4484.53,-294.24 4490.53,-300.24 4490.53,-306.24 4490.53,-306.24 4490.53,-357.76 4490.53,-357.76 4490.53,-363.76 4484.53,-369.76 4478.53,-369.76"/>
+<g id="a_node8_7"><g class="pl-node-icon" data-component="edge" data-icon-cell="4237.33,-364.00,58.00,64.00" data-icon-tile="4244.33,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="4244.33" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="4252.33" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-324.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Edge roles</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-315.7" font-family="Arial" font-size="9.00" fill="#172033">Describes fixed routes and</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-306.7" font-family="Arial" font-size="9.00" fill="#172033">evidence limits</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-298.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Edge roles</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Describes fixed routes and</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">evidence limits</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- experiments -->
-<g id="node7" class="node">
+<g id="node9" class="node">
 <title>experiments</title>
-<g id="a_node7"><a xlink:href="../../../generated/development/assurance/reference/#component-experiments" xlink:title="Experiment catalog. Describes fixed disposable scenarios" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1771.58,-354.51C1771.58,-354.51 1535.18,-354.51 1535.18,-354.51 1529.18,-354.51 1523.18,-348.51 1523.18,-342.51 1523.18,-342.51 1523.18,-290.99 1523.18,-290.99 1523.18,-284.99 1529.18,-278.99 1535.18,-278.99 1535.18,-278.99 1771.58,-278.99 1771.58,-278.99 1777.58,-278.99 1783.58,-284.99 1783.58,-290.99 1783.58,-290.99 1783.58,-342.51 1783.58,-342.51 1783.58,-348.51 1777.58,-354.51 1771.58,-354.51"/>
-<g id="a_node7_6"><g class="pl-node-icon" data-component="experiments" data-icon-cell="1530.38,-348.75,58.00,64.00" data-icon-tile="1537.38,-338.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1537.38" y="-338.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="1545.38" y="-331.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node9"><a xlink:href="../../../generated/development/assurance/reference/#component-experiments" xlink:title="Experiment catalog. Describes fixed disposable scenarios" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2774.03,-369.76C2774.03,-369.76 2537.63,-369.76 2537.63,-369.76 2531.63,-369.76 2525.63,-363.76 2525.63,-357.76 2525.63,-357.76 2525.63,-306.24 2525.63,-306.24 2525.63,-300.24 2531.63,-294.24 2537.63,-294.24 2537.63,-294.24 2774.03,-294.24 2774.03,-294.24 2780.03,-294.24 2786.03,-300.24 2786.03,-306.24 2786.03,-306.24 2786.03,-357.76 2786.03,-357.76 2786.03,-363.76 2780.03,-369.76 2774.03,-369.76"/>
+<g id="a_node9_8"><g class="pl-node-icon" data-component="experiments" data-icon-cell="2532.83,-364.00,58.00,64.00" data-icon-tile="2539.83,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2539.83" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="2547.83" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-324.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Experiment catalog</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-315.7" font-family="Arial" font-size="9.00" fill="#172033">Describes fixed disposable</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-306.7" font-family="Arial" font-size="9.00" fill="#172033">scenarios</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-298.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Experiment catalog</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Describes fixed disposable</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">scenarios</text>
+<text xml:space="preserve" text-anchor="start" x="2596.83" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- history -->
-<g id="node8" class="node">
+<g id="node10" class="node">
 <title>history</title>
-<g id="a_node8"><a xlink:href="../../../generated/development/assurance/reference/#component-history" xlink:title="Run evidence. Binds controller ownership and cleanup" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1771.58,-582.51C1771.58,-582.51 1535.18,-582.51 1535.18,-582.51 1529.18,-582.51 1523.18,-576.51 1523.18,-570.51 1523.18,-570.51 1523.18,-518.99 1523.18,-518.99 1523.18,-512.99 1529.18,-506.99 1535.18,-506.99 1535.18,-506.99 1771.58,-506.99 1771.58,-506.99 1777.58,-506.99 1783.58,-512.99 1783.58,-518.99 1783.58,-518.99 1783.58,-570.51 1783.58,-570.51 1783.58,-576.51 1777.58,-582.51 1771.58,-582.51"/>
-<g id="a_node8_7"><g class="pl-node-icon" data-component="history" data-icon-cell="1530.38,-576.75,58.00,64.00" data-icon-tile="1537.38,-566.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1537.38" y="-566.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="1545.38" y="-559.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node10"><a xlink:href="../../../generated/development/assurance/reference/#component-history" xlink:title="Run evidence. Binds controller ownership and cleanup" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2433.88,-243.76C2433.88,-243.76 2197.48,-243.76 2197.48,-243.76 2191.48,-243.76 2185.48,-237.76 2185.48,-231.76 2185.48,-231.76 2185.48,-180.24 2185.48,-180.24 2185.48,-174.24 2191.48,-168.24 2197.48,-168.24 2197.48,-168.24 2433.88,-168.24 2433.88,-168.24 2439.88,-168.24 2445.88,-174.24 2445.88,-180.24 2445.88,-180.24 2445.88,-231.76 2445.88,-231.76 2445.88,-237.76 2439.88,-243.76 2433.88,-243.76"/>
+<g id="a_node10_9"><g class="pl-node-icon" data-component="history" data-icon-cell="2192.68,-238.00,58.00,64.00" data-icon-tile="2199.68,-228.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2199.68" y="-228.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="2207.68" y="-221.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-552.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Run evidence</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-543.7" font-family="Arial" font-size="9.00" fill="#172033">Binds controller ownership and</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-534.7" font-family="Arial" font-size="9.00" fill="#172033">cleanup</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-526.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-214.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Run evidence</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-204.95" font-family="Arial" font-size="9.00" fill="#172033">Binds controller ownership and</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-195.95" font-family="Arial" font-size="9.00" fill="#172033">cleanup</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-187.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- invariants -->
-<g id="node9" class="node">
+<g id="node11" class="node">
 <title>invariants</title>
-<g id="a_node9"><a xlink:href="../../../generated/development/assurance/reference/#component-invariants" xlink:title="Invariant fixtures. Exercise bounded transitions" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2116.23,-454.51C2116.23,-454.51 1879.83,-454.51 1879.83,-454.51 1873.83,-454.51 1867.83,-448.51 1867.83,-442.51 1867.83,-442.51 1867.83,-390.99 1867.83,-390.99 1867.83,-384.99 1873.83,-378.99 1879.83,-378.99 1879.83,-378.99 2116.23,-378.99 2116.23,-378.99 2122.23,-378.99 2128.23,-384.99 2128.23,-390.99 2128.23,-390.99 2128.23,-442.51 2128.23,-442.51 2128.23,-448.51 2122.23,-454.51 2116.23,-454.51"/>
-<g id="a_node9_8"><g class="pl-node-icon" data-component="invariants" data-icon-cell="1875.03,-448.75,58.00,64.00" data-icon-tile="1882.03,-438.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1882.03" y="-438.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="1890.03" y="-431.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node11"><a xlink:href="../../../generated/development/assurance/reference/#component-invariants" xlink:title="Invariant fixtures. Exercise bounded transitions" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3118.68,-369.76C3118.68,-369.76 2882.28,-369.76 2882.28,-369.76 2876.28,-369.76 2870.28,-363.76 2870.28,-357.76 2870.28,-357.76 2870.28,-306.24 2870.28,-306.24 2870.28,-300.24 2876.28,-294.24 2882.28,-294.24 2882.28,-294.24 3118.68,-294.24 3118.68,-294.24 3124.68,-294.24 3130.68,-300.24 3130.68,-306.24 3130.68,-306.24 3130.68,-357.76 3130.68,-357.76 3130.68,-363.76 3124.68,-369.76 3118.68,-369.76"/>
+<g id="a_node11_10"><g class="pl-node-icon" data-component="invariants" data-icon-cell="2877.48,-364.00,58.00,64.00" data-icon-tile="2884.48,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2884.48" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="2892.48" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-420.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Invariant fixtures</text>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-411.2" font-family="Arial" font-size="9.00" fill="#172033">Exercise bounded transitions</text>
-<text xml:space="preserve" text-anchor="start" x="1939.03" y="-403.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="2941.48" y="-335.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Invariant fixtures</text>
+<text xml:space="preserve" text-anchor="start" x="2941.48" y="-326.45" font-family="Arial" font-size="9.00" fill="#172033">Exercise bounded transitions</text>
+<text xml:space="preserve" text-anchor="start" x="2941.48" y="-318.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- leases -->
-<g id="node10" class="node">
+<g id="node12" class="node">
 <title>leases</title>
-<g id="a_node10"><a xlink:href="../../../generated/development/assurance/reference/#component-leases" xlink:title="Private transport. Owns fixed routes and exact teardown" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2791.28,-708.51C2791.28,-708.51 2554.88,-708.51 2554.88,-708.51 2548.88,-708.51 2542.88,-702.51 2542.88,-696.51 2542.88,-696.51 2542.88,-644.99 2542.88,-644.99 2542.88,-638.99 2548.88,-632.99 2554.88,-632.99 2554.88,-632.99 2791.28,-632.99 2791.28,-632.99 2797.28,-632.99 2803.28,-638.99 2803.28,-644.99 2803.28,-644.99 2803.28,-696.51 2803.28,-696.51 2803.28,-702.51 2797.28,-708.51 2791.28,-708.51"/>
-<g id="a_node10_9"><g class="pl-node-icon" data-component="leases" data-icon-cell="2550.08,-702.75,58.00,64.00" data-icon-tile="2557.08,-692.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2557.08" y="-692.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="2565.08" y="-685.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node12"><a xlink:href="../../../generated/development/assurance/reference/#component-leases" xlink:title="Private transport. Owns fixed routes and exact teardown" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3793.73,-237.76C3793.73,-237.76 3557.33,-237.76 3557.33,-237.76 3551.33,-237.76 3545.33,-231.76 3545.33,-225.76 3545.33,-225.76 3545.33,-174.24 3545.33,-174.24 3545.33,-168.24 3551.33,-162.24 3557.33,-162.24 3557.33,-162.24 3793.73,-162.24 3793.73,-162.24 3799.73,-162.24 3805.73,-168.24 3805.73,-174.24 3805.73,-174.24 3805.73,-225.76 3805.73,-225.76 3805.73,-231.76 3799.73,-237.76 3793.73,-237.76"/>
+<g id="a_node12_11"><g class="pl-node-icon" data-component="leases" data-icon-cell="3552.53,-232.00,58.00,64.00" data-icon-tile="3559.53,-222.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3559.53" y="-222.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="3567.53" y="-215.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-678.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Private transport</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-669.7" font-family="Arial" font-size="9.00" fill="#172033">Owns fixed routes and exact</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-660.7" font-family="Arial" font-size="9.00" fill="#172033">teardown</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-652.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-208.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Private transport</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-198.95" font-family="Arial" font-size="9.00" fill="#172033">Owns fixed routes and exact</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-189.95" font-family="Arial" font-size="9.00" fill="#172033">teardown</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-181.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- metrics -->
-<g id="node11" class="node">
+<g id="node13" class="node">
 <title>metrics</title>
-<g id="a_node11"><a xlink:href="../../../generated/development/assurance/reference/#component-metrics" xlink:title="Performance comparison. Requires compatible scope and original gates" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3143.43,-423.51C3143.43,-423.51 2907.03,-423.51 2907.03,-423.51 2901.03,-423.51 2895.03,-417.51 2895.03,-411.51 2895.03,-411.51 2895.03,-359.99 2895.03,-359.99 2895.03,-353.99 2901.03,-347.99 2907.03,-347.99 2907.03,-347.99 3143.43,-347.99 3143.43,-347.99 3149.43,-347.99 3155.43,-353.99 3155.43,-359.99 3155.43,-359.99 3155.43,-411.51 3155.43,-411.51 3155.43,-417.51 3149.43,-423.51 3143.43,-423.51"/>
-<g id="a_node11_10"><g class="pl-node-icon" data-component="metrics" data-icon-cell="2902.23,-417.75,58.00,64.00" data-icon-tile="2909.23,-407.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2909.23" y="-407.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-health" x="2917.23" y="-400.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node13"><a xlink:href="../../../generated/development/assurance/reference/#component-metrics" xlink:title="Performance comparison. Requires compatible scope and original gates" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M4145.88,-369.76C4145.88,-369.76 3909.48,-369.76 3909.48,-369.76 3903.48,-369.76 3897.48,-363.76 3897.48,-357.76 3897.48,-357.76 3897.48,-306.24 3897.48,-306.24 3897.48,-300.24 3903.48,-294.24 3909.48,-294.24 3909.48,-294.24 4145.88,-294.24 4145.88,-294.24 4151.88,-294.24 4157.88,-300.24 4157.88,-306.24 4157.88,-306.24 4157.88,-357.76 4157.88,-357.76 4157.88,-363.76 4151.88,-369.76 4145.88,-369.76"/>
+<g id="a_node13_12"><g class="pl-node-icon" data-component="metrics" data-icon-cell="3904.68,-364.00,58.00,64.00" data-icon-tile="3911.68,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3911.68" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-health" x="3919.68" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-393.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Performance comparison</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-384.7" font-family="Arial" font-size="9.00" fill="#172033">Requires compatible scope and</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-375.7" font-family="Arial" font-size="9.00" fill="#172033">original gates</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-367.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Performance comparison</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Requires compatible scope and</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">original gates</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- planner -->
-<g id="node12" class="node">
+<g id="node14" class="node">
 <title>planner</title>
-<g id="a_node12"><a xlink:href="../../../generated/development/assurance/reference/#component-planner" xlink:title="Planner. Combines prerequisites and mandatory gates" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M598.8,-420.51C598.8,-420.51 362.4,-420.51 362.4,-420.51 356.4,-420.51 350.4,-414.51 350.4,-408.51 350.4,-408.51 350.4,-356.99 350.4,-356.99 350.4,-350.99 356.4,-344.99 362.4,-344.99 362.4,-344.99 598.8,-344.99 598.8,-344.99 604.8,-344.99 610.8,-350.99 610.8,-356.99 610.8,-356.99 610.8,-408.51 610.8,-408.51 610.8,-414.51 604.8,-420.51 598.8,-420.51"/>
-<g id="a_node12_11"><g class="pl-node-icon" data-component="planner" data-icon-cell="357.60,-414.75,58.00,64.00" data-icon-tile="364.60,-404.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="364.60" y="-404.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="372.60" y="-397.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node14"><a xlink:href="../../../generated/development/assurance/reference/#component-planner" xlink:title="Planner. Combines prerequisites and mandatory gates" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1757.33,-369.76C1757.33,-369.76 1520.93,-369.76 1520.93,-369.76 1514.93,-369.76 1508.93,-363.76 1508.93,-357.76 1508.93,-357.76 1508.93,-306.24 1508.93,-306.24 1508.93,-300.24 1514.93,-294.24 1520.93,-294.24 1520.93,-294.24 1757.33,-294.24 1757.33,-294.24 1763.33,-294.24 1769.33,-300.24 1769.33,-306.24 1769.33,-306.24 1769.33,-357.76 1769.33,-357.76 1769.33,-363.76 1763.33,-369.76 1757.33,-369.76"/>
+<g id="a_node14_13"><g class="pl-node-icon" data-component="planner" data-icon-cell="1516.13,-364.00,58.00,64.00" data-icon-tile="1523.13,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1523.13" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="1531.13" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="421.6" y="-390.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Planner</text>
-<text xml:space="preserve" text-anchor="start" x="421.6" y="-381.7" font-family="Arial" font-size="9.00" fill="#172033">Combines prerequisites and</text>
-<text xml:space="preserve" text-anchor="start" x="421.6" y="-372.7" font-family="Arial" font-size="9.00" fill="#172033">mandatory gates</text>
-<text xml:space="preserve" text-anchor="start" x="421.6" y="-364.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Planner</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Combines prerequisites and</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">mandatory gates</text>
+<text xml:space="preserve" text-anchor="start" x="1580.13" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- policy -->
-<g id="node13" class="node">
+<g id="node15" class="node">
 <title>policy</title>
-<g id="a_node13"><a xlink:href="../../../generated/development/assurance/reference/#component-policy" xlink:title="Run contract. Compares exact expectations" target="_top">
-<path fill="#fef2f2" stroke="#64748b" stroke-width="1.25" d="M1771.58,-682.51C1771.58,-682.51 1535.18,-682.51 1535.18,-682.51 1529.18,-682.51 1523.18,-676.51 1523.18,-670.51 1523.18,-670.51 1523.18,-618.99 1523.18,-618.99 1523.18,-612.99 1529.18,-606.99 1535.18,-606.99 1535.18,-606.99 1771.58,-606.99 1771.58,-606.99 1777.58,-606.99 1783.58,-612.99 1783.58,-618.99 1783.58,-618.99 1783.58,-670.51 1783.58,-670.51 1783.58,-676.51 1777.58,-682.51 1771.58,-682.51"/>
-<g id="a_node13_12"><g class="pl-node-icon" data-component="policy" data-icon-cell="1530.38,-676.75,58.00,64.00" data-icon-tile="1537.38,-666.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1537.38" y="-666.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="1545.38" y="-659.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node15"><a xlink:href="../../../generated/development/assurance/reference/#component-policy" xlink:title="Run contract. Compares exact expectations" target="_top">
+<path fill="#fef2f2" stroke="#64748b" stroke-width="1.25" d="M2098.98,-269.76C2098.98,-269.76 1862.58,-269.76 1862.58,-269.76 1856.58,-269.76 1850.58,-263.76 1850.58,-257.76 1850.58,-257.76 1850.58,-206.24 1850.58,-206.24 1850.58,-200.24 1856.58,-194.24 1862.58,-194.24 1862.58,-194.24 2098.98,-194.24 2098.98,-194.24 2104.98,-194.24 2110.98,-200.24 2110.98,-206.24 2110.98,-206.24 2110.98,-257.76 2110.98,-257.76 2110.98,-263.76 2104.98,-269.76 2098.98,-269.76"/>
+<g id="a_node15_14"><g class="pl-node-icon" data-component="policy" data-icon-cell="1857.78,-264.00,58.00,64.00" data-icon-tile="1864.78,-254.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1864.78" y="-254.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="1872.78" y="-247.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-648.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Run contract</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-639.2" font-family="Arial" font-size="9.00" fill="#172033">Compares exact expectations</text>
-<text xml:space="preserve" text-anchor="start" x="1594.38" y="-631.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-235.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Run contract</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-226.45" font-family="Arial" font-size="9.00" fill="#172033">Compares exact expectations</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-218.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+</a>
+</g>
+</g>
+<!-- provider -->
+<g id="node16" class="node">
+<title>provider</title>
+<g id="a_node16"><a xlink:href="../../../generated/development/assurance/reference/#component-provider" xlink:title="Hosted evidence reader. Reconciles the requested run and its actual checkout" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1082.28,-369.76C1082.28,-369.76 845.88,-369.76 845.88,-369.76 839.88,-369.76 833.88,-363.76 833.88,-357.76 833.88,-357.76 833.88,-306.24 833.88,-306.24 833.88,-300.24 839.88,-294.24 845.88,-294.24 845.88,-294.24 1082.28,-294.24 1082.28,-294.24 1088.28,-294.24 1094.28,-300.24 1094.28,-306.24 1094.28,-306.24 1094.28,-357.76 1094.28,-357.76 1094.28,-363.76 1088.28,-369.76 1082.28,-369.76"/>
+<g id="a_node16_15"><g class="pl-node-icon" data-component="provider" data-icon-cell="841.08,-364.00,58.00,64.00" data-icon-tile="848.08,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="848.08" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-brand-github" x="856.08" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+</g>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Hosted evidence reader</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Reconciles the requested run and</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">its actual checkout</text>
+<text xml:space="preserve" text-anchor="start" x="905.08" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+</a>
+</g>
+</g>
+<!-- publisher -->
+<g id="node17" class="node">
+<title>publisher</title>
+<g id="a_node17"><a xlink:href="../../../generated/development/assurance/reference/#component-publisher" xlink:title="Publisher preflight. Requires independent proof before protected effects" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M748.88,-269.76C748.88,-269.76 512.48,-269.76 512.48,-269.76 506.48,-269.76 500.48,-263.76 500.48,-257.76 500.48,-257.76 500.48,-206.24 500.48,-206.24 500.48,-200.24 506.48,-194.24 512.48,-194.24 512.48,-194.24 748.88,-194.24 748.88,-194.24 754.88,-194.24 760.88,-200.24 760.88,-206.24 760.88,-206.24 760.88,-257.76 760.88,-257.76 760.88,-263.76 754.88,-269.76 748.88,-269.76"/>
+<g id="a_node17_16"><g class="pl-node-icon" data-component="publisher" data-icon-cell="507.68,-264.00,58.00,64.00" data-icon-tile="514.68,-254.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="514.68" y="-254.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="522.68" y="-247.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+</g>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-240.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Publisher preflight</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-230.95" font-family="Arial" font-size="9.00" fill="#172033">Requires independent proof before</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-221.95" font-family="Arial" font-size="9.00" fill="#172033">protected effects</text>
+<text xml:space="preserve" text-anchor="start" x="571.68" y="-213.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- readiness -->
-<g id="node14" class="node">
+<g id="node18" class="node">
 <title>readiness</title>
-<g id="a_node14"><a xlink:href="../../../generated/development/assurance/reference/#component-readiness" xlink:title="Release readiness. Projects exact obligations and evidence into advisory decisions" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M256.4,-354.51C256.4,-354.51 20,-354.51 20,-354.51 14,-354.51 8,-348.51 8,-342.51 8,-342.51 8,-290.99 8,-290.99 8,-284.99 14,-278.99 20,-278.99 20,-278.99 256.4,-278.99 256.4,-278.99 262.4,-278.99 268.4,-284.99 268.4,-290.99 268.4,-290.99 268.4,-342.51 268.4,-342.51 268.4,-348.51 262.4,-354.51 256.4,-354.51"/>
-<g id="a_node14_13"><g class="pl-node-icon" data-component="readiness" data-icon-cell="15.20,-348.75,58.00,64.00" data-icon-tile="22.20,-338.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="22.20" y="-338.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="30.20" y="-331.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node18"><a xlink:href="../../../generated/development/assurance/reference/#component-readiness" xlink:title="Release readiness. Projects exact obligations and evidence into advisory decisions" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M1414.93,-369.76C1414.93,-369.76 1178.53,-369.76 1178.53,-369.76 1172.53,-369.76 1166.53,-363.76 1166.53,-357.76 1166.53,-357.76 1166.53,-306.24 1166.53,-306.24 1166.53,-300.24 1172.53,-294.24 1178.53,-294.24 1178.53,-294.24 1414.93,-294.24 1414.93,-294.24 1420.93,-294.24 1426.93,-300.24 1426.93,-306.24 1426.93,-306.24 1426.93,-357.76 1426.93,-357.76 1426.93,-363.76 1420.93,-369.76 1414.93,-369.76"/>
+<g id="a_node18_17"><g class="pl-node-icon" data-component="readiness" data-icon-cell="1173.73,-364.00,58.00,64.00" data-icon-tile="1180.73,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1180.73" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="1188.73" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-324.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Release readiness</text>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-315.7" font-family="Arial" font-size="9.00" fill="#172033">Projects exact obligations and</text>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-306.7" font-family="Arial" font-size="9.00" fill="#172033">evidence into advisory decisions</text>
-<text xml:space="preserve" text-anchor="start" x="79.2" y="-298.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Release readiness</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Projects exact obligations and</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">evidence into advisory decisions</text>
+<text xml:space="preserve" text-anchor="start" x="1237.73" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- remote -->
-<g id="node15" class="node">
+<g id="node19" class="node">
 <title>remote</title>
-<g id="a_node15"><a xlink:href="../../../generated/development/assurance/reference/#component-remote" xlink:title="Remote scope. Joins source and perspectives without dispatch" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M993.74,-420.51C993.74,-420.51 757.34,-420.51 757.34,-420.51 751.34,-420.51 745.34,-414.51 745.34,-408.51 745.34,-408.51 745.34,-356.99 745.34,-356.99 745.34,-350.99 751.34,-344.99 757.34,-344.99 757.34,-344.99 993.74,-344.99 993.74,-344.99 999.74,-344.99 1005.74,-350.99 1005.74,-356.99 1005.74,-356.99 1005.74,-408.51 1005.74,-408.51 1005.74,-414.51 999.74,-420.51 993.74,-420.51"/>
-<g id="a_node15_14"><g class="pl-node-icon" data-component="remote" data-icon-cell="752.54,-414.75,58.00,64.00" data-icon-tile="759.54,-404.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="759.54" y="-404.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="767.54" y="-397.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node19"><a xlink:href="../../../generated/development/assurance/reference/#component-remote" xlink:title="Remote scope. Joins source and perspectives without dispatch" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2098.98,-369.76C2098.98,-369.76 1862.58,-369.76 1862.58,-369.76 1856.58,-369.76 1850.58,-363.76 1850.58,-357.76 1850.58,-357.76 1850.58,-306.24 1850.58,-306.24 1850.58,-300.24 1856.58,-294.24 1862.58,-294.24 1862.58,-294.24 2098.98,-294.24 2098.98,-294.24 2104.98,-294.24 2110.98,-300.24 2110.98,-306.24 2110.98,-306.24 2110.98,-357.76 2110.98,-357.76 2110.98,-363.76 2104.98,-369.76 2098.98,-369.76"/>
+<g id="a_node19_18"><g class="pl-node-icon" data-component="remote" data-icon-cell="1857.78,-364.00,58.00,64.00" data-icon-tile="1864.78,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1864.78" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-decision" x="1872.78" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-390.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Remote scope</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-381.7" font-family="Arial" font-size="9.00" fill="#172033">Joins source and perspectives</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-372.7" font-family="Arial" font-size="9.00" fill="#172033">without dispatch</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-364.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Remote scope</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Joins source and perspectives</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">without dispatch</text>
+<text xml:space="preserve" text-anchor="start" x="1921.78" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- reports -->
-<g id="node16" class="node">
+<g id="node20" class="node">
 <title>reports</title>
-<g id="a_node16"><a xlink:href="../../../generated/development/assurance/reference/#component-reports" xlink:title="Evidence adapters. Preserve outcomes and compare compatible reports" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2791.28,-433.51C2791.28,-433.51 2554.88,-433.51 2554.88,-433.51 2548.88,-433.51 2542.88,-427.51 2542.88,-421.51 2542.88,-421.51 2542.88,-369.99 2542.88,-369.99 2542.88,-363.99 2548.88,-357.99 2554.88,-357.99 2554.88,-357.99 2791.28,-357.99 2791.28,-357.99 2797.28,-357.99 2803.28,-363.99 2803.28,-369.99 2803.28,-369.99 2803.28,-421.51 2803.28,-421.51 2803.28,-427.51 2797.28,-433.51 2791.28,-433.51"/>
-<g id="a_node16_15"><g class="pl-node-icon" data-component="reports" data-icon-cell="2550.08,-427.75,58.00,64.00" data-icon-tile="2557.08,-417.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2557.08" y="-417.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="2565.08" y="-410.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node20"><a xlink:href="../../../generated/development/assurance/reference/#component-reports" xlink:title="Evidence adapters. Preserve outcomes and compare compatible reports" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3793.73,-369.76C3793.73,-369.76 3557.33,-369.76 3557.33,-369.76 3551.33,-369.76 3545.33,-363.76 3545.33,-357.76 3545.33,-357.76 3545.33,-306.24 3545.33,-306.24 3545.33,-300.24 3551.33,-294.24 3557.33,-294.24 3557.33,-294.24 3793.73,-294.24 3793.73,-294.24 3799.73,-294.24 3805.73,-300.24 3805.73,-306.24 3805.73,-306.24 3805.73,-357.76 3805.73,-357.76 3805.73,-363.76 3799.73,-369.76 3793.73,-369.76"/>
+<g id="a_node20_19"><g class="pl-node-icon" data-component="reports" data-icon-cell="3552.53,-364.00,58.00,64.00" data-icon-tile="3559.53,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3559.53" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="3567.53" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-403.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Evidence adapters</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-394.7" font-family="Arial" font-size="9.00" fill="#172033">Preserve outcomes and compare</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-385.7" font-family="Arial" font-size="9.00" fill="#172033">compatible reports</text>
-<text xml:space="preserve" text-anchor="start" x="2614.08" y="-377.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-340.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Evidence adapters</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-330.95" font-family="Arial" font-size="9.00" fill="#172033">Preserve outcomes and compare</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-321.95" font-family="Arial" font-size="9.00" fill="#172033">compatible reports</text>
+<text xml:space="preserve" text-anchor="start" x="3616.53" y="-313.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- review -->
-<g id="node17" class="node">
+<g id="node21" class="node">
 <title>review</title>
-<g id="a_node17"><a xlink:href="../../../generated/development/assurance/reference/#component-review" xlink:title="Review proposals. Retains private history without risk acceptance" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3476.08,-477.51C3476.08,-477.51 3239.68,-477.51 3239.68,-477.51 3233.68,-477.51 3227.68,-471.51 3227.68,-465.51 3227.68,-465.51 3227.68,-413.99 3227.68,-413.99 3227.68,-407.99 3233.68,-401.99 3239.68,-401.99 3239.68,-401.99 3476.08,-401.99 3476.08,-401.99 3482.08,-401.99 3488.08,-407.99 3488.08,-413.99 3488.08,-413.99 3488.08,-465.51 3488.08,-465.51 3488.08,-471.51 3482.08,-477.51 3476.08,-477.51"/>
-<g id="a_node17_16"><g class="pl-node-icon" data-component="review" data-icon-cell="3234.88,-471.75,58.00,64.00" data-icon-tile="3241.88,-461.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3241.88" y="-461.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="3249.88" y="-454.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node21"><a xlink:href="../../../generated/development/assurance/reference/#component-review" xlink:title="Review proposals. Retains private history without risk acceptance" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M4478.53,-269.76C4478.53,-269.76 4242.13,-269.76 4242.13,-269.76 4236.13,-269.76 4230.13,-263.76 4230.13,-257.76 4230.13,-257.76 4230.13,-206.24 4230.13,-206.24 4230.13,-200.24 4236.13,-194.24 4242.13,-194.24 4242.13,-194.24 4478.53,-194.24 4478.53,-194.24 4484.53,-194.24 4490.53,-200.24 4490.53,-206.24 4490.53,-206.24 4490.53,-257.76 4490.53,-257.76 4490.53,-263.76 4484.53,-269.76 4478.53,-269.76"/>
+<g id="a_node21_20"><g class="pl-node-icon" data-component="review" data-icon-cell="4237.33,-264.00,58.00,64.00" data-icon-tile="4244.33,-254.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="4244.33" y="-254.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-projection" x="4252.33" y="-247.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-447.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Review proposals</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-438.7" font-family="Arial" font-size="9.00" fill="#172033">Retains private history without</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-429.7" font-family="Arial" font-size="9.00" fill="#172033">risk acceptance</text>
-<text xml:space="preserve" text-anchor="start" x="3298.88" y="-421.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-240.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Review proposals</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-230.95" font-family="Arial" font-size="9.00" fill="#172033">Retains private history without</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-221.95" font-family="Arial" font-size="9.00" fill="#172033">risk acceptance</text>
+<text xml:space="preserve" text-anchor="start" x="4301.33" y="-213.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- security -->
-<g id="node18" class="node">
+<g id="node22" class="node">
 <title>security</title>
-<g id="a_node18"><a xlink:href="../../../generated/development/assurance/reference/#component-security" xlink:title="Security evidence. Reads retained tool results and registry pins" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3143.43,-622.51C3143.43,-622.51 2907.03,-622.51 2907.03,-622.51 2901.03,-622.51 2895.03,-616.51 2895.03,-610.51 2895.03,-610.51 2895.03,-558.99 2895.03,-558.99 2895.03,-552.99 2901.03,-546.99 2907.03,-546.99 2907.03,-546.99 3143.43,-546.99 3143.43,-546.99 3149.43,-546.99 3155.43,-552.99 3155.43,-558.99 3155.43,-558.99 3155.43,-610.51 3155.43,-610.51 3155.43,-616.51 3149.43,-622.51 3143.43,-622.51"/>
-<g id="a_node18_17"><g class="pl-node-icon" data-component="security" data-icon-cell="2902.23,-616.75,58.00,64.00" data-icon-tile="2909.23,-606.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2909.23" y="-606.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="2917.23" y="-599.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node22"><a xlink:href="../../../generated/development/assurance/reference/#component-security" xlink:title="Security evidence. Reads retained tool results and registry pins" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M4145.88,-237.76C4145.88,-237.76 3909.48,-237.76 3909.48,-237.76 3903.48,-237.76 3897.48,-231.76 3897.48,-225.76 3897.48,-225.76 3897.48,-174.24 3897.48,-174.24 3897.48,-168.24 3903.48,-162.24 3909.48,-162.24 3909.48,-162.24 4145.88,-162.24 4145.88,-162.24 4151.88,-162.24 4157.88,-168.24 4157.88,-174.24 4157.88,-174.24 4157.88,-225.76 4157.88,-225.76 4157.88,-231.76 4151.88,-237.76 4145.88,-237.76"/>
+<g id="a_node22_21"><g class="pl-node-icon" data-component="security" data-icon-cell="3904.68,-232.00,58.00,64.00" data-icon-tile="3911.68,-222.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3911.68" y="-222.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="3919.68" y="-215.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-592.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Security evidence</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-583.7" font-family="Arial" font-size="9.00" fill="#172033">Reads retained tool results and</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-574.7" font-family="Arial" font-size="9.00" fill="#172033">registry pins</text>
-<text xml:space="preserve" text-anchor="start" x="2966.23" y="-566.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-208.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Security evidence</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-198.95" font-family="Arial" font-size="9.00" fill="#172033">Reads retained tool results and</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-189.95" font-family="Arial" font-size="9.00" fill="#172033">registry pins</text>
+<text xml:space="preserve" text-anchor="start" x="3968.68" y="-181.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- trace -->
-<g id="node19" class="node">
+<g id="node23" class="node">
 <title>trace</title>
-<g id="a_node19"><a xlink:href="../../../generated/development/assurance/reference/#component-trace" xlink:title="Attempt trace. Joins only typed references" target="_top">
-<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M2449.63,-454.51C2449.63,-454.51 2213.23,-454.51 2213.23,-454.51 2207.23,-454.51 2201.23,-448.51 2201.23,-442.51 2201.23,-442.51 2201.23,-390.99 2201.23,-390.99 2201.23,-384.99 2207.23,-378.99 2213.23,-378.99 2213.23,-378.99 2449.63,-378.99 2449.63,-378.99 2455.63,-378.99 2461.63,-384.99 2461.63,-390.99 2461.63,-390.99 2461.63,-442.51 2461.63,-442.51 2461.63,-448.51 2455.63,-454.51 2449.63,-454.51"/>
-<g id="a_node19_18"><g class="pl-node-icon" data-component="trace" data-icon-cell="2208.43,-448.75,58.00,64.00" data-icon-tile="2215.43,-438.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2215.43" y="-438.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="2223.43" y="-431.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node23"><a xlink:href="../../../generated/development/assurance/reference/#component-trace" xlink:title="Attempt trace. Joins only typed references" target="_top">
+<path fill="#dcfce7" stroke="#64748b" stroke-width="1.25" d="M3452.08,-369.76C3452.08,-369.76 3215.68,-369.76 3215.68,-369.76 3209.68,-369.76 3203.68,-363.76 3203.68,-357.76 3203.68,-357.76 3203.68,-306.24 3203.68,-306.24 3203.68,-300.24 3209.68,-294.24 3215.68,-294.24 3215.68,-294.24 3452.08,-294.24 3452.08,-294.24 3458.08,-294.24 3464.08,-300.24 3464.08,-306.24 3464.08,-306.24 3464.08,-357.76 3464.08,-357.76 3464.08,-363.76 3458.08,-369.76 3452.08,-369.76"/>
+<g id="a_node23_22"><g class="pl-node-icon" data-component="trace" data-icon-cell="3210.88,-364.00,58.00,64.00" data-icon-tile="3217.88,-354.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="3217.88" y="-354.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-evidence" x="3225.88" y="-347.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="2272.43" y="-420.4" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Attempt trace</text>
-<text xml:space="preserve" text-anchor="start" x="2272.43" y="-411.2" font-family="Arial" font-size="9.00" fill="#172033">Joins only typed references</text>
-<text xml:space="preserve" text-anchor="start" x="2272.43" y="-403.15" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
+<text xml:space="preserve" text-anchor="start" x="3274.88" y="-335.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Attempt trace</text>
+<text xml:space="preserve" text-anchor="start" x="3274.88" y="-326.45" font-family="Arial" font-size="9.00" fill="#172033">Joins only typed references</text>
+<text xml:space="preserve" text-anchor="start" x="3274.88" y="-318.4" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Local checkout</text>
 </a>
 </g>
 </g>
 <!-- developer -->
-<g id="node20" class="node">
+<g id="node24" class="node">
 <title>developer</title>
-<g id="a_node20"><a xlink:href="../../../generated/development/assurance/reference/#component-developer" xlink:title="Developer. Selects a change and reviews obligations" target="_top">
-<ellipse fill="#ecfeff" stroke="#64748b" stroke-width="1.25" cx="875.54" cy="-190.75" rx="190.24" ry="56.46"/>
-<g id="a_node20_19"><g class="pl-node-icon" data-component="developer" data-icon-cell="752.54,-222.75,58.00,64.00" data-icon-tile="759.54,-212.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="759.54" y="-212.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-user" x="767.54" y="-205.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node24"><a xlink:href="../../../generated/development/assurance/reference/#component-developer" xlink:title="Developer. Selects a change and reviews obligations" target="_top">
+<ellipse fill="#ecfeff" stroke="#64748b" stroke-width="1.25" cx="198.24" cy="-497" rx="190.24" ry="56.46"/>
+<g id="a_node24_23"><g class="pl-node-icon" data-component="developer" data-icon-cell="75.24,-529.00,58.00,64.00" data-icon-tile="82.24,-519.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="82.24" y="-519.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-user" x="90.24" y="-512.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-198.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Developer</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-189.7" font-family="Arial" font-size="9.00" fill="#172033">Selects a change and reviews</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-180.7" font-family="Arial" font-size="9.00" fill="#172033">obligations</text>
-<text xml:space="preserve" text-anchor="start" x="816.54" y="-172.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Current user</text>
+<text xml:space="preserve" text-anchor="start" x="139.24" y="-505.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Developer</text>
+<text xml:space="preserve" text-anchor="start" x="139.24" y="-495.95" font-family="Arial" font-size="9.00" fill="#172033">Selects a change and reviews</text>
+<text xml:space="preserve" text-anchor="start" x="139.24" y="-486.95" font-family="Arial" font-size="9.00" fill="#172033">obligations</text>
+<text xml:space="preserve" text-anchor="start" x="139.24" y="-478.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Current user</text>
 </a>
 </g>
 </g>
 <!-- terminal -->
-<g id="node21" class="node">
+<g id="node25" class="node">
 <title>terminal</title>
-<g id="a_node21"><a xlink:href="../../../generated/development/assurance/reference/#component-terminal" xlink:title="Assurance console. Displays fixed routes without dispatch" target="_top">
-<path fill="#e0f2fe" stroke="#64748b" stroke-width="1.25" d="M1429.93,-215.51C1429.93,-215.51 1193.53,-215.51 1193.53,-215.51 1187.53,-215.51 1181.53,-209.51 1181.53,-203.51 1181.53,-203.51 1181.53,-151.99 1181.53,-151.99 1181.53,-145.99 1187.53,-139.99 1193.53,-139.99 1193.53,-139.99 1429.93,-139.99 1429.93,-139.99 1435.93,-139.99 1441.93,-145.99 1441.93,-151.99 1441.93,-151.99 1441.93,-203.51 1441.93,-203.51 1441.93,-209.51 1435.93,-215.51 1429.93,-215.51"/>
-<g id="a_node21_20"><g class="pl-node-icon" data-component="terminal" data-icon-cell="1188.73,-209.75,58.00,64.00" data-icon-tile="1195.73,-199.75,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="1195.73" y="-199.75" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="1203.73" y="-192.75" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
+<g id="a_node25"><a xlink:href="../../../generated/development/assurance/reference/#component-terminal" xlink:title="Assurance console. Displays fixed routes without dispatch" target="_top">
+<path fill="#e0f2fe" stroke="#64748b" stroke-width="1.25" d="M2433.88,-516.76C2433.88,-516.76 2197.48,-516.76 2197.48,-516.76 2191.48,-516.76 2185.48,-510.76 2185.48,-504.76 2185.48,-504.76 2185.48,-453.24 2185.48,-453.24 2185.48,-447.24 2191.48,-441.24 2197.48,-441.24 2197.48,-441.24 2433.88,-441.24 2433.88,-441.24 2439.88,-441.24 2445.88,-447.24 2445.88,-453.24 2445.88,-453.24 2445.88,-504.76 2445.88,-504.76 2445.88,-510.76 2439.88,-516.76 2433.88,-516.76"/>
+<g id="a_node25_24"><g class="pl-node-icon" data-component="terminal" data-icon-cell="2192.68,-511.00,58.00,64.00" data-icon-tile="2199.68,-501.00,44.00,44.00" aria-hidden="true"><rect class="pl-node-icon__tile" x="2199.68" y="-501.00" width="44.00" height="44.00" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/><use class="pl-node-icon__primary" href="#pl-icon-semantic-workflow" x="2207.68" y="-494.00" width="28.00" height="28.00" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>
 </g>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-185.9" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Assurance console</text>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-176.7" font-family="Arial" font-size="9.00" fill="#172033">Displays fixed routes without</text>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-167.7" font-family="Arial" font-size="9.00" fill="#172033">dispatch</text>
-<text xml:space="preserve" text-anchor="start" x="1252.73" y="-159.65" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Current user</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-487.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#172033">Assurance console</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-477.95" font-family="Arial" font-size="9.00" fill="#172033">Displays fixed routes without</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-468.95" font-family="Arial" font-size="9.00" fill="#172033">dispatch</text>
+<text xml:space="preserve" text-anchor="start" x="2256.68" y="-460.9" font-family="Arial" font-style="italic" font-size="8.00" fill="#172033">Current user</text>
 </a>
 </g>
 </g>

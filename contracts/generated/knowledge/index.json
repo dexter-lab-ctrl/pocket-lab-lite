@@ -34641,6 +34641,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_ci.py",
+      "name": "tests/dev/test_assurance_ci.py",
+      "source_refs": [
+        "tests/dev/test_assurance_ci.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_contract.py",
       "name": "tests/dev/test_assurance_contract.py",
       "source_refs": [
@@ -34691,6 +34701,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_owners.py",
+      "name": "tests/dev/test_assurance_owners.py",
+      "source_refs": [
+        "tests/dev/test_assurance_owners.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_performance.py",
       "name": "tests/dev/test_assurance_performance.py",
       "source_refs": [
@@ -34711,10 +34731,40 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_producers.py",
+      "name": "tests/dev/test_assurance_producers.py",
+      "source_refs": [
+        "tests/dev/test_assurance_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_publisher.py",
+      "name": "tests/dev/test_assurance_publisher.py",
+      "source_refs": [
+        "tests/dev/test_assurance_publisher.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_readiness.py",
       "name": "tests/dev/test_assurance_readiness.py",
       "source_refs": [
         "tests/dev/test_assurance_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_receipts.py",
+      "name": "tests/dev/test_assurance_receipts.py",
+      "source_refs": [
+        "tests/dev/test_assurance_receipts.py"
       ],
       "type": "test"
     },
@@ -40573,14 +40623,19 @@
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/storage_watch_native_contract.py",
+        "test:tests/dev/test_assurance_ci.py",
         "test:tests/dev/test_assurance_contract.py",
         "test:tests/dev/test_assurance_doctor.py",
         "test:tests/dev/test_assurance_edge.py",
         "test:tests/dev/test_assurance_experiments.py",
         "test:tests/dev/test_assurance_invariants.py",
+        "test:tests/dev/test_assurance_owners.py",
         "test:tests/dev/test_assurance_performance.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_producers.py",
+        "test:tests/dev/test_assurance_publisher.py",
         "test:tests/dev/test_assurance_readiness.py",
+        "test:tests/dev/test_assurance_receipts.py",
         "test:tests/dev/test_assurance_remote.py",
         "test:tests/dev/test_assurance_remote_fixture.py",
         "test:tests/dev/test_assurance_remote_transport.py",
@@ -42417,14 +42472,19 @@
         "test:tests/dev/p3_storage_fixture.py",
         "test:tests/dev/runtime-evidence-sanitizer.test.mjs",
         "test:tests/dev/storage_watch_native_contract.py",
+        "test:tests/dev/test_assurance_ci.py",
         "test:tests/dev/test_assurance_contract.py",
         "test:tests/dev/test_assurance_doctor.py",
         "test:tests/dev/test_assurance_edge.py",
         "test:tests/dev/test_assurance_experiments.py",
         "test:tests/dev/test_assurance_invariants.py",
+        "test:tests/dev/test_assurance_owners.py",
         "test:tests/dev/test_assurance_performance.py",
         "test:tests/dev/test_assurance_plan.py",
+        "test:tests/dev/test_assurance_producers.py",
+        "test:tests/dev/test_assurance_publisher.py",
         "test:tests/dev/test_assurance_readiness.py",
+        "test:tests/dev/test_assurance_receipts.py",
         "test:tests/dev/test_assurance_remote.py",
         "test:tests/dev/test_assurance_remote_fixture.py",
         "test:tests/dev/test_assurance_remote_transport.py",
@@ -125580,9 +125640,9 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "a64f772a8255458e30c5ae8e9ebe8ff78561da341f7443633ae985377c585ab0",
+  "source_fingerprint": "773cbbd1a6b3ede16e1bdeb2bc5ea64a42136684e3d1f5d2eb6bb9c7f99f4ff8",
   "statistics": {
-    "entity_count": 1770,
+    "entity_count": 1775,
     "entity_type_counts": {
       "adr": 6,
       "api": 299,
@@ -125599,7 +125659,7 @@
       "runtime-topology": 9,
       "subject": 219,
       "table": 129,
-      "test": 472,
+      "test": 477,
       "threat-boundary": 9,
       "threat-model": 9,
       "troubleshooting": 27,
@@ -125607,6 +125667,6 @@
       "vocabulary": 39
     },
     "relation_count": 4597,
-    "source_count": 512
+    "source_count": 517
   }
 }

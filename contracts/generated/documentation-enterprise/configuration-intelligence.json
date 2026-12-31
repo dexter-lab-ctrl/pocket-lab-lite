@@ -1103,9 +1103,9 @@
         ".github/workflows/lite-quality.yml",
         "playwright.config.ts",
         "playwright.managed.config.ts",
+        "scripts/dev/lite/assurance_run.py",
         "scripts/dev/lite/dev_storage_browser.py",
-        "scripts/dev/lite/run-playwright-mocked.sh",
-        "scripts/dev/lite/run-ui-performance-qualified.py"
+        "scripts/dev/lite/run-playwright-mocked.sh"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -9290,6 +9290,7 @@
       "secret": false,
       "source": [
         "Taskfile.yml",
+        "scripts/dev/lite/assurance_run.py",
         "scripts/dev/lite/task_runtime.py",
         "tests/backend/test_lite_security_assurance_portability.py",
         "tests/docs/test_security_assurance_playbooks.py"
@@ -10248,6 +10249,30 @@
       "source": [
         "scripts/dev/check-lite-production-gate-server-phone.sh",
         "tests/backend/test_lite_production_gate_reporting.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_GATE_RECEIPT",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/assurance_run.py",
+        "scripts/dev/lite/validation_evidence.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -12484,6 +12509,35 @@
       "secret": false,
       "source": [
         "scripts/dev/benchmark-lite-control-plane-sqlite.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "documentation",
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": false,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_LANE_RECEIPTS",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        ".github/workflows/lite-quality.yml",
+        "scripts/dev/lite/assurance_run.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py",
+        "scripts/docs/assurance_reference.py",
+        "tasks/Taskfile.docs.yml",
+        "tasks/Taskfile.lite.yml"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },
@@ -23884,6 +23938,30 @@
       "affects_release": false,
       "affects_runtime": true,
       "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_PYTEST_RECEIPT",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/dev/lite/assurance_pytest.py",
+        "scripts/dev/lite/assurance_run.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
       "name": "POCKETLAB_QLI_EGRESS_LAUNCHER_SHA256",
       "owner": "repository tooling",
       "purpose": "Pocket Lab runtime/development configuration discovered from source",
@@ -25920,6 +25998,7 @@
         ".github/workflows/release-dist.yml",
         "scripts/dev/lite/publish_trusted_release.py",
         "scripts/dev/lite/qualification_trust_bootstrap.py",
+        "scripts/dev/lite/release_preflight.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"

@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 16004b1ef60f475e54011951f1f9ed8c58eddbc9f17ee90e005eaa2f34cdb58b
+source_fingerprint: 1c20b692a6233300a76908e0f56e78476fea5b24d59dc2c1adb3026d156f9939
 schema_revision: 1
 validation_status: generated
 ---
@@ -177,6 +177,7 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:dev:assurance:readiness:compare`
 - `lite:dev:assurance:readiness:explain`
 - `lite:dev:assurance:readiness:regression`
+- `lite:dev:assurance:receipts:regression`
 - `lite:dev:assurance:regression`
 - `lite:dev:assurance:remote:doctor`
 - `lite:dev:assurance:remote:plan`
@@ -390,6 +391,7 @@ The old root Taskfile exposed full-product tasks that were not a truthful Lite c
 - `lite:docs:bootstrap`
 - `lite:docs:capabilities`
 - `lite:docs:check`
+- `lite:docs:check:steps`
 - `lite:docs:codebase-map:check`
 - `lite:docs:codebase-map:generate`
 - `lite:docs:configuration`

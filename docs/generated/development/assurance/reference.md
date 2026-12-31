@@ -7,7 +7,7 @@ confidence: source-derived
 generated: true
 generator: scripts/docs/assurance_reference.py
 schema_revision: 1
-source_fingerprint: 9db5a08ba50d10e3848e430648ad779755afab759b3821ba7581b24762517c6a
+source_fingerprint: b8ea29f12721bf42e56c163ff3ad3dba759fe2808e3f481159ac0937080e07a0
 validation_status: generated
 ---
 
@@ -42,11 +42,12 @@ Use Task and the project venv. Append options after `--`. Read routes support `-
 | `task lite:dev:assurance:performance:summary` | Read a selected workload and original gates | --report FORMAT --run ID [--case DIGEST] | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:plan` | Explain a local base-to-candidate change without executing tests | --base REF --candidate REF --intent development, qualification or release. Optional --export | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:plan:check` | Check a canonical exported plan from stdin against the selected refs | Matching plan options and canonical plan on stdin | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
-| `task lite:dev:assurance:readiness` | Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation | --base REF --candidate REF --intent development, qualification or release; optional --ci-run RUN_ID or --owner controller\|isolated:RUN_ID | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:readiness` | Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation | --base REF --candidate REF --intent development, qualification or release; optional authenticated --ci-run RUN_ID and up to six distinct --owner selectors. --export writes a private report | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:checklist` | Print the bounded next-safe-step readiness checklist | Readiness blockers, evidence collection state and bounded next-safe-step checklist | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:compare` | Compare two private digest-addressed readiness exports without waiving gates | --baseline-run REPORT_ID --run REPORT_ID for private exported reports | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:explain` | Explain readiness evidence, ownership and fail-closed blockers | Readiness with evidence ownership, reason codes, collection source and next safe actions | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:readiness:regression` | Run deterministic M10 readiness and continuous-qualification fixtures | Deterministic M10 readiness and comparison fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
+| `task lite:dev:assurance:receipts:regression` | Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence | Synthetic receipt, custody, CI and publication refusal fixtures | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:regression` | Run bounded offline console, planner, proposal and documentation fixtures | Bounded synthetic fixtures only | Fixture tests and disposable scratch | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:doctor` | Show local prerequisites and unverified target roles | Local only. Optional --suite NAME --perspective S1..S6 --scenario ID | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
 | `task lite:dev:assurance:remote:plan` | Map registered scenarios to source and required evidence | Doctor selectors plus --base REF --candidate REF. Exact intents require a clean local candidate | Read-only | [Taskfile.lite.yml](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) |
@@ -125,6 +126,63 @@ Definitions only. Device, live, unobserved and missing capabilities require inde
 
 [profiles](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/security/assurance/suites.yaml) · 4 definitions · schema 1.0.0 · `adversarial`, `deep`, `smoke`, `standard`
 
+## Exact lane evidence {#lane-evidence}
+
+[Developer workflow and Phase E](../../../development/assurance/qualification-receipts.md). Set `POCKETLAB_LANE_RECEIPTS=1` on a listed task for private validation members. Quality jobs also upload a bounded summary. A read command cannot run a producer.
+
+| Lane | Task | Observation | Scope |
+| --- | --- | --- | --- |
+| backend | [lite:test:backend](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | unit |
+| events | [lite:test:runtime](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | runtime |
+| migration | [lite:lifecycle:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | runtime |
+| trust | [lite:lifecycle:t3-t5-package](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | security |
+| negative | [lite:test:redaction](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | redaction | security |
+| registry | [lite:security:assurance:check](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | registry | security |
+| assurance | [lite:dev:assurance:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | unit |
+| diagnostics | [lite:dev:assurance:diagnostics:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | unit |
+| invariants | [lite:dev:assurance:invariants:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | contract |
+| resilience | [lite:dev:assurance:resilience:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | mock |
+| security-review | [lite:dev:assurance:security:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | unit |
+| edge-review | [lite:dev:assurance:edge:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | unit |
+| remote-review | [lite:dev:assurance:remote:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | mock |
+| product-review | [lite:dev:assurance:advanced:regression](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | pytest | contract |
+| isolated | [lite:photo-backup:candidate:full](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | isolated | isolated |
+| docs | [lite:docs:check](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.docs.yml) | aggregate | docs |
+| full | [lite:check](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/tasks/Taskfile.lite.yml) | aggregate | repository |
+
+
+### Original receipt {#schema-lane-receipt}
+
+`assurance-lane-receipt/v1` · [lane-receipt.schema.json](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/contracts/assurance/lane-receipt.schema.json) · [assurance_receipts.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_receipts.py). Start and terminal members stay with the owner. The readiness view is derived.
+
+| Contract | Required fields |
+| --- | --- |
+| receipt | schema_version, start, result, start_digest, result_digest, identity, status, reason, digest, artifact, expires_at, execution_authorization |
+| start | repository, owner, run, attempt, lane, task, scope, mode, profile, candidate, tree, checkout, checkout_tree, ref_digest, base, class, definition, environment, custody, started, provider, clean |
+| result | start_digest, ended, stable, exit_code, inventory, selected, required, passed, failed, skipped, blocked, member, cleanup |
+
+
+Reasons include COMPLETE, PROCESS_FAILED, INTERRUPTED, SCOPE_INCOMPLETE, SOURCE_CHANGED, OWNER_BLOCKED.
+
+### Fixed evidence owners {#receipt-owners}
+
+Select `lanes:current`, `package:current`, `controller:ID`, `isolated:ID`, `physical:ID`, `android:ID` or `security:SUITE:ID`. Only `--ci-run` contacts GitHub. PR_INTEGRATION never satisfies EXACT_CANDIDATE. ARTIFACT_BOUND covers only verified bytes.
+
+| Release requirement | Responsible owner | Scope |
+| --- | --- | --- |
+| artifact:source-package | release package owner | reproducible source package |
+| artifact:sbom | release package owner | bound SBOM |
+| provenance:source | release trust owner | source/build provenance |
+| lifecycle:trusted-release | release trust owner | trusted lifecycle T0-T5 |
+| lifecycle:migration-rollback | release lifecycle owner | migration and rollback |
+| security:coverage | security assurance owner | applicable security controls |
+| platform:native | device runtime owner | Android/Termux and ARM64 |
+| performance:matched-baseline | performance owner | matched physical performance |
+| owner:approval | Owner | independent Owner acceptance |
+
+
+Protected signing and publication require independently verified proof. Missing protected readers block both operations.
+
 ## Responsibilities {#responsibilities}
 
 <figure class="pl-architecture-diagram pl-architecture-diagram--system pl-architecture-diagram--wide pl-storage-map">
@@ -171,6 +229,11 @@ Definitions only. Device, live, unobserved and missing capabilities require inde
 | metrics | inform | edge |
 | doctor | informs | edge |
 | terminal | describes | edge |
+| developer | runs existing task | collector |
+| collector | records | custody |
+| custody | informs | readiness |
+| provider | informs | readiness |
+| developer | separately reviews | publisher |
 
 
 ### Change Impact Advisor {#component-advisor}
@@ -181,6 +244,10 @@ Owns path rules. [change_advisor.py](https://github.com/dexter-lab-ctrl/pocket-l
 
 Reserves full demand under existing locks. [dev_storage_reservation.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/dev_storage_reservation.py)
 
+### Task observations {#component-collector}
+
+Records the original command and terminal member. [assurance_run.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_run.py)
+
 ### Coordinated controller {#component-controller}
 
 Owns isolated execution. [qualification_controller.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/qualification_controller.py)
@@ -188,6 +255,10 @@ Owns isolated execution. [qualification_controller.py](https://github.com/dexter
 ### Control associations {#component-controls}
 
 Separates applicable coverage from native execution. [assurance_controls.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_controls.py)
+
+### Validation receipts {#component-custody}
+
+Binds immutable attempts to their owner. [assurance_receipts.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_receipts.py)
 
 ### Developer {#component-developer}
 
@@ -228,6 +299,14 @@ Combines prerequisites and mandatory gates. [assurance_plan.py](https://github.c
 ### Run contract {#component-policy}
 
 Compares exact expectations. [assurance_contract.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_contract.py)
+
+### Hosted evidence reader {#component-provider}
+
+Reconciles the requested run and its actual checkout. [assurance_ci.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/assurance_ci.py)
+
+### Publisher preflight {#component-publisher}
+
+Requires independent proof before protected effects. [release_preflight.py](https://github.com/dexter-lab-ctrl/pocket-lab-lite/blob/main/scripts/dev/lite/release_preflight.py)
 
 ### Release readiness {#component-readiness}
 
@@ -451,6 +530,21 @@ flowchart TD
     Cleanup -->|"confirmed absence"| Closed
 ```
 
+## Interpret the checkout {#flow-hosted-scope}
+
+An authenticated job and artifact must agree with the executed workflow and Git tree.
+
+```mermaid
+flowchart TD
+    accTitle: Interpret the checkout
+    accDescr: An authenticated job and artifact must agree with the executed workflow and Git tree.
+    Provider -->|"verify attempt"| Artifact
+    Artifact -->|"verify checkout"| Tree
+    Tree -->|"head or main"| Exact
+    Tree -->|"verified merge parents"| Integration
+    Tree -->|"missing proof"| Unknown
+```
+
 ## Keep execution separate {#flow-isolation}
 
 A local diagnostic projection cannot authorize a protected mutation.
@@ -465,6 +559,21 @@ flowchart TD
     Admission -->|"scoped authority"| Disposable
     Disposable -->|"original receipt"| Evidence
     Admission -->|"unavailable"| Blocked
+```
+
+## Follow a lane attempt {#flow-lane-origin}
+
+The command runs once. A missing terminal member remains incomplete even when other lanes pass.
+
+```mermaid
+flowchart TD
+    accTitle: Follow a lane attempt
+    accDescr: The command runs once. A missing terminal member remains incomplete even when other lanes pass.
+    Task -->|"capture source"| Attempt
+    Attempt -->|"observe execution"| Member
+    Member -->|"verify scope"| Receipt
+    Member -->|"missing terminal"| Incomplete
+    Receipt -->|"fixed owner lookup"| Readiness
 ```
 
 ## Three levels across six perspectives {#flow-levels}
@@ -576,6 +685,22 @@ flowchart TD
     Results -->|"measurements"| Edge
     Security -->|"scoped observations"| Report
     Edge -->|"compatible samples"| Report
+```
+
+## Check protected effects {#flow-release-boundary}
+
+Independent issuer and trust observations are required. The draft refuses protected work while these readers are unavailable.
+
+```mermaid
+flowchart TD
+    accTitle: Check protected effects
+    accDescr: Independent issuer and trust observations are required. The draft refuses protected work while these readers are unavailable.
+    Candidate -->|"source gates"| Preparation
+    Preparation -->|"exact build"| Artifact
+    Artifact -->|"separate consent"| Signing
+    Signing -->|"reverify bytes and approval"| Publication
+    Publication -->|"independent authority"| Activation
+    Artifact -->|"missing proof"| Denied
 ```
 
 ## Dev PC and approved Android runtime {#flow-remote}
@@ -1189,6 +1314,7 @@ Doctor reason codes join the family and status with an underscore. REPLAN means 
 | CANDIDATE_HISTORY_INCOMPLETE | The checkout is shallow or its source history is incomplete. |
 | CANDIDATE_IDENTITY_UNKNOWN | A required source identity could not be resolved. |
 | CI_API_MALFORMED | The authenticated CI response was malformed or exceeded the bounded contract. |
+| CI_ARTIFACT_INVALID | The run lacks a verifiable, current job artifact or checkout binding. |
 | CI_ATTEMPT_FAILED | A required CI attempt failed; later attempts do not erase that history. |
 | CI_ATTEMPT_INCOMPLETE | The required CI attempt history is incomplete or ambiguous. |
 | CI_CHECKOUT_MISMATCH | The hosted job receipt does not prove the exact candidate checkout. |
@@ -1196,7 +1322,7 @@ Doctor reason codes join the family and status with an underscore. REPLAN means 
 | CI_LOOKUP_UNAVAILABLE | The explicit authenticated CI observation was unavailable; no copied status was accepted. |
 | CI_RECEIPT_UNAVAILABLE | No supported hosted CI receipt is available for the exact candidate and checkout. |
 | CI_REPOSITORY_MISMATCH | The CI run belongs to a different repository than the configured origin. |
-| CI_RUN_BINDING_INVALID | The CI run is not bound to the exact pull request candidate and base. |
+| CI_RUN_BINDING_INVALID | The run does not match the selected PR and base or exact main candidate. |
 | CI_RUN_NOT_FOUND | The selected CI run was not found through the authenticated repository owner. |
 | CI_SCOPE_INCOMPLETE | The required CI job did not expose its declared terminal gate step. |
 | CI_WORKFLOW_MISMATCH | The CI run is not the repository's current bounded quality workflow. |
@@ -1220,6 +1346,7 @@ Doctor reason codes join the family and status with an underscore. REPLAN means 
 | LANE_ROUTE_UNREGISTERED | The catalog route is not currently registered by its Task owner. |
 | NO_SUPPORTED_HISTORY | No digest-addressed M10 export was supplied for comparison. |
 | OWNER_APPROVAL_MISSING | Independent Owner approval is not present; M10 cannot create it. |
+| OWNER_CONFLICT | Selected owners disagree or have overlapping attempts. Inspect both original records. |
 | OWNER_ONLY_DEFERRED | The requirement belongs to a separate Owner or physical/runtime authority. |
 | OWNER_REPORT_UNAVAILABLE | The fixed owner report could not be read or adapted. |
 | OWNER_SCOPE_INCOMPLETE | The retained owner report is partial and cannot satisfy its lane. |
@@ -1227,6 +1354,7 @@ Doctor reason codes join the family and status with an underscore. REPLAN means 
 | OWNER_SOURCE_MISMATCH | The retained owner report is not bound to the exact candidate and tree. |
 | PLAN_FALLBACK | The existing planner retained a conservative fallback or unresolved input. |
 | PLAN_UNAVAILABLE | The existing change-impact plan could not be constructed. |
+| PR_INTEGRATION_VERIFIED | The actual merge checkout passed the integration checks only. |
 | RELEASE_ARTIFACT_MISSING | No current admissible release artifact receipt is available. |
 | SECURITY_COVERAGE_INCOMPLETE | Security contributors or applicable controls remain unassessed. |
 | SECURITY_RECEIPT_UNAVAILABLE | Security coverage is not assessed by an exact supported receipt. |

@@ -15,8 +15,8 @@ Tasks are documented without execution. See the [Development Storage Framework](
 
 | Workflow | Task count |
 | --- | --- |
-| Development loop | 336 |
-| Documentation loop | 66 |
+| Development loop | 337 |
+| Documentation loop | 67 |
 | API-validation loop | 13 |
 | Runtime-evidence loop | 51 |
 | Security-analysis loop | 41 |
@@ -1556,6 +1556,40 @@ Verify synthetic Storage Watch schemas and namespace ownership
 
 **Commands:**
 
+- `{{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py docs{{else}}task lite:docs:check:steps{{end}}`
+
+**Environment:** POCKETLAB_LANE_RECEIPTS
+
+**Inputs:** scripts/dev/lite/assurance_run.py
+
+**Outputs:** No explicit file outputs discovered
+
+**Generated artifacts:** None discovered
+
+**Side effects:** repository mutation=False; runtime mutation=False; captures runtime=False; promotes evidence=False
+
+**Runtime:** requires Termux=False; requires WSL2=False; safe local=True; class=bounded
+
+**Related tasks:** lite:dev:scratch:prepare
+
+**Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
+
+**Validation outcome:** gate-defined
+
+**Example:** `task lite:docs:check`
+
+## `lite:docs:check:steps`
+
+**Purpose:** Execute the ordered strict checks owned by lite:docs:check
+
+**Audience:** developer
+
+**Dependencies:** None
+
+**Aliases:** None
+
+**Commands:**
+
 - `task lite:docs:tools:check`
 - `task lite:docs:security-assurance:check`
 - `task lite:contracts:check`
@@ -1590,13 +1624,13 @@ Verify synthetic Storage Watch schemas and namespace ownership
 
 **Runtime:** requires Termux=False; requires WSL2=True; safe local=True; class=heavy-dev
 
-**Related tasks:** lite:contracts:check, lite:dev:scratch:prepare, lite:docs:architecture:check, lite:docs:assurance:check, lite:docs:backend-tests, lite:docs:codebase-map:check, lite:docs:development:check, lite:docs:diagrams:check, lite:docs:enterprise:check, lite:docs:health:check, lite:docs:intelligence:check, lite:docs:knowledge:check, lite:docs:parity:check, lite:docs:platform:check, lite:docs:production:check, lite:docs:runtime-network:check, lite:docs:runtime:check, lite:docs:security-assurance:check, lite:docs:storage:check, lite:docs:tools:check
+**Related tasks:** lite:contracts:check, lite:docs:architecture:check, lite:docs:assurance:check, lite:docs:backend-tests, lite:docs:codebase-map:check, lite:docs:development:check, lite:docs:diagrams:check, lite:docs:enterprise:check, lite:docs:health:check, lite:docs:intelligence:check, lite:docs:knowledge:check, lite:docs:parity:check, lite:docs:platform:check, lite:docs:production:check, lite:docs:runtime-network:check, lite:docs:runtime:check, lite:docs:security-assurance:check, lite:docs:storage:check, lite:docs:tools:check
 
 **Failure modes:** dependency task failure, missing required local tool or evidence, generated drift
 
 **Validation outcome:** gate-defined
 
-**Example:** `task lite:docs:check`
+**Example:** `task lite:docs:check:steps`
 
 ## `lite:docs:codebase-map:check`
 
@@ -4879,11 +4913,11 @@ Validate the MkDocs portal with producer-owned per-run scratch on desktop and mo
 
 **Commands:**
 
-- `bash scripts/dev/lite/run-gate.sh full`
+- `{{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py full{{else}}bash scripts/dev/lite/run-gate.sh full{{end}}`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
-**Inputs:** scripts/dev/lite/run-gate.sh
+**Inputs:** scripts/dev/lite/assurance_run.py, scripts/dev/lite/run-gate.sh
 
 **Outputs:** No explicit file outputs discovered
 
@@ -5122,6 +5156,12 @@ Explain readiness evidence, ownership and fail-closed blockers
 ## `lite:dev:assurance:readiness:regression`
 
 Run deterministic M10 readiness and continuous-qualification fixtures
+
+[Scope, syntax and evidence](../../development/assurance/reference.md#commands)
+
+## `lite:dev:assurance:receipts:regression`
+
+Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence
 
 [Scope, syntax and evidence](../../development/assurance/reference.md#commands)
 
@@ -6002,9 +6042,9 @@ Explain absent or ambiguous receipt joins
 
 **Commands:**
 
-- `{{.PYTHON}} -m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py`
+- `{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py migration {{end}}-m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
 **Inputs:** tests/backend/test_lite_database_restore_reconciliation.py, tests/backend/test_lite_native_release.py, tests/backend/test_lite_policy_opa_readiness.py, tests/backend/test_lite_sqlite_migrations.py, tests/backend/test_release_process_isolation.py
 
@@ -6104,9 +6144,9 @@ Explain absent or ambiguous receipt joins
 
 **Commands:**
 
-- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py`
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py trust {{end}}-m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
 **Inputs:** tests/backend/test_lite_backend_runtime_promotion.py, tests/backend/test_lite_coordinated_release_package.py, tests/backend/test_lite_coordinated_runtime_promotion.py, tests/backend/test_lite_lifecycle_candidate_review.py, tests/backend/test_lite_lifecycle_policy_execution.py, tests/backend/test_lite_lifecycle_release_execution.py, tests/backend/test_lite_release_trusted_time.py, tests/backend/test_lite_release_trusted_time_integration.py, tests/backend/test_lite_runtime_identity.py, tests/backend/test_lite_runtime_reconciler.py
 
@@ -6892,11 +6932,11 @@ Validate the external WSL2 browser and record path/version evidence
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/security_assurance.py check`
+- `{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py registry{{else}}scripts/dev/lite/security_assurance.py check{{end}}`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
-**Inputs:** scripts/dev/lite/security_assurance.py
+**Inputs:** No explicit file inputs discovered
 
 **Outputs:** No explicit file outputs discovered
 
@@ -7811,9 +7851,9 @@ Validate the external WSL2 browser and record path/version evidence
 
 **Commands:**
 
-- `PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONFAULTHANDLER=1 {{.PYTHON}} -m pytest -q -p pytest_timeout --timeout=60 --timeout-method=thread tests/backend/test_lite_api.py tests/backend/test_lite_recovery.py tests/backend/test_lite_security.py tests/backend/test_lite_ux_maturity_contract.py`
+- `PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONFAULTHANDLER=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py backend {{end}}-m pytest -q -p pytest_timeout --timeout=60 --timeout-method=thread tests/backend/test_lite_api.py tests/backend/test_lite_recovery.py tests/backend/test_lite_security.py tests/backend/test_lite_ux_maturity_contract.py`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
 **Inputs:** tests/backend/test_lite_api.py, tests/backend/test_lite_recovery.py, tests/backend/test_lite_security.py, tests/backend/test_lite_ux_maturity_contract.py
 
@@ -7913,11 +7953,11 @@ Validate the external WSL2 browser and record path/version evidence
 
 **Commands:**
 
-- `{{.PYTHON}} scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated "{{.VALIDATION_DIR}}"`
+- `{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py negative{{else}}scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated "{{.VALIDATION_DIR}}"{{end}}`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
-**Inputs:** scripts/dev/lite/redaction_check.py, src/test/fixtures/generated
+**Inputs:** src/test/fixtures/generated
 
 **Outputs:** contracts/generated, docs/generated
 
@@ -7947,9 +7987,9 @@ Validate the external WSL2 browser and record path/version evidence
 
 **Commands:**
 
-- `PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py`
+- `PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py events {{end}}-m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py`
 
-**Environment:** None source-discovered
+**Environment:** POCKETLAB_LANE_RECEIPTS
 
 **Inputs:** tests/backend/test_lite_fastapi_runtime_diagnostics.py, tests/backend/test_lite_projection_semantic_hardening.py, tests/backend/test_nats_required.py
 

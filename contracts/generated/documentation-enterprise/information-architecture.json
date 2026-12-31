@@ -4700,7 +4700,7 @@
     "audit",
     "reference"
   ],
-  "page_count": 648,
+  "page_count": 649,
   "page_types": [
     "overview",
     "guide",
@@ -5105,6 +5105,30 @@
       "source_or_generator": "development/assurance/qualification-e.md",
       "title": "Increment E: release readiness and continuous qualification",
       "url": "/development/assurance/qualification-e/"
+    },
+    {
+      "additional_audiences": [],
+      "authority": "canonical-source",
+      "canonical_source_references": [
+        "development/assurance/qualification-receipts.md"
+      ],
+      "confidence": "source-derived",
+      "contextual_navigation_owners": [],
+      "domain": "documentation",
+      "generated": false,
+      "id": "page:development/assurance/qualification-receipts",
+      "intents": [
+        "build",
+        "test"
+      ],
+      "page_type": "evidence",
+      "path": "development/assurance/qualification-receipts.md",
+      "primary_audience": "developer",
+      "primary_navigation_owner": "build-test",
+      "related_pages": [],
+      "source_or_generator": "development/assurance/qualification-receipts.md",
+      "title": "Exact lane receipts and independent Phase E qualification",
+      "url": "/development/assurance/qualification-receipts/"
     },
     {
       "additional_audiences": [],
@@ -21407,7 +21431,7 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_fingerprint": "658820f1d429ee01b17640ed8880d0559ef335df0e477550b6af7b584bd4a964",
+  "source_fingerprint": "7c82fe5c78d0d163193c8c419c135fa75607b88596468198717a038ad4c515c0",
   "top_level": [
     "start-here",
     "use",

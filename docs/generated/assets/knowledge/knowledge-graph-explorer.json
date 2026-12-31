@@ -16858,6 +16858,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_ci.py",
+      "name": "tests/dev/test_assurance_ci.py",
+      "source_refs": [
+        "tests/dev/test_assurance_ci.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_contract.py",
       "name": "tests/dev/test_assurance_contract.py",
       "source_refs": [
@@ -16913,6 +16924,17 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_owners.py",
+      "name": "tests/dev/test_assurance_owners.py",
+      "source_refs": [
+        "tests/dev/test_assurance_owners.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_performance.py",
       "name": "tests/dev/test_assurance_performance.py",
       "source_refs": [
@@ -16935,10 +16957,43 @@
       "confidence": "source-derived",
       "description": "",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_producers.py",
+      "name": "tests/dev/test_assurance_producers.py",
+      "source_refs": [
+        "tests/dev/test_assurance_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_publisher.py",
+      "name": "tests/dev/test_assurance_publisher.py",
+      "source_refs": [
+        "tests/dev/test_assurance_publisher.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_readiness.py",
       "name": "tests/dev/test_assurance_readiness.py",
       "source_refs": [
         "tests/dev/test_assurance_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "description": "",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_receipts.py",
+      "name": "tests/dev/test_assurance_receipts.py",
+      "source_refs": [
+        "tests/dev/test_assurance_receipts.py"
       ],
       "type": "test"
     },
