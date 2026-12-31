@@ -9,12 +9,12 @@ import os
 from pathlib import Path
 import sys
 
-from assurance_catalog import CI, ROOT
+from assurance_catalog import QUALITY_JOBS, CI, ROOT
 import assurance_receipts as lanes
 from assurance_run import checkout, corroborate
 from assurance_source import canonical, decode, digest, ERRORS, read, resolve
 
-JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")
+JOBS = QUALITY_JOBS
 START = "Observe actual quality checkout"
 END = "Finalize lane evidence"
 UPLOAD = "Upload bounded lane evidence"

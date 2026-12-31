@@ -97,12 +97,14 @@ def isolated_member(start, key, raw):
     isolated(doc, key)
     require(doc["repository"] == receipts.REPO and doc["candidate_sha"] == start["checkout"])
     require(doc["candidate_tree"] == start["checkout_tree"] and doc["lane_run"] == start["run"])
+    from assurance_remote_evidence import isolated_recovery
+    scope = isolated_recovery(raw, key, start["checkout"], start["checkout_tree"])
     rows = doc["scenarios"]
     states = [dict(PASS="passed", FAIL="failed", SKIPPED="skipped").get(
         rows.get(name, {}).get("status"), "blocked") for name in ISOLATED]
     exact = rows.get("exact_candidate_runtime", {})
     if (any(exact.get(k) != start["checkout"] for k in ("api", "worker", "node_agent", "supervisor"))
-            or doc["status"] != "PASS" or doc["error"] is not None):
+            or doc["status"] != "PASS" or doc["error"] is not None or scope["next"] != "REVIEW_OWNER_RECEIPT"):
         states[ISOLATED.index("exact_candidate_runtime")] = "blocked"
     cleaned = cleanup_state(doc) == "PASS" and doc["cleanup"].get("synthetic_principals_revoked") is True
     return compact(start, digest(ISOLATED), states, digest(raw), "VERIFIED" if cleaned else "INCOMPLETE")

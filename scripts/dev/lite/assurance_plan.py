@@ -11,7 +11,7 @@ import sys
 
 import jsonschema
 
-from assurance_catalog import CI, LANES, REGISTRIES, ROOT, catalog, registry
+from assurance_catalog import QUALITY_JOBS, CI, LANES, REGISTRIES, ROOT, catalog, registry
 from assurance_doctor import READ_ERRORS, capacity, tool
 from assurance_source import MAX_REPORT, canonical, decode, digest, git, read, workspace
 
@@ -43,9 +43,13 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "security/policies/opa/pocketlab/pocketlab.rego", "contracts/assurance/remote.schema.json",
           "scripts/dev/lite/assurance_remote_cases.py", "scripts/dev/lite/assurance_remote_fixture.py",
           "scripts/dev/lite/assurance_remote_evidence.py", "scripts/dev/lite/assurance_remote_view.py",
-          "package.json", CI, *REGISTRIES)
+          "scripts/dev/lite/assurance_receipts.py", "scripts/dev/lite/assurance_run.py",
+          "scripts/dev/lite/assurance_owners.py", "scripts/dev/lite/assurance_hosted.py",
+          "scripts/dev/lite/assurance_ci.py", "scripts/dev/lite/assurance_pytest.py",
+          "scripts/dev/lite/release_preflight.py", "contracts/assurance/lane-receipt.schema.json",
+          ".github/workflows/release-dist.yml", "package.json", CI, *REGISTRIES)
 INTENTS = ("development", "qualification", "release")
-JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")
+JOBS = QUALITY_JOBS
 MAX_CHANGES = 512
 BROAD = ("backend", "frontend", "stories", "visual", "accessibility", "parity",
          "consumer", "openapi", "breaking", "events", "trust", "registry", "isolated",

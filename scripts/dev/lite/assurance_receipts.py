@@ -42,7 +42,7 @@ def route(key):
             return row, "aggregate"
         if key in ("registry", "isolated", "negative"):
             return row, "redaction" if key == "negative" else key
-        if (key in ("backend", "events", "assurance") or
+        if (key in ("backend", "events", "assurance", "trust", "migration") or
                 row.task.startswith("lite:dev:assurance:") and row.task.endswith(":regression")):
             return row, "pytest"
     raise ValueError("LANE_UNSUPPORTED")

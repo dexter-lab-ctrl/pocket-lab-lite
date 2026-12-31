@@ -233,7 +233,7 @@ tasks:
         tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py
         tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py
         tests/dev/test_assurance_readiness.py
-        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py
 
   lite:dev:assurance:receipts:regression:
     desc: Exercise exact lane ownership, checkout scopes and protected preflight with synthetic evidence
@@ -241,7 +241,7 @@ tasks:
       - >-
         PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
-        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py
 
   lite:dev:assurance:readiness:
     desc: 'Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation'
@@ -1169,7 +1169,7 @@ tasks:
   lite:lifecycle:t3-t5-package:
     desc: Authenticated coordinated source and migration inventory fixtures (qualification only)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py trust {{end}}-m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py'
 
   lite:lifecycle:runtime:preflight:
     desc: Run the exact-SHA isolated live-owner identity and convergence preflight; cutover stays blocked without human Owner authority
@@ -1217,4 +1217,4 @@ tasks:
   lite:lifecycle:regression:
     desc: Run existing release, SQLite, restore and policy regressions in an isolated developer environment
     cmds:
-      - '{{.PYTHON}} -m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py'
+      - '{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py migration {{end}}-m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py'
