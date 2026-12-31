@@ -353,6 +353,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+      - name: Hold protected release pending Workstream 3 authority
+        shell: bash
+        run: python3 scripts/dev/lite/release_scope_hold.py
       - name: Fence publishing to reviewed main history
         shell: bash
         run: |

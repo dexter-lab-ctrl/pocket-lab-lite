@@ -46,7 +46,7 @@ POLICY = ("scripts/dev/lite/assurance_plan.py", "scripts/dev/lite/assurance_cata
           "scripts/dev/lite/assurance_receipts.py", "scripts/dev/lite/assurance_run.py",
           "scripts/dev/lite/assurance_owners.py", "scripts/dev/lite/assurance_hosted.py",
           "scripts/dev/lite/assurance_ci.py", "scripts/dev/lite/assurance_pytest.py",
-          "scripts/dev/lite/release_preflight.py", "contracts/assurance/lane-receipt.schema.json",
+          "scripts/dev/lite/release_scope_hold.py", "contracts/assurance/lane-receipt.schema.json",
           ".github/workflows/release-dist.yml", "package.json", CI, *REGISTRIES)
 INTENTS = ("development", "qualification", "release")
 JOBS = QUALITY_JOBS

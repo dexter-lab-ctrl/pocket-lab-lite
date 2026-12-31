@@ -414,9 +414,9 @@ def receipt_reference(src):
     for file in ("assurance_run", "assurance_pytest", "assurance_hosted", "assurance_ci",
                  "assurance_owners", "assurance_receipts", "assurance_inputs", "assurance_plan",
                  "assurance", "validation_evidence", "run-isolated-runtime-qualification",
-                 "release_preflight", "sign_trusted_release_candidate", "publish_trusted_release"):
+                 "release_scope_hold", "sign_trusted_release_candidate", "publish_trusted_release"):
         src.read(DEV + file + ".py")
-    for file in ("receipts", "producers", "ci", "owners", "publisher"):
+    for file in ("receipts", "producers", "ci", "owners", "release_hold"):
         src.read("tests/dev/test_assurance_" + file + ".py")
     src.read(CI)
     src.read(".github/workflows/release-dist.yml")

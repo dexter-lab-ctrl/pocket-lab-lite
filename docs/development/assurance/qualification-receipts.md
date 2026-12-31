@@ -2,7 +2,7 @@
 
 **SOURCE IMPLEMENTED · UNVALIDATED · CODEX QUALIFICATION PENDING**
 
-The protected release path is **blocked**. The current publisher cannot independently retrieve every qualification, trusted time, rollback floor, revocation and purpose-specific Owner decision. This branch denies protected preparation, signing, publication and mutating draft recovery until those readers exist. Keep the PR in draft. No workflow or approval is authorized by this guide.
+The protected release path is **blocked**. The complete protected publisher implementation is preserved for the Workstream 3 follow-up; this branch carries only an explicit fail-closed release hold. The required independent qualification, trusted time, rollback floor, revocation and purpose-specific Owner readers do not exist. This branch denies protected preparation, signing, publication and mutating draft recovery until those readers exist. Keep the PR in draft. No workflow or approval is authorized by this guide.
 
 ## Record a task once {#record-a-task}
 
@@ -94,7 +94,7 @@ flowchart TD
 1. The existing build job creates the distribution and build attestation. The publisher checks the exact current main commit, reviewed workflow, tag, channel, public root version and source qualifications before preparing unsigned metadata. It cannot require a published release at that point.
 2. `lite:release:dry-run` is a separate developer packaging owner and can invoke signing tools. `lite:check:release` requires an explicitly running isolated stack and includes a dry run. Neither is a read-only query. The current archive and SBOM projection cannot prove the full live gate or the bytes of a different hosted build.
 3. Protected signing requires artifact-linked qualification, migration and rollback evidence, current trust and a decision bound to the exact purpose and target. Publication independently rechecks the signed bytes, provenance, source and approval before mutations. A retry changes the attempt. The signing root and runtime review grants cannot supply publisher consent.
-4. An authorized release administrator must verify `POCKETLAB_RELEASE_ROOT_VERSION` separately. It was absent in the historical #663 attempt. No current setting is assumed. The protected environment still needs authoritative readers for current independent qualifications, durable trust state and revocable sign/publish decisions. Implement that join at `release_preflight.protected_observations` through the existing owners before merge. Never replace it with an environment pass flag, a PR archive, manually submitted observations or a new trust root.
+4. An authorized release administrator must verify `POCKETLAB_RELEASE_ROOT_VERSION` separately. It was absent in the historical #663 attempt. No current setting is assumed. The protected environment still needs authoritative readers for current independent qualifications, durable trust state and revocable sign/publish decisions. Implement that join through the existing owners only in the Workstream 3 follow-up. Never replace it with an environment pass flag, a PR archive, manually submitted observations or a new trust root.
 5. Installation and activation stay under the existing separate runtime policy, health, convergence and recovery owners. Readiness cannot request those effects.
 
 ## Independent Phase E runbook {#phase-e-runbook}
@@ -122,7 +122,7 @@ Use a clean dedicated full checkout of the actual published branch. Reconcile PR
 task lite:dev:assurance:receipts:regression
 ```
 
-This single route includes the Q4 synthetic publisher tests. Reuse its results when the source is unchanged. Examine case IDs and actual exits for `tests/dev/test_assurance_receipts.py`, `test_assurance_producers.py`, `test_assurance_ci.py`, `test_assurance_owners.py` and `test_assurance_publisher.py`. Expect valid owner fixtures to qualify only their named scope. Require rejection of resealed inconsistencies, foreign or linked directories, missing members, changed selectors and unbound provider responses. Record failures and skipped controls individually.
+This single route includes the Q4 release-hold boundary test. Reuse its results when the source is unchanged. Examine case IDs and actual exits for `tests/dev/test_assurance_receipts.py`, `test_assurance_producers.py`, `test_assurance_ci.py`, `test_assurance_owners.py` and `test_assurance_release_hold.py`. Expect valid owner fixtures to qualify only their named scope. Require rejection of resealed inconsistencies, foreign or linked directories, missing members, changed selectors and unbound provider responses. Record failures and skipped controls individually.
 
 ### Q2 · Regression and compatibility
 
@@ -159,9 +159,9 @@ task lite:dev:assurance:readiness:checklist -- --base "$BASE" --candidate HEAD -
 
 Read the Python CLI exit separately if Task wraps failures. Readiness returns 0 for a ready scope, 1 for an unresolved decision and 2 for rejected input or an unavailable observation. Verify the actual receipt identity, outcome, target, counts, first attempt, cleanup and compatibility. Confirm blockers, aggregate and actions agree. Time the local and network paths separately. Report unobservable or deferred scopes. No target blocker count is expected. Check that only explicit CI lookup used the network and only requested exports wrote convenience reports. If Q5 changes the candidate, repeat on the final candidate with fresh evidence.
 
-### Q4 · Protected boundary with fixtures only
+### Q4 · Protected boundary with release hold only
 
-For isolated reruns use `.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/dev/test_assurance_publisher.py`. Review the real protected workflow step order alongside the tests. Require synthetic positive decisions at each stage, a second observation before effects and denial for wrong targets, wrong purpose, swapped bytes, expiry, revocation, missing history or trust. Confirm the current production adapter refuses and no subprocess signs, publishes or activates. Do not run `lite:check:release`, `lite:release:dry-run` or the release workflow.
+For the narrowed branch use `.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/dev/test_assurance_release_hold.py`. Review the real protected workflow step order and verify that the hold runs before release artifacts or signing material are loaded. The complete publisher boundary tests remain on the Workstream 3 follow-up branch. Confirm the current branch refuses protected execution and no subprocess signs, publishes or activates. Do not run `lite:check:release`, `lite:release:dry-run` or the release workflow.
 
 ### Q5 · Generate and review documentation
 
@@ -189,7 +189,7 @@ Re-read PR metadata, source cleanliness and final identifiers as in Q0. Preserve
 |---|---|
 | Contracts | `contracts/assurance/lane-receipt.schema.json` and `readiness.schema.json` |
 | Developer scripts under `scripts/dev/lite/` | `assurance_receipts.py`, `assurance_run.py`, `assurance_pytest.py`, `validation_evidence.py`, `run-isolated-runtime-qualification.py`, `assurance_hosted.py`, `assurance_ci.py`, `assurance_owners.py`, `assurance_inputs.py`, `assurance_catalog.py`, `assurance_plan.py`, `assurance_readiness.py`, `assurance.py` |
-| Protected owner in the same directory | `release_preflight.py`, `sign_trusted_release_candidate.py`, `publish_trusted_release.py` |
+| Protected release boundary hold | `release_scope_hold.py`, `.github/workflows/release-dist.yml`, `tests/dev/test_assurance_release_hold.py`; the complete publisher implementation is deferred to Workstream 3 |
 | Routes and jobs | `tasks/Taskfile.lite.yml`, `tasks/Taskfile.docs.yml`, `.vscode/tasks.json`, `.github/workflows/lite-quality.yml`, `.github/workflows/release-dist.yml` |
 | Handbook | `mkdocs.yml`, `architecture/metadata/assurance.yml`, `docs/development/assurance/index.md`, `qualification-e.md` and this guide |
 | Generators | `scripts/docs/assurance_reference.py`, `scripts/docs/knowledge/generate_codebase_map.py` and the source tests listed in Q1–Q2 |
@@ -200,4 +200,4 @@ Expected outputs include `docs/generated/development/assurance/reference.md`, `c
 
 Workstream 2 must reconcile C01–C04 and C07 against the current identity, human WebAuthn decision, trusted time, package and capability evidence. Separately qualify C05 coordinated cutover, C06 durable interruption, restart, approved recovery and preservation of newer writes, C08 ARM64 and secondary-device behavior, C09 live System projections, C10 actual performance misses and C11 final CI. Reconcile actual applicable security coverage in its authorized environment.
 
-Workstream 3 needs independent release administration, protected proof readers, the exact qualified package, SBOM, provenance and purpose-specific Owner decisions. Follow the separate publication, installation, activation, health and recovery owners only after those prerequisites are met. No local fixture or previous release constitutes that evidence.
+Workstream 3 needs the preserved protected publisher implementation, independent release administration and proof readers, the exact qualified package, SBOM, provenance and purpose-specific Owner decisions. Follow the separate publication, installation, activation, health and recovery owners only after those prerequisites are met. No local fixture or previous release constitutes that evidence.

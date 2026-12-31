@@ -24,7 +24,7 @@ components:
   collector: [Task observations, semantic-evidence, local, Records the original command and terminal member, scripts/dev/lite/assurance_run.py]
   custody: [Validation receipts, semantic-durable-state, local, Binds immutable attempts to their owner, scripts/dev/lite/assurance_receipts.py]
   provider: [Hosted evidence reader, brand-github, local, Reconciles the requested run and its actual checkout, scripts/dev/lite/assurance_ci.py]
-  publisher: [Publisher preflight, semantic-decision, local, Requires independent proof before protected effects, scripts/dev/lite/release_preflight.py]
+  publisher: [Publisher boundary hold, semantic-decision, local, Refuses protected effects while Workstream 3 authority is deferred, scripts/dev/lite/release_scope_hold.py]
 map:
   title: Qualification responsibilities
   summary: Local diagnostics feed developer decisions. Only an explicit controller request enters existing storage admission and produces run evidence.

@@ -284,7 +284,7 @@ def resolve_python_import(module: str, tracked: set[str], source: str | None = N
     # same-basename match elsewhere in the repository.
     storage_module = module.startswith(("dev_storage_", "storage_watch", "assurance_")) or module in {
         "security_assurance_runtime_tunnel", "security_assurance_toolchain", "security_assurance",
-        "assurance", "release_preflight", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
+        "assurance", "qualification_controller", "storage_console", "storage_views", "storage_terminal", "storage_report",
         "storage_productivity", "storage_observations", "storage_insights", "storage_catalog",
     }
     if source and source.startswith("scripts/dev/lite/") and (storage_module or module in {"release_source_package", "release_source_sbom", "docs_scratch_lifecycle"}):

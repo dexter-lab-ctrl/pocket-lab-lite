@@ -229,7 +229,7 @@ def test_receipt_inputs_topology_and_routes(tracked):
                  "POCKETLAB_LANE_RECEIPTS=1", "lite:dev:assurance:receipts:regression"):
         assert text in page
     assert docs.GUIDE + "qualification-receipts.md" in source.digests
-    for name in (docs.LANE_SCHEMA, docs.CI, "scripts/dev/lite/release_preflight.py"):
+    for name in (docs.LANE_SCHEMA, docs.CI, "scripts/dev/lite/release_scope_hold.py"):
         assert name in source.digests
         with pytest.raises(ValueError):
             docs.receipt_reference(Sources(tracked - {name}))
