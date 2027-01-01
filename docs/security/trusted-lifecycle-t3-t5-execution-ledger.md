@@ -593,3 +593,82 @@ interruption/startup reconciliation, separately authorized recovery,
 newer-write preservation and live backend-projected physical System UI
 evidence. Production activation, release publication, merge and auto-merge
 remain disabled.
+
+### Workstream 2 T0–T5 qualification and residual closure — 2027-01-01
+
+This section records the bounded Workstream 2 execution requested for the
+current repository state. Earlier sections are historical and remain
+unchanged. Source, fixture, mocked UI, isolated-runtime, physical and hosted
+CI evidence are not interchangeable.
+
+#### Candidate and authority boundary
+
+| Item | Observed value | Status |
+|---|---|---|
+| Repository | `dexter-lab-ctrl/pocket-lab-lite` | VERIFIED |
+| Base/current source candidate at qualification start | `f1c8eeec5425ec5290d2f1f97e00743ab9eea24f` | VERIFIED |
+| Candidate tree | `6d96ecbcd150792dc0616e4bd2af8b8910687294` | VERIFIED |
+| Branch | `feat/trusted-lifecycle-t0-t5-qualification-closure` | VERIFIED |
+| Starting worktree | Clean native WSL2 checkout | VERIFIED |
+| Workstream 1 baseline | PR #686 is included at the candidate | VERIFIED |
+| Production, release, signing, publication, installation, activation and merge | Not performed or authorized | VERIFIED boundary |
+| Physical ARM64/Termux and live System UI | No precise Owner approval or contained device lane available | BLOCKED / DEFERRED |
+
+The execution used one sequential primary agent and preserved existing
+qualification processes, retained Workstream 1 evidence and developer
+storage. No credentials, trust roots, normal Server Phone runtime, NAS,
+production PM2 state or destructive cleanup were touched.
+
+#### Executed evidence
+
+| Lane or check | Result | Evidence boundary |
+|---|---|---|
+| `task lite:lifecycle:backend` | `21 passed, 1 warning` | Backend contract/fixture evidence; not live lifecycle proof |
+| `task lite:lifecycle:t3-t5-package` | `141 passed, 1 warning`; supported `trust` receipt `2d421c35446833e08c860bb3` | Exact candidate/tree, isolated Dev-PC package/time/policy/runtime source qualification |
+| `task lite:lifecycle:regression` | `60 passed, 1 warning`; supported `migration` receipt `d6b5b67e5905f9c63d36dd38` | Exact candidate/tree, migration/restore/OPA/native-release regression |
+| Trusted Lifecycle component tests | `17 passed` | Frontend component evidence only |
+| Mocked desktop/mobile Playwright lane | `12 passed` after retrying with a short owned temporary path | Mocked UI only; no live backend or physical claim |
+| Coordinated runtime/controller source and fixture tests | `101 passed` | Source/fixture contract evidence; not C05 or C06 execution evidence |
+| Exact candidate coordinated-runtime preflight | `BLOCKED` before cutover; `cutover=NOT_RUN` | `caddy binary is unavailable`; no cutover or recovery was attempted |
+| M10 readiness readback | `NOT READY — INCOMPLETE/BLOCKED`; `1/19` mandatory verified; `17` missing, `7` deferred, `3` not assessed, `1` partial | Hosted CI, Owner, runtime and full-lane obligations remain distinct |
+
+Both supported receipts are `assurance-lane-receipt/v1`, clean and stable,
+with `execution_authorization=false`, zero failed/blocked cases and their
+candidate and tree bound to the values above. They do not establish Owner
+approval, production signing, activation, hosted CI or physical-runtime
+qualification.
+
+#### C01–C11 disposition for this campaign
+
+| Gate | Current disposition | Residual or boundary |
+|---|---|---|
+| C01 | VALIDATED — ISOLATED/SOURCE-SCOPED | Exact source identity and isolated contract checks are present; live multi-process identity evidence is not claimed. |
+| C02 | BLOCKED — OWNER ACTION REQUIRED | No fresh purpose-bound human WebAuthn/Owner evidence was performed. |
+| C03 | VALIDATED — ISOLATED | Trusted-time and lifecycle source/fixture checks passed; independent Owner/runtime acceptance remains open. |
+| C04 | VALIDATED — ISOLATED | Package, migration and provenance-related checks passed; no release artifact publication or independent release-owner acceptance occurred. |
+| C05 | BLOCKED — PRE-CUTOVER | The exact native preflight stopped because Caddy was unavailable; `cutover=NOT_RUN`. No fixture or source result is promoted to live cutover evidence. |
+| C06 | NOT RUN / OPEN | No actual interruption, durable reconciliation, recovery and newer-write execution was performed. |
+| C07 | VALIDATED — ISOLATED | Policy/capability allow/deny, expiry, revocation and replay source/fixture checks passed; no production capability activation occurred. |
+| C08 | BLOCKED — PRECISE OWNER APPROVAL REQUIRED | ARM64/Termux and the required physical/two-host lane were not authorized or available. |
+| C09 | BLOCKED — PRECISE OWNER APPROVAL REQUIRED | No live backend-projected System UI readback was performed; mocked UI remains separate. |
+| C10 | DEFERRED / BLOCKED | Matched physical performance and attribution were not run; no optimization or threshold relaxation was performed. |
+| C11 | PARTIAL / OPEN | This ledger and local receipts are recorded; final generated-doc checks, exact-head hosted CI and independent Owner review remain. |
+
+The preflight harness failed closed and retained its qualification-owned root
+because cleanup custody was unresolved (`root_removed=false`,
+`p4_root_disposition=shutdown-unresolved`). No run-owned processes remained
+after the blocked preflight. The retained scratch/evidence is not a reason to
+claim cleanup or physical storage reclamation.
+
+#### Final disposition and handover
+
+**PARTIAL / NOT READY — OWNER REVIEW REQUIRED.** The candidate demonstrates
+strong current source, isolated package/migration/regression and mocked UI
+evidence, but the mandatory trusted lifecycle closure is not complete. C05
+and C06 remain unproven, C02/C08/C09/C10 require separate Owner/device
+authority, hosted exact-head CI is still absent, and release/signing/
+publication/installation/activation plus T6/T7, P6 and P7 remain out of
+scope. The next authorized step is an Owner-reviewed contained runtime/device
+qualification with Caddy and the required independent evidence, followed by
+exact-head CI reconciliation. No merge or release is authorized by this
+section.
