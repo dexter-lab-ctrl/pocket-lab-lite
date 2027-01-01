@@ -141,6 +141,14 @@
       "problemMatcher": []
     },
     {
+      "label": "Pocket Lab Lite · Assurance: Exact lane receipt regression",
+      "detail": "Exercise synthetic owner and protected preflight contracts offline.",
+      "type": "process",
+      "command": "task",
+      "args": ["lite:dev:assurance:receipts:regression"],
+      "problemMatcher": []
+    },
+    {
       "label": "Pocket Lab Lite · Assurance: Console",
       "detail": "Discover assurance routes without executing them",
       "type": "process",

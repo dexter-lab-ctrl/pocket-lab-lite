@@ -535,6 +535,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "playwright.config.ts",
+        "scripts/dev/lite/assurance_run.py",
         "scripts/dev/lite/dev_storage_browser.py",
         "scripts/dev/lite/run-playwright-mocked.sh",
         "scripts/dev/lite/run-ui-performance-qualified.py",
@@ -4659,6 +4660,7 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "Taskfile.yml",
+        "scripts/dev/lite/assurance_run.py",
         "scripts/dev/lite/task_runtime.py"
       ],
       "safe_default": "source-defined or empty",
@@ -5418,6 +5420,25 @@
         "scripts/dev/check-lite-production-gate-server-phone.sh"
       ],
       "safe_default": "python3",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_GATE_RECEIPT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_run.py",
+        "scripts/dev/lite/validation_evidence.py"
+      ],
+      "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
       "wsl2": true
     },
@@ -7141,6 +7162,26 @@
       "restart_required": "component-dependent",
       "runtime_readers": [
         "scripts/dev/benchmark-lite-control-plane-sqlite.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "POCKETLAB_LANE_RECEIPTS",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_run.py",
+        "scripts/dev/lite/run-isolated-runtime-qualification.py",
+        "scripts/docs/assurance_reference.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",
@@ -15861,6 +15902,25 @@
         "scripts"
       ],
       "deprecated_aliases": [],
+      "name": "POCKETLAB_PYTEST_RECEIPT",
+      "production": true,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_pytest.py",
+        "scripts/dev/lite/assurance_run.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
       "name": "POCKETLAB_QLI_EGRESS_LAUNCHER_SHA256",
       "production": true,
       "required": false,
@@ -22116,6 +22176,24 @@
         "scripts/dev/lite/coordinated_runtime_promotion.py",
         "scripts/dev/lite/publish_trusted_release.py",
         "scripts/dev/lite/sign_trusted_release_candidate.py"
+      ],
+      "safe_default": "source-defined or empty",
+      "secret_classification": "configuration",
+      "wsl2": true
+    },
+    {
+      "allowed_values": "source-defined",
+      "android_termux": true,
+      "component": [
+        "scripts"
+      ],
+      "deprecated_aliases": [],
+      "name": "SOURCE_CHANGED",
+      "production": false,
+      "required": false,
+      "restart_required": "component-dependent",
+      "runtime_readers": [
+        "scripts/dev/lite/assurance_receipts.py"
       ],
       "safe_default": "source-defined or empty",
       "secret_classification": "configuration",

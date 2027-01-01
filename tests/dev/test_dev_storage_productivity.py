@@ -252,6 +252,7 @@ def test_editor_tasks_are_explicit_and_portable():
         "lite:dev:assurance:readiness",
         "lite:dev:assurance:readiness:checklist",
         "lite:dev:assurance:readiness:regression",
+        "lite:dev:assurance:receipts:regression",
     }
     assurance_args = {
         "lite:dev:assurance:results": ["--", "--report", "playwright"],

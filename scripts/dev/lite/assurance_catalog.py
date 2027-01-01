@@ -162,3 +162,19 @@ def catalog(root=ROOT):
                      "registered": bool(spec and not spec["internal"] and
                                         (spec["commands"] or spec["deps"]))})
     return rows, digests
+
+
+# Shared obligations only. Each authority verifies its own observations.
+RELEASE_REQUIREMENTS = (
+    {"id": "artifact:source-package", "kind": "artifact", "scope": "reproducible source package", "owner": "release package owner", "origin": "scripts/dev/lite/release_source_package.py", "route": "lite:release:dry-run", "mandatory": ("release",), "owner_only": False},
+    {"id": "artifact:sbom", "kind": "artifact", "scope": "bound SBOM", "owner": "release package owner", "origin": "scripts/dev/lite/release_source_sbom.py", "route": "lite:release:dry-run", "mandatory": ("release",), "owner_only": False},
+    {"id": "provenance:source", "kind": "lifecycle", "scope": "source/build provenance", "owner": "release trust owner", "origin": "scripts/dev/lite/prepare_trusted_release_candidate.py", "route": "lite:lifecycle:t3-t5-package", "mandatory": ("release",), "owner_only": True},
+    {"id": "lifecycle:trusted-release", "kind": "lifecycle", "scope": "trusted lifecycle T0-T5", "owner": "release trust owner", "origin": "scripts/dev/lite/sign_trusted_release_candidate.py", "route": "lite:lifecycle:t3-t5-package", "mandatory": ("release",), "owner_only": True},
+    {"id": "lifecycle:migration-rollback", "kind": "lifecycle", "scope": "migration and rollback", "owner": "release lifecycle owner", "origin": "scripts/dev/lite/release_artifact_check.py", "route": "lite:lifecycle:regression", "mandatory": ("release",), "owner_only": True},
+    {"id": "security:coverage", "kind": "security", "scope": "applicable security controls", "owner": "security assurance owner", "origin": "scripts/dev/lite/assurance_controls.py", "route": "lite:security:assurance:check", "mandatory": ("release",), "owner_only": False},
+    {"id": "platform:native", "kind": "native", "scope": "Android/Termux and ARM64", "owner": "device runtime owner", "origin": "scripts/dev/lite/qualify-system-health-android-ui.mjs", "route": "lite:test:android", "mandatory": ("release",), "owner_only": True},
+    {"id": "performance:matched-baseline", "kind": "native", "scope": "matched physical performance", "owner": "performance owner", "origin": "src/performance/litePerformanceBudget.js", "route": "lite:ui:perf:qualified", "mandatory": ("release",), "owner_only": True},
+    {"id": "owner:approval", "kind": "approval", "scope": "independent Owner acceptance", "owner": "Owner", "origin": "existing release approval contract", "route": None, "mandatory": ("release",), "owner_only": True},
+)
+
+QUALITY_JOBS = ("isolated-devpc-qualification", "quick-and-docs", "ui-performance-qualification")

@@ -52,7 +52,7 @@
       "properties": {
         "mode": {"enum": ["OFFLINE", "AUTHENTICATED_CI", "OWNER_REPORT", "MIXED", "AUTHENTICATED_CI_UNAVAILABLE"]},
         "network": {"enum": ["NOT_REQUESTED", "GH_API_READ_ONLY"]},
-        "selectors": {"type": "array", "items": {"type": "string", "maxLength": 160}, "maxItems": 4, "uniqueItems": true},
+        "selectors": {"type": "array", "items": {"type": "string", "maxLength": 160}, "maxItems": 7, "uniqueItems": true},
         "sources": {"type": "array", "items": {"$ref": "#/$defs/collection_source"}, "maxItems": 8},
         "errors": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,95}$"}, "maxItems": 16, "uniqueItems": true}
       }
@@ -78,7 +78,7 @@
         "head_branch": {"type": ["string", "null"], "maxLength": 160},
         "pull_request": {"type": ["integer", "null"], "minimum": 1, "maximum": 1000000000},
         "scope": {"type": "string", "maxLength": 160},
-        "jobs": {"type": "array", "items": {"$ref": "#/$defs/collection_job"}, "maxItems": 16}
+        "jobs": {"type": "array", "items": {"$ref": "#/$defs/collection_job"}, "maxItems": 32}
       }
     },
     "collection_job": {
@@ -89,7 +89,14 @@
         "name": {"type": "string", "maxLength": 160},
         "status": {"type": ["string", "null"], "maxLength": 64},
         "conclusion": {"type": ["string", "null"], "maxLength": 64},
-        "checkout": {"enum": ["EXACT_CANDIDATE", "SYNTHETIC_MERGE", "UNKNOWN"]},
+        "attempt": {"type":"integer","minimum":1,"maximum":32},
+        "artifact_id": {"type":"string","pattern":"^[0-9]{1,20}$"},
+        "package_digest": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+        "checkout_commit": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "checkout_tree": {"type":"string","pattern":"^[a-f0-9]{40}$"},
+        "pending": {"type":"integer","minimum":0,"maximum":96},
+        "lane_results": {"type":"object","maxProperties":32,"propertyNames":{"pattern":"^[a-z-]{1,48}$"},"additionalProperties":{"enum":["VERIFIED","FAILED","BLOCKED","PARTIAL","CANCELLED","INCOMPATIBLE"]}},
+        "checkout": {"enum": ["EXACT_CANDIDATE", "SYNTHETIC_MERGE", "PR_INTEGRATION", "UNKNOWN"]},
         "scope": {"enum": ["COMPLETE", "INCOMPLETE", "MISSING", "PARTIAL"]},
         "disposition": {"enum": ["VERIFIED", "FAILED", "BLOCKED", "MISSING", "STALE", "INCOMPATIBLE", "PARTIAL", "ENVIRONMENT_PARTIAL", "DEFERRED", "NOT_APPLICABLE", "NOT_ASSESSED", "REVIEW_NEEDED", "UNKNOWN"]}
       }
@@ -139,6 +146,7 @@
             "source_commit": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
             "source_tree": {"type": ["string", "null"], "pattern": "^[a-f0-9]{40}$"},
             "profile": {"type": "string", "maxLength": 64},
+            "size": {"type":"integer","minimum":1,"maximum":2147483648},
             "relationship": {"type": "string", "maxLength": 96}
           }
         }
@@ -172,6 +180,10 @@
         "observed_at": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
         "freshness": {"enum": ["CURRENT", "STALE", "UNKNOWN"]},
         "compatibility": {"enum": ["COMPATIBLE", "INCOMPATIBLE", "UNKNOWN"]},
+        "evidence_class": {"enum":["PR_INTEGRATION","EXACT_CANDIDATE","ARTIFACT_BOUND","FIXTURE","UNKNOWN"]},
+        "hosted": {"type":"boolean"},
+        "producer_attempt": {"type":"integer","minimum":1,"maximum":32},
+        "counts":{"type":"object","required":["selected","required","passed","failed","skipped","blocked"],"maxProperties":6,"additionalProperties":{"type":"integer","minimum":0,"maximum":8192}},
         "completeness": {"enum": ["COMPLETE", "PARTIAL", "UNKNOWN"]},
         "original_outcome": {"type": ["string", "null"], "maxLength": 64},
         "attempt": {"type": ["integer", "null"], "minimum": 1, "maximum": 32},

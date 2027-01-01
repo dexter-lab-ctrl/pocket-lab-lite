@@ -122,6 +122,12 @@ def run_record(name: str, validation_dir: Path, command: list[str], artifact_pat
         payload["p4_source_tree"] = exact_before[1] if exact else None
         payload["p4_source_identity_stable"] = exact
     write_json(commands_dir / f"{name}.json", payload)
+    if managed and os.environ.get("POCKETLAB_GATE_RECEIPT"):
+        try:
+            from assurance_run import gate_step
+            gate_step(canonical.parents[1], payload)
+        except (ImportError, OSError, ValueError, KeyError, TypeError, RuntimeError):
+            print("WARNING gate member unavailable", file=sys.stderr)
     # A separately owned, compact observation does not expose raw tool output.
     if managed:
         try:

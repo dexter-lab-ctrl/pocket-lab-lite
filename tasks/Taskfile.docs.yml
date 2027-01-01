@@ -540,6 +540,11 @@ tasks:
     desc: Strict combined documentation, schema, runtime, diagram, contract, safety, and MkDocs gate
     deps: [lite:dev:scratch:prepare]
     cmds:
+      - '{{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py docs{{else}}task lite:docs:check:steps{{end}}'
+
+  lite:docs:check:steps:
+    desc: Execute the ordered strict checks owned by lite:docs:check
+    cmds:
       - task: lite:docs:tools:check
       - task: lite:docs:security-assurance:check
       - task: lite:contracts:check

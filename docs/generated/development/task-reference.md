@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 16004b1ef60f475e54011951f1f9ed8c58eddbc9f17ee90e005eaa2f34cdb58b
+source_fingerprint: b343887948460108df1affc1f67c802370b17f13e82822773efca221a1a9a09a
 schema_revision: 1
 validation_status: generated
 ---
@@ -67,6 +67,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:dev:assurance:readiness:compare`
 - `lite:dev:assurance:readiness:explain`
 - `lite:dev:assurance:readiness:regression`
+- `lite:dev:assurance:receipts:regression`
 - `lite:dev:assurance:regression`
 - `lite:dev:assurance:remote:doctor`
 - `lite:dev:assurance:remote:plan`
@@ -280,6 +281,7 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:bootstrap`
 - `lite:docs:capabilities`
 - `lite:docs:check`
+- `lite:docs:check:steps`
 - `lite:docs:codebase-map:check`
 - `lite:docs:codebase-map:generate`
 - `lite:docs:configuration`
@@ -644,26 +646,26 @@ The root Taskfile uses included Lite task files and separates quick, full, relea
 - `lite:docs:architecture:check` → `lite:docs:architecture:validate`
 - `lite:docs:architecture:generate` → `lite:docs:architecture:icons:check`
 - `lite:docs:architecture:validate` → `lite:docs:architecture:icons:check`
-- `lite:docs:check` → `lite:contracts:check`
 - `lite:docs:check` → `lite:dev:scratch:prepare`
-- `lite:docs:check` → `lite:docs:architecture:check`
-- `lite:docs:check` → `lite:docs:assurance:check`
-- `lite:docs:check` → `lite:docs:backend-tests`
-- `lite:docs:check` → `lite:docs:codebase-map:check`
-- `lite:docs:check` → `lite:docs:development:check`
-- `lite:docs:check` → `lite:docs:diagrams:check`
-- `lite:docs:check` → `lite:docs:enterprise:check`
-- `lite:docs:check` → `lite:docs:health:check`
-- `lite:docs:check` → `lite:docs:intelligence:check`
-- `lite:docs:check` → `lite:docs:knowledge:check`
-- `lite:docs:check` → `lite:docs:parity:check`
-- `lite:docs:check` → `lite:docs:platform:check`
-- `lite:docs:check` → `lite:docs:production:check`
-- `lite:docs:check` → `lite:docs:runtime-network:check`
-- `lite:docs:check` → `lite:docs:runtime:check`
-- `lite:docs:check` → `lite:docs:security-assurance:check`
-- `lite:docs:check` → `lite:docs:storage:check`
-- `lite:docs:check` → `lite:docs:tools:check`
+- `lite:docs:check:steps` → `lite:contracts:check`
+- `lite:docs:check:steps` → `lite:docs:architecture:check`
+- `lite:docs:check:steps` → `lite:docs:assurance:check`
+- `lite:docs:check:steps` → `lite:docs:backend-tests`
+- `lite:docs:check:steps` → `lite:docs:codebase-map:check`
+- `lite:docs:check:steps` → `lite:docs:development:check`
+- `lite:docs:check:steps` → `lite:docs:diagrams:check`
+- `lite:docs:check:steps` → `lite:docs:enterprise:check`
+- `lite:docs:check:steps` → `lite:docs:health:check`
+- `lite:docs:check:steps` → `lite:docs:intelligence:check`
+- `lite:docs:check:steps` → `lite:docs:knowledge:check`
+- `lite:docs:check:steps` → `lite:docs:parity:check`
+- `lite:docs:check:steps` → `lite:docs:platform:check`
+- `lite:docs:check:steps` → `lite:docs:production:check`
+- `lite:docs:check:steps` → `lite:docs:runtime-network:check`
+- `lite:docs:check:steps` → `lite:docs:runtime:check`
+- `lite:docs:check:steps` → `lite:docs:security-assurance:check`
+- `lite:docs:check:steps` → `lite:docs:storage:check`
+- `lite:docs:check:steps` → `lite:docs:tools:check`
 - `lite:docs:enterprise:check` → `lite:docs:ia:check`
 - `lite:docs:generate` → `lite:contracts:generate`
 - `lite:docs:generate` → `lite:docs:architecture:generate`

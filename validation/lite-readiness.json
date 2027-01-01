@@ -150,7 +150,7 @@
     "status": "validation contract documented; local PASS is not claimed"
   },
   "metadata": {
-    "aggregate_fingerprint": "58997ebc0aec4a31471194bee9dca27b6b573d7a16147ba329c2018c8e14e81b",
+    "aggregate_fingerprint": "9c69b06aa0b725e2aaf07598a211bd23d8f00b91458e27e31992d0ef406c5cdf",
     "baseline_identity": null,
     "generated": true,
     "generated_at": "uncommitted",
@@ -164,7 +164,7 @@
       "contracts/metadata/documentation-platform.json": "a651a8a7166693b94804433536693a7f58f1563d15d0fd17172435c1c357418f",
       "contracts/metadata/identity-rules-reason-code-overrides.json": "b7a3f249e30c6b29db8bf4b2d65e54d0b5ea15108fedf22be5f314b0fc1f486e",
       "scripts/dev/lite/run-gate.sh": "81b2d42dbbb265fbc31dc28ec7f87c77a863a4d3bfa9586a9875a4aeb30e7ee1",
-      "scripts/dev/lite/validation_evidence.py": "1291e2e961f1e969e518b9430ec70eb36f9d2681d3e306d50fd1d33242147c7c",
+      "scripts/dev/lite/validation_evidence.py": "9e429a4ddc307d5f4a26a44de183a98a48711ea29d24aeb41a7481aadf4b43c3",
       "scripts/docs/lite/generate_platform_catalogs.py": "8c22c165f58d525df8faf67e96a84ddff8a0b118b4b036d1faab0715c3a21f6e"
     },
     "validation_state": "documented"

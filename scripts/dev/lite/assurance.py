@@ -53,7 +53,7 @@ def options(args):
     parser.add_argument("--base", default="HEAD~1")
     parser.add_argument("--candidate", default="HEAD")
     parser.add_argument("--ci-run")
-    parser.add_argument("--owner")
+    parser.add_argument("--owner", action="append")
     parser.add_argument("--lane", choices=[row.id for row in LANES], default=None)
     parser.add_argument("--shell", choices=("bash", "zsh"), default="bash")
     parser.add_argument("--as-of")
@@ -104,11 +104,13 @@ def options(args):
         flags = [v.split("=", 1)[0] for v in args[1:] if v.startswith("-")]
         allowed = {"--base", "--candidate", "--details", "--format", "--intent", "--as-of",
                    "--export", "--run", "--baseline-run", "--ci-run", "--owner"}
-        if set(flags) - allowed or len(flags) != len(set(flags)):
+        single = [flag for flag in flags if flag != "--owner"]
+        if set(flags) - allowed or len(single) != len(set(single)):
             parser.error("unsupported readiness selector")
         if parsed.ci_run and not CI_RUN_SELECTOR.fullmatch(parsed.ci_run):
             parser.error("invalid CI run selector")
-        if parsed.owner and not OWNER_SELECTOR.fullmatch(parsed.owner):
+        if parsed.owner and (len(parsed.owner) > 6 or len(set(parsed.owner)) != len(parsed.owner)
+                             or not all(OWNER_SELECTOR.fullmatch(key) for key in parsed.owner)):
             parser.error("invalid fixed owner selector")
         if parsed.command == "readiness:compare" and bool(parsed.run) != bool(parsed.baseline_run):
             parser.error("comparison requires both report IDs")
@@ -342,6 +344,8 @@ def render(view, report, details):
         for key in MENU:
             view.line("task " + PREFIX + ":" + key, "info")
         if report["command"] == "help" or details:
+            view.line("Exact lane fixtures | task lite:dev:assurance:receipts:regression")
+            view.line("Readiness | --owner lanes:current | --owner package:current | optional --ci-run RUN_ID")
             for row in report["routes"]:
                 view.field(row["id"], row["task"] if row["registered"] else "UNREGISTERED")
                 view.line(f"{row['scope']} | {row['effect']} | needs {' '.join(row['requires'])}"

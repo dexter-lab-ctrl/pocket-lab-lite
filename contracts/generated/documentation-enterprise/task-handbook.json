@@ -8274,6 +8274,52 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
+        "{{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py docs{{else}}task lite:docs:check:steps{{end}}"
+      ],
+      "dependencies": [
+        "lite:dev:scratch:prepare"
+      ],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
+      "example_invocation": "task lite:docs:check",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "generated drift"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "scripts/dev/lite/assurance_run.py"
+      ],
+      "name": "lite:docs:check",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Strict combined documentation, schema, runtime, diagram, contract, safety, and MkDocs gate",
+      "related_tasks": [
+        "lite:dev:scratch:prepare"
+      ],
+      "repository_mutation": false,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": false,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.docs.yml",
+      "validation_outcome": "gate-defined",
+      "workflow_group": "Documentation loop"
+    },
+    {
+      "aliases": [],
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
         "task lite:docs:tools:check",
         "task lite:docs:security-assurance:check",
         "task lite:contracts:check",
@@ -8296,11 +8342,9 @@
         "{{.PYTHON}} -m mkdocs build --strict",
         "task lite:docs:runtime-network:check"
       ],
-      "dependencies": [
-        "lite:dev:scratch:prepare"
-      ],
+      "dependencies": [],
       "environment": [],
-      "example_invocation": "task lite:docs:check",
+      "example_invocation": "task lite:docs:check:steps",
       "expected_runtime_class": "heavy-dev",
       "failure_modes": [
         "dependency task failure",
@@ -8312,13 +8356,12 @@
       "inputs": [
         "scripts/docs/sqlite/generate_schemaspy.py"
       ],
-      "name": "lite:docs:check",
+      "name": "lite:docs:check:steps",
       "outputs": [],
       "promotes_evidence": false,
-      "purpose": "Strict combined documentation, schema, runtime, diagram, contract, safety, and MkDocs gate",
+      "purpose": "Execute the ordered strict checks owned by lite:docs:check",
       "related_tasks": [
         "lite:contracts:check",
-        "lite:dev:scratch:prepare",
         "lite:docs:architecture:check",
         "lite:docs:assurance:check",
         "lite:docs:backend-tests",
@@ -12293,12 +12336,14 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "bash scripts/dev/lite/run-gate.sh full"
+        "{{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py full{{else}}bash scripts/dev/lite/run-gate.sh full{{end}}"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
       ],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:check",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -12309,6 +12354,7 @@
       "generated_artifacts": [],
       "implementation_status": "implemented",
       "inputs": [
+        "scripts/dev/lite/assurance_run.py",
         "scripts/dev/lite/run-gate.sh"
       ],
       "name": "lite:check",
@@ -12467,10 +12513,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py product-review {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding tests/backend/test_lite_security_assurance_360.py::test_runtime_360_deep_provenance_stays_fixed_and_explicit tests/backend/test_lite_security_assurance_360.py::test_browser_adapter_exposes_only_registered_suite_cli_and_fixed_targets tests/backend/test_lite_runtime_identity.py::test_advanced_signed_preflight_projects_only_current_source tests/backend/test_lite_security_assurance_controls.py::test_caddy_probe_requires_harness_namespace_denial tests/backend/test_lite_release_provenance.py::test_advanced_provenance_is_bound_to_candidate tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_operator_object_scope tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_exception_expiry tests/backend/test_lite_policy_approvals_p3_1.py::test_advanced_fixture_refuses_uncertain_custody tests/backend/test_lite_policy_approvals_p3_1.py::test_app_remove_approval_is_exact_app_action_revision_and_single_use tests/backend/test_lite_fleet_multi_role_invites_governance.py::test_advanced_invite_transition tests/backend/test_lite_identity_rules_authorization.py::test_advanced_session_revocation tests/backend/test_lite_security_assurance.py::test_advanced_terminal_redelivery tests/backend/test_lite_workload_admission.py::test_advanced_admission_does_not_run_cancelled_queue_entry"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -12645,10 +12693,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_trace.py tests/dev/test_assurance_results.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py diagnostics {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_trace.py tests/dev/test_assurance_results.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -12810,10 +12860,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_edge.py tests/dev/test_assurance_performance.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py edge-review {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_edge.py tests/dev/test_assurance_performance.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -13057,10 +13109,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_invariants.py tests/dev/test_assurance_contract.py::test_assurance_diagnostics_never_replace_admission tests/backend/test_lite_harness.py::test_assurance_session_transitions tests/backend/test_lite_harness.py::test_assurance_policy_consumer_preserves_denial tests/backend/test_lite_harness.py::test_default_off_and_production_startup_are_fail_closed tests/backend/test_lite_harness.py::test_session_expiry_revocation_and_principal_revocation_are_immediate tests/backend/test_lite_harness.py::test_bootstrap_rejects_wrong_key_and_forwarded_transport tests/backend/test_lite_command_attention_audit_idempotency.py::test_assurance_event_delivery_state tests/backend/test_lite_sqlite_migrations.py::test_assurance_migration_transitions"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py invariants {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_invariants.py tests/dev/test_assurance_contract.py::test_assurance_diagnostics_never_replace_admission tests/backend/test_lite_harness.py::test_assurance_session_transitions tests/backend/test_lite_harness.py::test_assurance_policy_consumer_preserves_denial tests/backend/test_lite_harness.py::test_default_off_and_production_startup_are_fail_closed tests/backend/test_lite_harness.py::test_session_expiry_revocation_and_principal_revocation_are_immediate tests/backend/test_lite_harness.py::test_bootstrap_rejects_wrong_key_and_forwarded_transport tests/backend/test_lite_command_attention_audit_idempotency.py::test_assurance_event_delivery_state tests/backend/test_lite_sqlite_migrations.py::test_assurance_migration_transitions"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -13516,10 +13570,57 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py tests/dev/test_assurance_readiness.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py"
       ],
       "dependencies": [],
       "environment": [],
+      "example_invocation": "See assurance reference for prerequisites and stdin requirements",
+      "expected_runtime_class": "bounded",
+      "failure_modes": [
+        "dependency task failure",
+        "missing required local tool or evidence",
+        "command failure"
+      ],
+      "generated_artifacts": [],
+      "implementation_status": "implemented",
+      "inputs": [
+        "tests/dev/test_assurance_ci.py",
+        "tests/dev/test_assurance_owners.py",
+        "tests/dev/test_assurance_producers.py",
+        "tests/dev/test_assurance_receipts.py",
+        "tests/dev/test_assurance_release_hold.py"
+      ],
+      "name": "lite:dev:assurance:receipts:regression",
+      "outputs": [],
+      "promotes_evidence": false,
+      "purpose": "Exercise exact lane ownership, checkout scopes and the protected release hold boundary",
+      "related_tasks": [],
+      "repository_mutation": true,
+      "requires_termux": false,
+      "requires_wsl2": false,
+      "runtime_mutation": false,
+      "safe_local": true,
+      "side_effects": {
+        "network_or_external_tools": false,
+        "repository_mutation": true,
+        "runtime_mutation": false
+      },
+      "source": "tasks/Taskfile.lite.yml",
+      "validation_outcome": "not-a-validation-task",
+      "workflow_group": "Release loop"
+    },
+    {
+      "aliases": [],
+      "assurance_reference": "../../development/assurance/reference.md#commands",
+      "audience": "developer",
+      "captures_runtime": false,
+      "commands": [
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py assurance {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py tests/dev/test_assurance_readiness.py tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py"
+      ],
+      "dependencies": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -13530,10 +13631,15 @@
       "generated_artifacts": [],
       "implementation_status": "implemented",
       "inputs": [
+        "tests/dev/test_assurance_ci.py",
         "tests/dev/test_assurance_contract.py",
         "tests/dev/test_assurance_doctor.py",
+        "tests/dev/test_assurance_owners.py",
         "tests/dev/test_assurance_plan.py",
+        "tests/dev/test_assurance_producers.py",
         "tests/dev/test_assurance_readiness.py",
+        "tests/dev/test_assurance_receipts.py",
+        "tests/dev/test_assurance_release_hold.py",
         "tests/docs/test_assurance_reference.py"
       ],
       "name": "lite:dev:assurance:regression",
@@ -13541,19 +13647,19 @@
       "promotes_evidence": false,
       "purpose": "Run bounded offline console, planner, proposal and documentation fixtures",
       "related_tasks": [],
-      "repository_mutation": false,
+      "repository_mutation": true,
       "requires_termux": false,
       "requires_wsl2": false,
       "runtime_mutation": false,
       "safe_local": false,
       "side_effects": {
         "network_or_external_tools": false,
-        "repository_mutation": false,
+        "repository_mutation": true,
         "runtime_mutation": false
       },
       "source": "tasks/Taskfile.lite.yml",
       "validation_outcome": "not-a-validation-task",
-      "workflow_group": "Documentation loop"
+      "workflow_group": "Release loop"
     },
     {
       "aliases": [],
@@ -13643,10 +13749,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py tests/dev/test_assurance_remote_fixture.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py remote-review {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py tests/dev/test_assurance_remote_fixture.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -13809,10 +13917,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_experiments.py tests/backend/test_lite_backend_runtime_promotion.py::test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint tests/backend/test_lite_backend_runtime_promotion.py::test_reconciliation_blocks_missing_malformed_and_linked_journals"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py resilience {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_experiments.py tests/backend/test_lite_backend_runtime_promotion.py::test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint tests/backend/test_lite_backend_runtime_promotion.py::test_reconciliation_blocks_missing_malformed_and_linked_journals"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -14057,10 +14167,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_security.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py security-review {{end}}-m pytest -q -p no:cacheprovider -p pytest_timeout --timeout=45 --timeout-method=thread tests/dev/test_assurance_security.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "See assurance reference for prerequisites and stdin requirements",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -15189,10 +15301,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} -m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py"
+        "{{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py migration {{end}}-m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:lifecycle:regression",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -15315,10 +15429,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py"
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py trust {{end}}-m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:lifecycle:t3-t5-package",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -16300,10 +16416,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/security_assurance.py check"
+        "{{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py registry{{else}}scripts/dev/lite/security_assurance.py check{{end}}"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:security:assurance:check",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -16313,9 +16431,7 @@
       ],
       "generated_artifacts": [],
       "implementation_status": "implemented",
-      "inputs": [
-        "scripts/dev/lite/security_assurance.py"
-      ],
+      "inputs": [],
       "name": "lite:security:assurance:check",
       "outputs": [],
       "promotes_evidence": false,
@@ -17393,12 +17509,14 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONFAULTHANDLER=1 {{.PYTHON}} -m pytest -q -p pytest_timeout --timeout=60 --timeout-method=thread tests/backend/test_lite_api.py tests/backend/test_lite_recovery.py tests/backend/test_lite_security.py tests/backend/test_lite_ux_maturity_contract.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONFAULTHANDLER=1 {{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py backend {{end}}-m pytest -q -p pytest_timeout --timeout=60 --timeout-method=thread tests/backend/test_lite_api.py tests/backend/test_lite_recovery.py tests/backend/test_lite_security.py tests/backend/test_lite_ux_maturity_contract.py"
       ],
       "dependencies": [
         "lite:dev:scratch:prepare"
       ],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:test:backend",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -17518,10 +17636,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "{{.PYTHON}} scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated \"{{.VALIDATION_DIR}}\""
+        "{{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py negative{{else}}scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated \"{{.VALIDATION_DIR}}\"{{end}}"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:test:redaction",
       "expected_runtime_class": "bounded",
       "failure_modes": [
@@ -17535,7 +17655,6 @@
       ],
       "implementation_status": "implemented",
       "inputs": [
-        "scripts/dev/lite/redaction_check.py",
         "src/test/fixtures/generated"
       ],
       "name": "lite:test:redaction",
@@ -17565,10 +17684,12 @@
       "audience": "developer",
       "captures_runtime": false,
       "commands": [
-        "PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py"
+        "PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default \"0\" .POCKETLAB_LANE_RECEIPTS) \"1\"}}scripts/dev/lite/assurance_run.py events {{end}}-m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py"
       ],
       "dependencies": [],
-      "environment": [],
+      "environment": [
+        "POCKETLAB_LANE_RECEIPTS"
+      ],
       "example_invocation": "task lite:test:runtime",
       "expected_runtime_class": "bounded",
       "failure_modes": [

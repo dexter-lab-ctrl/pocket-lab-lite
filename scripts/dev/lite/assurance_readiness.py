@@ -19,7 +19,9 @@ import stat
 import subprocess
 from urllib.parse import urlsplit
 
-from assurance_catalog import CI, DOCS, LANES, PREFIX, ROOT
+from assurance_ci import api as _github_api
+from assurance_owners import OWNER_SELECTOR
+from assurance_catalog import CI, DOCS, LANES, PREFIX, ROOT, RELEASE_REQUIREMENTS
 from assurance_doctor import READ_ERRORS, capacity
 from assurance_plan import INTENTS, JOBS, build as build_plan, schema
 from assurance_source import DIGEST, MAX_REPORT, SHA, canonical, decode, digest, git, read, workspace
@@ -34,7 +36,6 @@ MAX_HISTORY = 16
 MAX_CI_RESPONSE = 2_000_000
 CI_TIMEOUT_SECONDS = 12
 CI_RUN_SELECTOR = re.compile(r"[0-9]{1,20}")
-OWNER_SELECTOR = re.compile(r"(controller|isolated):([0-9a-f]{24})")
 CI_WORKFLOW_NAME = "Pocket Lab Lite quality"
 CI_JOB_SCOPE = {
     "isolated-devpc-qualification": ("Run full isolated candidate qualification",),
@@ -73,12 +74,15 @@ REASONS = {
     "CI_ATTEMPT_INCOMPLETE": "The required CI attempt history is incomplete or ambiguous.",
     "CI_LOOKUP_UNAVAILABLE": "The explicit authenticated CI observation was unavailable; no copied status was accepted.",
     "CI_REPOSITORY_MISMATCH": "The CI run belongs to a different repository than the configured origin.",
-    "CI_RUN_BINDING_INVALID": "The CI run is not bound to the exact pull request candidate and base.",
+    "CI_RUN_BINDING_INVALID": "The run does not match the selected PR and base or exact main candidate.",
     "CI_RUN_NOT_FOUND": "The selected CI run was not found through the authenticated repository owner.",
     "CI_WORKFLOW_MISMATCH": "The CI run is not the repository's current bounded quality workflow.",
+    "CI_ARTIFACT_INVALID": "The run lacks a verifiable, current job artifact or checkout binding.",
+    "PR_INTEGRATION_VERIFIED": "The actual merge checkout passed the integration checks only.",
     "CI_JOB_MISSING": "A required CI job is absent from the selected run.",
     "CI_SCOPE_INCOMPLETE": "The required CI job did not expose its declared terminal gate step.",
     "CI_API_MALFORMED": "The authenticated CI response was malformed or exceeded the bounded contract.",
+    "OWNER_CONFLICT": "Selected owners disagree or have overlapping attempts. Inspect both original records.",
     "OWNER_SELECTOR_INVALID": "The owner selector is not one of the fixed supported owner roots.",
     "OWNER_REPORT_UNAVAILABLE": "The fixed owner report could not be read or adapted.",
     "OWNER_SOURCE_MISMATCH": "The retained owner report is not bound to the exact candidate and tree.",
@@ -279,62 +283,6 @@ def _github_repository(root):
     return path if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", path) else None
 
 
-def _github_api(root, endpoint):
-    """Perform one explicit, bounded, authenticated GitHub API read."""
-    if not re.fullmatch(
-            r"repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/runs/[0-9]{1,20}"
-            r"(?:/jobs\?per_page=100)?", endpoint):
-        raise ValueError("CI_API_MALFORMED")
-    env = os.environ.copy()
-    env.update(GH_PROMPT_DISABLED="1", GH_PAGER="cat", GIT_TERMINAL_PROMPT="0")
-    try:
-        result = subprocess.run(
-            ["gh", "api", endpoint, "--method", "GET",
-             "--header", "Accept: application/vnd.github+json"],
-            cwd=str(root), env=env, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            timeout=CI_TIMEOUT_SECONDS, check=False,
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as exc:
-        raise ValueError("CI_LOOKUP_UNAVAILABLE") from exc
-    if result.returncode != 0:
-        raise ValueError("CI_LOOKUP_UNAVAILABLE")
-    if len(result.stdout) == 0 or len(result.stdout) > MAX_CI_RESPONSE:
-        raise ValueError("CI_API_MALFORMED")
-    try:
-        return decode(result.stdout)
-    except (TypeError, ValueError, json.JSONDecodeError) as exc:
-        raise ValueError("CI_API_MALFORMED") from exc
-
-
-def _ci_job_block(root, job):
-    try:
-        text = read(root, CI, 1_000_000).decode("utf-8")
-    except READ_ERRORS + (UnicodeError,) as exc:
-        raise ValueError("CI_WORKFLOW_MISMATCH") from exc
-    match = re.search(
-        rf"(?ms)^  {re.escape(job)}:\n(.*?)(?=^  [A-Za-z0-9_.-]+:\n|\Z)", text)
-    if not match:
-        raise ValueError("CI_WORKFLOW_MISMATCH")
-    return text, match.group(1)
-
-
-def _ci_checkout_mode(root, job):
-    text, block = _ci_job_block(root, job)
-    if block.count("uses: actions/checkout@") != 1:
-        return "UNKNOWN", digest(text)
-    exact_env = (
-        "CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}" in block
-        and "ref: ${{ env.CANDIDATE_SHA }}" in block
-    )
-    exact_direct = "ref: ${{ github.event.pull_request.head.sha || github.sha }}" in block
-    if exact_env or exact_direct:
-        return "EXACT_CANDIDATE", digest(text)
-    if "ref:" in block:
-        return "UNKNOWN", digest(text)
-    return "SYNTHETIC_MERGE", digest(text)
-
-
 def _ci_timestamp(run, as_of):
     value = run.get("updated_at") or run.get("completed_at")
     parsed = _timestamp(value, as_of=as_of)
@@ -378,143 +326,227 @@ def _ci_receipt(source, intent, run_id, attempt, job, checkout_mode, workflow_di
     }
 
 
+def _project_lane(original, intent, *, hosted=False):
+    start, result = original["start"], original["result"]
+    status = original["status"]
+    return dict(schema_version=RECEIPT_SCHEMA, obligation_id="lane:" + start["lane"],
+                candidate_commit=start["candidate"], candidate_tree=start["tree"], profile=intent,
+                target="devpc", status="PARTIAL" if status == "CANCELLED" else status,
+                observed_at=result["ended"], attempt=1, attempt_history=[],
+                complete=status in ("VERIFIED", "FAILED"), digest=original["digest"],
+                reference=original["identity"], original_outcome=status,
+                terminal="INTERRUPTED" if status == "CANCELLED" else "COMPLETED",
+                cleanup=result["cleanup"], fixture=False, hosted=hosted,
+                counts={key: result[key] for key in ("selected", "required", "passed", "failed", "skipped", "blocked")},
+                evidence_class=start["class"], producer_attempt=start["attempt"])
+
+
 def _collect_ci(root, base, source, intent, as_of, run_id, expected_jobs):
-    """Read one exact PR workflow run through authenticated GitHub tooling."""
-    repository = _github_repository(root)
-    if not repository:
+    import assurance_ci as ci
+    if _github_repository(root) != ci.REPO:
         raise ValueError("CI_REPOSITORY_MISMATCH")
-    run = _github_api(root, f"repos/{repository}/actions/runs/{run_id}")
-    if (str(run.get("id")) != str(run_id)
-            or (run.get("repository") or {}).get("full_name") != repository):
-        raise ValueError("CI_REPOSITORY_MISMATCH")
-    workflow_name = run.get("workflow_name") or run.get("name")
-    if (workflow_name != CI_WORKFLOW_NAME
-            or run.get("path") != CI):
-        raise ValueError("CI_WORKFLOW_MISMATCH")
-    if run.get("event") != "pull_request" or run.get("head_sha") != source.get("candidate_commit"):
+    if not CI_RUN_SELECTOR.fullmatch(run_id) or _identity_status(source)[0] != "VERIFIED":
         raise ValueError("CI_RUN_BINDING_INVALID")
-    attempt = run.get("run_attempt")
-    if type(attempt) is not int or not 1 <= attempt <= 32:
-        raise ValueError("CI_ATTEMPT_INCOMPLETE")
-    pull_requests = run.get("pull_requests")
-    if not isinstance(pull_requests, list) or len(pull_requests) > 32:
-        raise ValueError("CI_RUN_BINDING_INVALID")
-    matched_pr = next((item for item in pull_requests
-                       if isinstance(item, dict)
-                       and (item.get("head") or {}).get("sha") == source.get("candidate_commit")
-                       and (item.get("base") or {}).get("sha") == source.get("base_commit")
-                       and (not base or (item.get("base") or {}).get("ref") == base)), None)
-    if matched_pr is None:
-        raise ValueError("CI_RUN_BINDING_INVALID")
+    endpoint = ci.API + "actions/runs/" + run_id
+    run = _github_api(root, endpoint)
+    number = ci.verify_run(root, source, run_id, run, _github_api)
     observed_at = _ci_timestamp(run, as_of)
-    jobs_value = _github_api(root, f"repos/{repository}/actions/runs/{run_id}/jobs?per_page=100")
-    jobs = jobs_value.get("jobs") if isinstance(jobs_value, dict) else None
-    if not isinstance(jobs, list) or len(jobs) > 100 or any(not isinstance(item, dict) for item in jobs):
-        raise ValueError("CI_API_MALFORMED")
-    by_name = {item.get("name"): item for item in jobs if isinstance(item.get("name"), str)}
-    evidence = {"ci": {}, "_ci_errors": {}}
-    workflow_digest = digest(read(root, CI, 1_000_000))
-    source_record = {
-        "kind": "ci", "owner": "GitHub Actions", "repository": repository,
-        "reference": digest({"run": run, "jobs": jobs}), "observed_at": observed_at,
-        "authenticated": True, "candidate_commit": source.get("candidate_commit"),
-        "candidate_tree": source.get("candidate_tree"), "base_commit": source.get("base_commit"),
-        "workflow": CI_WORKFLOW_NAME, "workflow_path": CI, "event": "pull_request",
-        "head_branch": str(run.get("head_branch", ""))[:160],
-        "pull_request": matched_pr.get("number"), "scope": "hosted exact checkout",
-        "jobs": [],
-    }
-    for job_name in expected_jobs:
-        job = by_name.get(job_name)
-        if job is None:
-            evidence["_ci_errors"]["ci:" + job_name] = "CI_JOB_MISSING"
-            source_record["jobs"].append({"id": None, "name": job_name, "status": "missing",
-                                          "conclusion": None, "checkout": "UNKNOWN",
-                                          "scope": "MISSING", "disposition": "MISSING"})
+    attempt = run["run_attempt"]
+    jobs = ci.index_jobs(run, _github_api(root, endpoint + "/jobs?filter=all&per_page=100"))
+    try:
+        artifacts = _github_api(root, endpoint + "/artifacts?per_page=100")
+    except READ_ERRORS:
+        artifacts = {}
+    definition = ci.definitions(root)
+    evidence = {"ci": {}, "receipts": {}, "_ci_errors": {}}
+    record = dict(kind="ci", owner="GitHub Actions", repository=ci.REPO,
+                  reference=digest([run_id, attempt, observed_at]), observed_at=observed_at,
+                  authenticated=True, candidate_commit=source["candidate_commit"],
+                  candidate_tree=source["candidate_tree"], base_commit=source["base_commit"] if number else None,
+                  workflow=CI_WORKFLOW_NAME, workflow_path=CI, event=run["event"],
+                  head_branch="main" if number is None else None, pull_request=number,
+                  scope="Hosted checkout and task members", jobs=[])
+    for name in expected_jobs:
+        identifier = "ci:" + name
+        job = jobs.get((name, attempt))
+        if not job:
+            evidence["_ci_errors"][identifier] = "CI_JOB_MISSING"
+            record["jobs"].append(dict(id=None, name=name, status="missing", conclusion=None,
+                                       checkout="UNKNOWN", scope="MISSING", disposition="MISSING"))
             continue
-        checkout_mode, _ = _ci_checkout_mode(root, job_name)
-        steps = job.get("steps")
-        scope_ok = isinstance(steps, list) and all(
-            any(isinstance(step, dict) and step.get("name") == marker
-                and step.get("status") == "completed" and step.get("conclusion") == "success"
-                for step in steps)
-            for marker in CI_JOB_SCOPE.get(job_name, ()))
-        reason_code = "EVIDENCE_VERIFIED"
-        status = "VERIFIED"
-        complete = True
-        if checkout_mode != "EXACT_CANDIDATE":
-            status, reason_code, complete = "INCOMPATIBLE", "CI_CHECKOUT_MISMATCH", False
-        elif not scope_ok:
-            status, reason_code, complete = "INCOMPATIBLE", "CI_SCOPE_INCOMPLETE", False
-        elif attempt != 1:
-            status, reason_code, complete = "INCOMPATIBLE", "CI_ATTEMPT_INCOMPLETE", False
-        elif job.get("status") != "completed":
-            status, reason_code, complete = "PARTIAL", "CI_ATTEMPT_INCOMPLETE", False
-        elif job.get("conclusion") != "success":
-            status, reason_code, complete = "FAILED", "CI_ATTEMPT_FAILED", True
-        receipt = _ci_receipt(source, intent, run_id, attempt, job, checkout_mode,
-                              workflow_digest, observed_at, status, reason_code, complete)
-        evidence["ci"]["ci:" + job_name] = receipt
-        source_record["jobs"].append({
-            "id": str(job.get("id", ""))[:32], "name": job_name,
-            "status": str(job.get("status", "UNKNOWN"))[:32],
-            "conclusion": str(job.get("conclusion", "UNKNOWN"))[:32],
-            "checkout": checkout_mode,
-            "scope": "COMPLETE" if scope_ok else "INCOMPLETE",
-            "disposition": status,
-        })
-    return evidence, source_record
+        previous = [jobs.get((name, i)) for i in range(1, attempt)]
+        history = [_normal_status(item.get("conclusion")) if item else "UNKNOWN" for item in previous]
+        role, complete, details = "UNKNOWN", False, {}
+        if job["status"] != "completed" or run["status"] != "completed":
+            status, reason = "PARTIAL", "CI_ATTEMPT_INCOMPLETE"
+        elif not ci.successful(job):
+            status = "FAILED" if job["conclusion"] in ("failure", "timed_out", "startup_failure") else "PARTIAL"
+            reason = "CI_ATTEMPT_FAILED" if status == "FAILED" else "CI_ATTEMPT_INCOMPLETE"
+        elif "UNKNOWN" in history or any(not item or item["status"] != "completed" for item in previous):
+            status, reason = "INCOMPATIBLE", "CI_ATTEMPT_INCOMPLETE"
+        else:
+            try:
+                tasks = ci.verify_steps(root, job, CI_JOB_SCOPE[name])
+                bundle, artifact = ci.artifact_for(root, run, job, artifacts, as_of, _github_api)
+                role = ci.checkout_class(root, run, source, job, bundle, definition, _github_api)
+                records = ci.verified_records(root, job, bundle, role, tasks, as_of)
+                details = dict(artifact_id=str(artifact["id"]), package_digest=digest(bundle),
+                               checkout_commit=bundle["source"]["checkout"],
+                               checkout_tree=bundle["source"]["checkout_tree"],
+                               lane_results={k: v["status"] for k, v in records.items()},
+                               pending=bundle["pending"])
+                complete = True
+                if role == "EXACT_CANDIDATE":
+                    status, reason = "VERIFIED", "EVIDENCE_VERIFIED"
+                    for key, original in records.items():
+                        lane = "lane:" + key
+                        if lane in evidence["receipts"]:
+                            evidence.setdefault("_lane_errors", {})[lane] = "OWNER_CONFLICT"
+                            continue
+                        evidence["receipts"][lane] = _project_lane(original, intent, hosted=True)
+                else:
+                    status, reason = "INCOMPATIBLE", "CI_CHECKOUT_MISMATCH"
+            except ci.ARCHIVE_ERRORS:
+                status, reason, role, complete = "INCOMPATIBLE", "CI_ARTIFACT_INVALID", "UNKNOWN", False
+        receipt = _ci_receipt(source, intent, run_id, attempt, job, role, definition,
+                              observed_at, status, reason, complete)
+        receipt.update(attempt_history=history, evidence_class=role,
+                       reference=digest([run_id, attempt, job["id"], details]))
+        evidence["ci"][identifier] = receipt
+        record["jobs"].append(dict(id=str(job["id"]), name=name, status=job["status"],
+                                   conclusion=job.get("conclusion"), checkout=role,
+                                   scope="COMPLETE" if complete else "PARTIAL",
+                                   disposition=status, attempt=attempt, **details))
+    return evidence, record
 
 
 def _collect_owner(root, source, intent, as_of, selector):
-    match = OWNER_SELECTOR.fullmatch(selector or "")
-    if match is None:
-        raise ValueError("OWNER_SELECTOR_INVALID")
-    kind, key = match.groups()
-    identifier = OWNER_OBLIGATIONS[kind]
-    try:
-        from assurance_inputs import read_owned
-        from assurance_results import adapt
-        raw = read_owned(root, kind, key)
-        report = adapt(root, kind, key, raw)
-    except READ_ERRORS as exc:
-        raise ValueError("OWNER_REPORT_UNAVAILABLE") from exc
-    meta = report.get("meta", {})
-    actual_commit, actual_tree = meta.get("commit"), meta.get("tree")
-    source_record = {
-        "kind": "owner-report", "owner": kind, "repository": "local-fixed-owner-root",
-        "reference": meta.get("receipt"), "observed_at": as_of, "authenticated": False,
-        "candidate_commit": actual_commit if SHA.fullmatch(str(actual_commit or "")) else None,
-        "candidate_tree": actual_tree if SHA.fullmatch(str(actual_tree or "")) else None,
-        "base_commit": None, "workflow": None, "workflow_path": None, "event": "local-owner",
-        "head_branch": None, "pull_request": None, "scope": str(meta.get("target", "unknown"))[:160],
-        "jobs": [],
-    }
-    if (actual_commit != source.get("candidate_commit") or actual_tree != source.get("candidate_tree")):
+    from assurance_owners import (local, package, retained, controller_terminal, require)
+    from assurance_inputs import read_owned, parse_json
+    from assurance_results import adapt
+    if not OWNER_SELECTOR.fullmatch(selector) or _identity_status(source)[0] != "VERIFIED":
         raise ValueError("OWNER_SOURCE_MISMATCH")
-    cases = report.get("cases", {})
-    complete = (meta.get("completeness") == "OBSERVED_SCOPE"
-                and meta.get("original") in ("PASS", "PASSED", "VERIFIED")
-                and bool(cases) and all(item.get("last") == "PASS" for item in cases.values()))
-    status = "VERIFIED" if complete else ("FAILED" if meta.get("original") == "FAIL" else "PARTIAL")
-    reason_code = "EVIDENCE_VERIFIED" if complete else (
-        "EVIDENCE_FAILED" if status == "FAILED" else "OWNER_SCOPE_INCOMPLETE")
-    if not DIGEST.fullmatch(str(meta.get("receipt", ""))):
-        raise ValueError("OWNER_REPORT_UNAVAILABLE")
-    receipt = {
-        "schema_version": RECEIPT_SCHEMA, "obligation_id": identifier,
-        "candidate_commit": source["candidate_commit"], "candidate_tree": source["candidate_tree"],
-        "profile": intent, "target": "devpc", "status": status, "observed_at": as_of,
-        "attempt": 1, "attempt_history": [], "complete": complete,
-        "digest": meta["receipt"], "reference": meta["receipt"],
-        "original_outcome": meta.get("original") or "UNKNOWN",
-        "terminal": "OBSERVED", "cleanup": "OBSERVED" if complete else "PARTIAL",
-        "reason_code": reason_code, "fixture": False,
-    }
-    source_record["jobs"] = [{"id": key, "name": identifier, "status": meta.get("completeness"),
-                               "conclusion": meta.get("original"), "checkout": "EXACT_CANDIDATE",
-                               "scope": "COMPLETE" if complete else "PARTIAL", "disposition": status}]
-    return {"receipts": {identifier: receipt}}, source_record
+    kind, key = selector.split(":", 1)
+    commit, tree = source["candidate_commit"], source["candidate_tree"]
+    result = {"receipts": {}}
+    jobs = []
+
+    def job(identifier, status, reference, original, complete):
+        jobs.append(dict(id=reference[:24], name=identifier, status="observed",
+                         conclusion=original, checkout="EXACT_CANDIDATE",
+                         scope="COMPLETE" if complete else "PARTIAL", disposition=status))
+
+    def typed(identifier, status, reference, original, when, cleanup, target):
+        observed = _timestamp(when, as_of=as_of)
+        require(observed and DIGEST.fullmatch(reference))
+        return dict(schema_version=RECEIPT_SCHEMA, obligation_id=identifier,
+                    candidate_commit=commit, candidate_tree=tree, profile=intent, target=target,
+                    status=status, observed_at=observed.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    digest=reference, reference=reference, attempt=1, attempt_history=[],
+                    complete=status == "VERIFIED", cleanup=cleanup, original_outcome=original,
+                    terminal="OBSERVED", fixture=False, evidence_class="EXACT_CANDIDATE")
+
+    if kind in ("lanes", "isolated"):
+        single = None
+        if kind == "isolated":
+            raw = read_owned(root, kind, key)
+            single = parse_json(raw)["lane_run"]
+            require(re.fullmatch("[a-f0-9]{24}", single))
+        groups, incomplete = local(root, source, as_of, single=single)
+        for lane in sorted(set(groups) | incomplete):
+            identifier = "lane:" + lane
+            attempts = sorted(groups[lane], key=lambda r: (r["result"]["ended"], r["identity"]))
+            if single:
+                require(lane == "isolated" and len(attempts) == 1)
+                from assurance_receipts import opened, load
+                with opened(root, commit, single) as (fd, _):
+                    require(load(fd, "manifest") == {"key": key})
+            if lane in incomplete or len(attempts) > 32:
+                result.setdefault("_lane_errors", {})[identifier] = "OWNER_SCOPE_INCOMPLETE"
+                job(identifier, "PARTIAL", digest([commit, lane]), "INCOMPLETE", False)
+                continue
+            receipt = _project_lane(attempts[-1], intent)
+            receipt["attempt"] = len(attempts)
+            receipt["attempt_history"] = [_normal_status(a["status"]) for a in attempts[:-1]]
+            if any(a["result"]["ended"] >= attempts[-1]["start"]["started"] and
+                   a["status"] != attempts[-1]["status"] for a in attempts[:-1]):
+                receipt.update(status="INCOMPATIBLE", complete=False, absent_fields=["OWNER_CONFLICT"])
+            result["receipts"][identifier] = receipt
+            job(identifier, receipt["status"], receipt["reference"], receipt["original_outcome"], receipt["complete"])
+    elif kind == "package":
+        pair = package(root, source)
+        artifact = typed("artifact:source-package", "VERIFIED", pair["reference"], "VERIFIED",
+                         pair["observed"], "ORIGINAL_OWNER", "release")
+        artifact.update(type="source-tar", source_commit=commit, source_tree=tree, size=pair["size"],
+                        digest=pair["archive"], evidence_class="ARTIFACT_BOUND")
+        result["artifact"] = artifact
+        job(artifact["obligation_id"], "VERIFIED", pair["archive"], "VERIFIED", True)
+        sbom = pair["sbom"]
+        status = {"validated": "VERIFIED", "failed": "FAILED", "skipped": "PARTIAL"}[sbom]
+        proof = typed("artifact:sbom", status, pair["reference"], sbom.upper(), pair["observed"],
+                      "ORIGINAL_OWNER", "release")
+        if sbom == "validated":
+            require(DIGEST.fullmatch(pair["sbom_digest"]))
+            proof.update(digest=pair["sbom_digest"], evidence_class="ARTIFACT_BOUND")
+        result["requirements"] = {"artifact:sbom": proof}
+        job("artifact:sbom", status, pair["reference"], sbom.upper(), status == "VERIFIED")
+    elif kind == "controller":
+        raw = read_owned(root, kind, key)
+        doc = parse_json(raw)
+        report = adapt(root, kind, key, raw)
+        meta = report["meta"]
+        require((meta["commit"], meta["tree"]) == (commit, tree))
+        controller_terminal(root, source, doc)
+        complete = (meta["completeness"] == "OBSERVED_SCOPE" and meta["original"] == "PASS"
+                    and report["cases"] and all(c["last"] == "PASS" for c in report["cases"].values()))
+        status = "VERIFIED" if complete else ("FAILED" if meta["original"] == "FAIL" else "PARTIAL")
+        proof = typed("lane:controller", status, digest(raw), meta["original"], doc["updated_at"],
+                      doc["cleanup"]["status"], "devpc")
+        result["receipts"]["lane:controller"] = proof
+        job("lane:controller", status, digest(raw), meta["original"], bool(complete))
+    else:
+        # M08–09 explicitly declare qualified=false. Preserve observations without
+        # promoting a physical fixture, a single interaction or a worker result.
+        identifier, reference, original, cleanup, when = retained(root, source, selector)
+        status = "FAILED" if original in ("FAIL", "FAILED") else "PARTIAL"
+        proof = typed(identifier, status, reference, original, when, cleanup or "UNKNOWN",
+                      "release" if kind == "security" else "native")
+        proof.update(reason_code="OWNER_SCOPE_INCOMPLETE", evidence_class="UNKNOWN")
+        result["security" if kind == "security" else "requirements"] = {identifier: proof}
+        job(identifier, status, reference, original, False)
+    require(jobs)
+    return result, dict(kind="owner-report", owner=kind, repository="local-fixed-owner-root",
+                        reference=digest(jobs), observed_at=as_of, authenticated=False,
+                        candidate_commit=commit, candidate_tree=tree, base_commit=None,
+                        workflow=None, workflow_path=None, event="local-owner", head_branch=None,
+                        pull_request=None, scope="Single-owner Dev/Test only", jobs=jobs)
+
+
+def _join(evidence, incoming):
+    for group in ("receipts", "security", "requirements", "_lane_errors"):
+        if not incoming.get(group):
+            continue
+        target = evidence.setdefault(group, {})
+        for identifier, row in incoming[group].items():
+            old = target.get(identifier)
+            if group != "_lane_errors" and old and old != row:
+                if (old["reference"] == row["reference"] and old["digest"] == row["digest"]
+                        and old["status"] == row["status"]):
+                    # A single-run selector can also be present in lanes:current.
+                    # Keep the longer corroborated history for that same attempt.
+                    if old["attempt"] != row["attempt"] and min(old["attempt"], row["attempt"]) == 1:
+                        target[identifier] = max((old, row), key=lambda item: item["attempt"])
+                        continue
+                if old["status"] != row["status"] or old["reference"] == row["reference"]:
+                    target[identifier] = dict(old, status="INCOMPATIBLE", complete=False,
+                                              absent_fields=["OWNER_CONFLICT"])
+                    continue
+                # Retain both source references in collection. Prefer authenticated proof.
+                if old.get("hosted") or old["observed_at"] >= row["observed_at"]:
+                    continue
+            target[identifier] = row
+    if "artifact" in incoming:
+        evidence["artifact"] = incoming["artifact"]
 
 
 def collect_evidence(root=ROOT, base="HEAD~1", candidate="HEAD", intent="development", *,
@@ -534,31 +566,34 @@ def collect_evidence(root=ROOT, base="HEAD~1", candidate="HEAD", intent="develop
         try:
             ci_evidence, source_record = _collect_ci(
                 root, base, source, intent, assessed_at, str(ci_run), expected_jobs)
-            evidence.update({"ci": ci_evidence.get("ci", {})})
+            evidence.update(ci_evidence)
             evidence.setdefault("_ci_errors", {}).update(ci_evidence.get("_ci_errors", {}))
             collection["sources"].append(source_record)
             for item in source_record["jobs"]:
                 if item["disposition"] != "VERIFIED":
-                    _add_collection_error(collection, "CI_CHECKOUT_MISMATCH" if item["checkout"] == "SYNTHETIC_MERGE"
-                                          else "CI_SCOPE_INCOMPLETE" if item["scope"] != "COMPLETE"
-                                          else item["disposition"])
-        except ValueError as exc:
-            code = str(exc)
+                    _add_collection_error(collection, "CI_CHECKOUT_MISMATCH" if item["checkout"] == "PR_INTEGRATION"
+                                          else ci_evidence["ci"].get("ci:" + item["name"], {}).get("reason_code", "CI_JOB_MISSING"))
+        except READ_ERRORS as exc:
+            code = str(exc) if str(exc) in REASONS else "CI_LOOKUP_UNAVAILABLE"
             _add_collection_error(collection, code if code in REASONS else "CI_LOOKUP_UNAVAILABLE")
             evidence["_ci_errors"] = {"ci:" + job: code for job in expected_jobs}
             if plan_error:
                 _add_collection_error(collection, "PLAN_UNAVAILABLE")
-    if owner:
-        selectors.append("owner:" + str(owner))
-        if collection["mode"] == "AUTHENTICATED_CI":
+    owners = [owner] if isinstance(owner, str) else owner or []
+    if len(owners) > 6 or len(set(owners)) != len(owners) or not all(
+            OWNER_SELECTOR.fullmatch(x) for x in owners):
+        raise ValueError("OWNER_SELECTOR_INVALID")
+    for owner in sorted(owners):
+        selectors.append("owner:" + owner)
+        if ci_run:
             collection["mode"] = "MIXED"
         else:
             collection["mode"] = "OWNER_REPORT"
         try:
             owner_evidence, source_record = _collect_owner(root, source, intent, assessed_at, owner)
-            evidence.setdefault("receipts", {}).update(owner_evidence.get("receipts", {}))
+            _join(evidence, owner_evidence)
             collection["sources"].append(source_record)
-        except ValueError as exc:
+        except READ_ERRORS as exc:
             _add_collection_error(collection, str(exc) if str(exc) in REASONS else "OWNER_REPORT_UNAVAILABLE")
     collection["selectors"] = selectors
     collection["errors"] = sorted(set(collection["errors"]))
@@ -595,8 +630,12 @@ def _artifact_identity(evidence, source, intent, as_of):
     result = {"status": "VERIFIED", "type": str(artifact.get("type", "artifact"))[:96],
               "digest": value, "source_commit": candidate, "source_tree": tree,
               "profile": intent, "relationship": "EXACT_SOURCE_BINDING"}
-    return result, _evidence_from_receipt(artifact, source, intent, as_of, kind="artifact",
-                                          fallback_status="VERIFIED", reference=ref)
+    proof = _evidence_from_receipt(artifact, source, intent, as_of, kind="artifact", reference=ref)
+    if proof["status"] != "VERIFIED":
+        result.update(status="INCOMPATIBLE", relationship="INVALID")
+    if "size" in artifact:
+        result["size"] = artifact["size"]
+    return result, proof
 
 
 def _normal_status(value):
@@ -604,6 +643,10 @@ def _normal_status(value):
         return "VERIFIED"
     if value in ("FAIL", "FAILED", "FAILURE", "failure", "TIMED_OUT", "STARTUP_FAILURE"):
         return "FAILED"
+    if value in ("startup_failure", "timed_out"):
+        return "FAILED"
+    if value in ("cancelled", "CANCELLED", "skipped", "neutral", "action_required", "stale"):
+        return "STALE" if value == "stale" else "PARTIAL"
     if value in STATUSES:
         return value
     if value in ("SKIPPED", "NOT_RUN"):
@@ -624,7 +667,7 @@ def _evidence_from_receipt(receipt, source, profile, as_of, *, kind="receipt",
     if receipt.get("schema_version") != RECEIPT_SCHEMA:
         return _empty_evidence("INCOMPATIBLE", reason="EVIDENCE_SCHEMA_INCOMPATIBLE", kind=kind)
     if not fixture:
-        required = ("profile", "target", "observed_at", "attempt", "attempt_history",
+        required = ("status", "profile", "target", "observed_at", "attempt", "attempt_history",
                     "complete", "digest", "reference")
         missing = [field for field in required if field not in receipt or receipt[field] is None]
         if ("candidate_commit" not in receipt and "source_commit" not in receipt):
@@ -656,7 +699,7 @@ def _evidence_from_receipt(receipt, source, profile, as_of, *, kind="receipt",
     )
     if not valid:
         return _empty_evidence("INCOMPATIBLE", reason="EVIDENCE_BINDING_INVALID", kind=kind)
-    if attempt > 1 and (not normalized_history or normalized_history[0] == "VERIFIED"):
+    if attempt > 1 and (not normalized_history or (not fixture and len(history) != attempt - 1)):
         return _empty_evidence("INCOMPATIBLE", reason="CI_ATTEMPT_INCOMPLETE", kind=kind)
     if expired or receipt.get("freshness") == "STALE":
         status = "STALE"
@@ -675,6 +718,7 @@ def _evidence_from_receipt(receipt, source, profile, as_of, *, kind="receipt",
     if original == "UNKNOWN" and isinstance(original_value, str):
         original = original_value[:64]
     return {
+        **{k: receipt[k] for k in ("evidence_class", "counts", "producer_attempt", "hosted") if k in receipt},
         "status": status, "kind": kind, "reference": ref, "digest": value or ref,
         "candidate_commit": candidate, "candidate_tree": tree,
         "profile": profile, "target": str(receipt.get("target", "unknown"))[:96],
@@ -700,7 +744,7 @@ def fixture_receipt(source, obligation_id, *, profile="qualification", status="V
              "profile": profile, "target": target, "status": status,
              "observed_at": observed_at, "attempt": attempt,
              "attempt_history": list(attempt_history), "complete": True,
-             "kind": "fixture", "fixture": True, **extra}
+             "kind": "fixture", "fixture": True, "evidence_class": "FIXTURE", **extra}
     value["reference"] = digest(value)
     return value
 
@@ -709,7 +753,10 @@ def _receipt_for(evidence, identifier, *, group="receipts"):
     if not isinstance(evidence, dict):
         return None
     values = evidence.get(group, {})
-    return values.get(identifier) if isinstance(values, dict) else None
+    row = values.get(identifier) if isinstance(values, dict) else None
+    if row is not None and (not isinstance(row, dict) or row.get("obligation_id") != identifier):
+        return {"status": "INCOMPATIBLE"}
+    return row
 
 
 def _apply_receipt(receipt, source, intent, as_of, *, kind="receipt", reason_code="LANE_EVIDENCE_MISSING",
@@ -723,7 +770,7 @@ def _apply_receipt(receipt, source, intent, as_of, *, kind="receipt", reason_cod
     if evidence["status"] == "INCOMPATIBLE":
         absent = evidence.get("absent_fields") or []
         reason = ("EVIDENCE_FIELD_MISSING" if any(item in {
-            "profile", "target", "observed_at", "attempt", "attempt_history",
+            "status", "profile", "target", "observed_at", "attempt", "attempt_history",
             "complete", "digest", "reference", "candidate_commit", "candidate_tree"
         } for item in absent) else (absent or ["EVIDENCE_BINDING_INVALID"])[0])
         return "INCOMPATIBLE", evidence, reason
@@ -745,7 +792,10 @@ def _lane_obligation(row, intent, source, as_of, evidence):
     mandatory = intent != "development" and bool(row.get("required"))
     owner_action = "authority" in row.get("prerequisites", ()) or row.get("scope") in ("physical", "runtime")
     receipt = _receipt_for(evidence, identifier)
-    if receipt is not None:
+    if identifier in evidence.get("_lane_errors", {}):
+        status, reason_code = "PARTIAL", evidence["_lane_errors"][identifier]
+        proof = _empty_evidence(status, reason=reason_code)
+    elif receipt is not None:
         status, proof, reason_code = _apply_receipt(receipt, source, intent, as_of,
                                                     reason_code="LANE_EVIDENCE_MISSING",
                                                     expected_target="native" if row.get("scope") == "physical" else "devpc")
@@ -798,19 +848,6 @@ def _ci_obligation(job, intent, source, as_of, evidence):
     )
 
 
-RELEASE_REQUIREMENTS = (
-    {"id": "artifact:source-package", "kind": "artifact", "scope": "reproducible source package", "owner": "release package owner", "origin": "scripts/dev/lite/release_source_package.py", "route": "lite:release:dry-run", "mandatory": ("release",), "owner_only": False},
-    {"id": "artifact:sbom", "kind": "artifact", "scope": "bound SBOM", "owner": "release package owner", "origin": "scripts/dev/lite/release_source_sbom.py", "route": "lite:release:dry-run", "mandatory": ("release",), "owner_only": False},
-    {"id": "provenance:source", "kind": "lifecycle", "scope": "source/build provenance", "owner": "release trust owner", "origin": "scripts/dev/lite/prepare_trusted_release_candidate.py", "route": "lite:lifecycle:t3-t5-package", "mandatory": ("release",), "owner_only": True},
-    {"id": "lifecycle:trusted-release", "kind": "lifecycle", "scope": "trusted lifecycle T0-T5", "owner": "release trust owner", "origin": "scripts/dev/lite/sign_trusted_release_candidate.py", "route": "lite:lifecycle:t3-t5-package", "mandatory": ("release",), "owner_only": True},
-    {"id": "lifecycle:migration-rollback", "kind": "lifecycle", "scope": "migration and rollback", "owner": "release lifecycle owner", "origin": "scripts/dev/lite/release_artifact_check.py", "route": "lite:lifecycle:regression", "mandatory": ("release",), "owner_only": True},
-    {"id": "security:coverage", "kind": "security", "scope": "applicable security controls", "owner": "security assurance owner", "origin": "scripts/dev/lite/assurance_controls.py", "route": "lite:security:assurance:check", "mandatory": ("release",), "owner_only": False},
-    {"id": "platform:native", "kind": "native", "scope": "Android/Termux and ARM64", "owner": "device runtime owner", "origin": "scripts/dev/lite/qualify-system-health-android-ui.mjs", "route": "lite:test:android", "mandatory": ("release",), "owner_only": True},
-    {"id": "performance:matched-baseline", "kind": "native", "scope": "matched physical performance", "owner": "performance owner", "origin": "src/performance/litePerformanceBudget.js", "route": "lite:ui:perf:qualified", "mandatory": ("release",), "owner_only": True},
-    {"id": "owner:approval", "kind": "approval", "scope": "independent Owner acceptance", "owner": "Owner", "origin": "existing release approval contract", "route": None, "mandatory": ("release",), "owner_only": True},
-)
-
-
 def _requirement_obligation(req, intent, source, as_of, evidence):
     identifier = req["id"]
     mandatory = intent in req["mandatory"]
@@ -821,7 +858,7 @@ def _requirement_obligation(req, intent, source, as_of, evidence):
                                                     kind="receipt" if req["kind"] != "artifact" else "artifact",
                                                     reason_code="RELEASE_ARTIFACT_MISSING" if req["kind"] == "artifact" else "SECURITY_RECEIPT_UNAVAILABLE",
                                                     expected_target="native" if req["kind"] == "native" else "release")
-        if req["kind"] == "security" and receipt.get("coverage_complete") is not True:
+        if req["kind"] == "security" and status == "VERIFIED" and receipt.get("coverage_complete") is not True:
             status, reason_code = "PARTIAL", "SECURITY_COVERAGE_INCOMPLETE"
             proof = {**proof, "status": status, "completeness": "PARTIAL",
                      "absent_fields": sorted(set(proof.get("absent_fields", [])
@@ -954,11 +991,21 @@ def assess(root=ROOT, base="HEAD~1", candidate="HEAD", intent="development", *, 
     plan, plan_error = _plan(root, base, candidate, intent)
     collection = deepcopy(collection) if isinstance(collection, dict) else _empty_collection()
     obligations = [_source_obligation(source, intent)]
+    scopes = {item.id: item.scope for item in LANES}
     for row in plan.get("lanes", []):
         if row.get("disposition") != "not-applicable":
+            row = {**row, "scope": scopes.get(row["id"], row.get("scope", "unknown"))}
             obligations.append(_lane_obligation(row, intent, source, assessed_at, evidence))
     for job in sorted(set(plan.get("ci_obligations", []))):
         obligations.append(_ci_obligation(job, intent, source, assessed_at, evidence))
+        receipt = evidence.get("ci", {}).get("ci:" + job, {})
+        if receipt.get("evidence_class") == "PR_INTEGRATION" and receipt.get("complete") is True:
+            integration = dict(receipt, status="VERIFIED", absent_fields=[], reason_code="PR_INTEGRATION_VERIFIED")
+            proof = _evidence_from_receipt(integration, source, intent, assessed_at, kind="ci")
+            obligations.append(_obligation("integration:" + job, status=proof["status"],
+                applicable=True, mandatory=False, origin=CI, owner="GitHub Actions", target="hosted",
+                profile=intent, scope="PR_INTEGRATION", reason_code="PR_INTEGRATION_VERIFIED",
+                next_action=_next("Review the separate exact candidate obligation."), evidence=proof))
     artifact, artifact_proof = _artifact_identity(evidence, source, intent, assessed_at)
     for req in RELEASE_REQUIREMENTS:
         row = _requirement_obligation(req, intent, source, assessed_at, evidence)
@@ -1077,7 +1124,11 @@ def compare_reports(current, baseline):
     for field in ("base_commit", "base_tree", "candidate_commit", "candidate_tree"):
         if current.get("identity", {}).get(field) != baseline.get("identity", {}).get(field):
             reasons.append("identity_" + field + "_changed")
-    for field in ("catalog", "policy", "schema", "ci"):
+    ca = current.get("identity", {}).get("artifact", {}).get("digest")
+    ba = baseline.get("identity", {}).get("artifact", {}).get("digest")
+    if ca and ba and ca != ba:
+        reasons.append("identity_artifact_changed")
+    for field in ("catalog", "policy", "schema", "ci", "impact"):
         if current.get("identity", {}).get("fingerprints", {}).get(field) != baseline.get("identity", {}).get("fingerprints", {}).get(field):
             reasons.append("fingerprint_" + field + "_changed")
     if reasons:
@@ -1152,6 +1203,8 @@ def render(view, report, details=False):
         view.line("Collection errors | " + ", ".join(collection["errors"]), "warn")
     if details:
         for source in collection.get("sources", []):
+            for job in source["jobs"]:
+                view.line(f"  {job['name']} | {job['checkout']} | {job['conclusion']} | {job['disposition']}")
             view.line("Collection source | " + str(source.get("owner", "UNKNOWN")) +
                       " | " + str(source.get("reference", "UNKNOWN")) +
                       " | authenticated " + str(source.get("authenticated", False)).lower())
@@ -1178,6 +1231,12 @@ def render(view, report, details=False):
                       (" | " + row["next_action"]["route"] if row["next_action"]["route"] else ""))
             evidence = row["evidence"]
             view.line("  Evidence | " + evidence["status"] + " / " + evidence["kind"] + " / " + evidence["compatibility"])
+            if evidence.get("evidence_class"):
+                view.line("  Scope | " + evidence["evidence_class"] + " | original " + str(evidence["original_outcome"]))
+            if evidence.get("attempt_history"):
+                view.line("  Prior attempts | " + " · ".join(evidence["attempt_history"]))
+            if evidence.get("counts"):
+                view.line("  Cases | " + " · ".join(f"{k} {v}" for k, v in evidence["counts"].items()))
     if report.get("checklist"):
         view.line("Next safe actions")
         for item in report["checklist"][:MAX_CHECKLIST]:

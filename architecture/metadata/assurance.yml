@@ -21,6 +21,10 @@ components:
   remote: [Remote scope, semantic-decision, local, Joins source and perspectives without dispatch, scripts/dev/lite/assurance_remote.py]
   leases: [Private transport, semantic-workflow, local, Owns fixed routes and exact teardown, scripts/dev/lite/security_assurance_runtime_tunnel.py]
   history: [Run evidence, semantic-evidence, local, Binds controller ownership and cleanup, scripts/dev/lite/dev_storage_controller_recovery.py]
+  collector: [Task observations, semantic-evidence, local, Records the original command and terminal member, scripts/dev/lite/assurance_run.py]
+  custody: [Validation receipts, semantic-durable-state, local, Binds immutable attempts to their owner, scripts/dev/lite/assurance_receipts.py]
+  provider: [Hosted evidence reader, brand-github, local, Reconciles the requested run and its actual checkout, scripts/dev/lite/assurance_ci.py]
+  publisher: [Publisher boundary hold, semantic-decision, local, Refuses protected effects while Workstream 3 authority is deferred, scripts/dev/lite/release_scope_hold.py]
 map:
   title: Qualification responsibilities
   summary: Local diagnostics feed developer decisions. Only an explicit controller request enters existing storage admission and produces run evidence.
@@ -56,7 +60,40 @@ map:
     - [metrics, inform, edge]
     - [doctor, informs, edge]
     - [terminal, describes, edge]
+    - [developer, runs existing task, collector]
+    - [collector, records, custody]
+    - [custody, informs, readiness]
+    - [provider, informs, readiness]
+    - [developer, separately reviews, publisher]
 flows:
+  lane-origin:
+    title: Follow a lane attempt
+    summary: The command runs once. A missing terminal member remains incomplete even when other lanes pass.
+    steps:
+      - [Task, capture source, Attempt]
+      - [Attempt, observe execution, Member]
+      - [Member, verify scope, Receipt]
+      - [Member, missing terminal, Incomplete]
+      - [Receipt, fixed owner lookup, Readiness]
+  hosted-scope:
+    title: Interpret the checkout
+    summary: An authenticated job and artifact must agree with the executed workflow and Git tree.
+    steps:
+      - [Provider, verify attempt, Artifact]
+      - [Artifact, verify checkout, Tree]
+      - [Tree, head or main, Exact]
+      - [Tree, verified merge parents, Integration]
+      - [Tree, missing proof, Unknown]
+  release-boundary:
+    title: Check protected effects
+    summary: Independent issuer and trust observations are required. The draft refuses protected work while these readers are unavailable.
+    steps:
+      - [Candidate, source gates, Preparation]
+      - [Preparation, exact build, Artifact]
+      - [Artifact, separate consent, Signing]
+      - [Signing, reverify bytes and approval, Publication]
+      - [Publication, independent authority, Activation]
+      - [Artifact, missing proof, Denied]
   doctor:
     title: Readiness for one lane
     summary: Unknown mandatory observations keep a lane partial.

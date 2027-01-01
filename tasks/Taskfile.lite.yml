@@ -61,7 +61,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py product-review {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/backend/test_lite_security_assurance_360.py::test_runtime_360_uses_only_fixed_runtime_targets
         tests/backend/test_lite_security_assurance_360.py::test_runtime_360_reports_hostile_websocket_as_real_security_finding
@@ -84,7 +84,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py remote-review {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_remote.py tests/dev/test_assurance_remote_transport.py
         tests/dev/test_assurance_remote_fixture.py
@@ -94,7 +94,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py security-review {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_security.py
 
@@ -133,7 +133,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py edge-review {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_edge.py
         tests/dev/test_assurance_performance.py
@@ -191,7 +191,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py diagnostics {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_trace.py
         tests/dev/test_assurance_results.py
@@ -201,7 +201,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py invariants {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_invariants.py
         tests/dev/test_assurance_contract.py::test_assurance_diagnostics_never_replace_admission
@@ -218,7 +218,7 @@ tasks:
     cmds:
       - >-
         PYTHONPATH=tests:pocket-lab-final-structure/runtime:scripts/dev/lite
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py resilience {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_experiments.py
         tests/backend/test_lite_backend_runtime_promotion.py::test_interrupted_cutover_requires_fresh_recovery_and_preserves_checkpoint
@@ -228,11 +228,20 @@ tasks:
     desc: 'Run bounded offline console, planner, proposal and documentation fixtures'
     cmds:
       - >-
-        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py assurance {{end}}-m pytest -q -p no:cacheprovider
         -p pytest_timeout --timeout=45 --timeout-method=thread
         tests/dev/test_assurance_doctor.py tests/dev/test_assurance_plan.py
         tests/dev/test_assurance_contract.py tests/docs/test_assurance_reference.py
         tests/dev/test_assurance_readiness.py
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py
+
+  lite:dev:assurance:receipts:regression:
+    desc: Exercise exact lane ownership, checkout scopes and the protected release hold boundary
+    cmds:
+      - >-
+        PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -B -m pytest -q -p no:cacheprovider
+        -p pytest_timeout --timeout=45 --timeout-method=thread
+        tests/dev/test_assurance_receipts.py tests/dev/test_assurance_producers.py tests/dev/test_assurance_ci.py tests/dev/test_assurance_owners.py tests/dev/test_assurance_release_hold.py
 
   lite:dev:assurance:readiness:
     desc: 'Read exact candidate obligations; optional --ci-run is one authenticated read-only GitHub observation'
@@ -841,7 +850,7 @@ tasks:
   lite:security:assurance:check:
     desc: Show the server-owned Runtime Security Assurance registry without starting a run
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/security_assurance.py check'
+      - '{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py registry{{else}}scripts/dev/lite/security_assurance.py check{{end}}'
 
   lite:security:assurance:preflight:
     desc: Run fixed local admission checks for one registered assurance suite
@@ -998,7 +1007,7 @@ tasks:
     desc: Full local Lite gate including backend/frontend, Storybook, mocked browser, redaction, contracts, and strict docs
     deps: [lite:dev:scratch:prepare]
     cmds:
-      - bash scripts/dev/lite/run-gate.sh full
+      - '{{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}{{.PYTHON}} scripts/dev/lite/assurance_run.py full{{else}}bash scripts/dev/lite/run-gate.sh full{{end}}'
 
   lite:check:release:
     desc: Release qualification gate; requires an explicitly running live Lite stack
@@ -1014,7 +1023,7 @@ tasks:
         PYTHONPATH=tests:pocket-lab-final-structure/runtime
         PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
         PYTHONFAULTHANDLER=1
-        {{.PYTHON}} -m pytest -q
+        {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py backend {{end}}-m pytest -q
         -p pytest_timeout
         --timeout=60
         --timeout-method=thread
@@ -1061,12 +1070,12 @@ tasks:
   lite:test:redaction:
     desc: Check generated docs, fixtures, HARs, traces, and validation evidence for forbidden secret material
     cmds:
-      - '{{.PYTHON}} scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated "{{.VALIDATION_DIR}}"'
+      - '{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py negative{{else}}scripts/dev/lite/redaction_check.py --paths contracts/generated src/test/fixtures/generated docs/generated "{{.VALIDATION_DIR}}"{{end}}'
 
   lite:test:runtime:
     desc: Run non-destructive Lite runtime and prepared-projection contract tests
     cmds:
-      - PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py
+      - PYTHONPATH=tests:pocket-lab-final-structure/runtime PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py events {{end}}-m pytest -q tests/backend/test_lite_fastapi_runtime_diagnostics.py tests/backend/test_lite_projection_semantic_hardening.py tests/backend/test_nats_required.py
 
   lite:test:android:
     desc: Run the existing Android/Termux smoke helper; requires explicit SSH/device configuration
@@ -1160,7 +1169,7 @@ tasks:
   lite:lifecycle:t3-t5-package:
     desc: Authenticated coordinated source and migration inventory fixtures (qualification only)
     cmds:
-      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} -m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py'
+      - 'PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 {{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py trust {{end}}-m pytest -q tests/backend/test_lite_coordinated_release_package.py tests/backend/test_lite_release_trusted_time.py tests/backend/test_lite_release_trusted_time_integration.py tests/backend/test_lite_lifecycle_candidate_review.py tests/backend/test_lite_lifecycle_policy_execution.py tests/backend/test_lite_lifecycle_release_execution.py tests/backend/test_lite_runtime_identity.py tests/backend/test_lite_runtime_reconciler.py tests/backend/test_lite_coordinated_runtime_promotion.py tests/backend/test_lite_backend_runtime_promotion.py'
 
   lite:lifecycle:runtime:preflight:
     desc: Run the exact-SHA isolated live-owner identity and convergence preflight; cutover stays blocked without human Owner authority
@@ -1208,4 +1217,4 @@ tasks:
   lite:lifecycle:regression:
     desc: Run existing release, SQLite, restore and policy regressions in an isolated developer environment
     cmds:
-      - '{{.PYTHON}} -m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py'
+      - '{{.PYTHON}} {{if eq (default "0" .POCKETLAB_LANE_RECEIPTS) "1"}}scripts/dev/lite/assurance_run.py migration {{end}}-m pytest -q tests/backend/test_lite_native_release.py tests/backend/test_release_process_isolation.py tests/backend/test_lite_sqlite_migrations.py tests/backend/test_lite_database_restore_reconciliation.py tests/backend/test_lite_policy_opa_readiness.py'

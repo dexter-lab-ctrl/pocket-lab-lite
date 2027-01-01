@@ -2173,6 +2173,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_ci.py",
+      "name": "tests/dev/test_assurance_ci.py",
+      "source_refs": [
+        "tests/dev/test_assurance_ci.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_contract.py",
       "name": "tests/dev/test_assurance_contract.py",
       "source_refs": [
@@ -2223,6 +2233,16 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_owners.py",
+      "name": "tests/dev/test_assurance_owners.py",
+      "source_refs": [
+        "tests/dev/test_assurance_owners.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_performance.py",
       "name": "tests/dev/test_assurance_performance.py",
       "source_refs": [
@@ -2243,10 +2263,40 @@
     {
       "confidence": "source-derived",
       "domain": "testing",
+      "id": "test:tests/dev/test_assurance_producers.py",
+      "name": "tests/dev/test_assurance_producers.py",
+      "source_refs": [
+        "tests/dev/test_assurance_producers.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
       "id": "test:tests/dev/test_assurance_readiness.py",
       "name": "tests/dev/test_assurance_readiness.py",
       "source_refs": [
         "tests/dev/test_assurance_readiness.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_receipts.py",
+      "name": "tests/dev/test_assurance_receipts.py",
+      "source_refs": [
+        "tests/dev/test_assurance_receipts.py"
+      ],
+      "type": "test"
+    },
+    {
+      "confidence": "source-derived",
+      "domain": "testing",
+      "id": "test:tests/dev/test_assurance_release_hold.py",
+      "name": "tests/dev/test_assurance_release_hold.py",
+      "source_refs": [
+        "tests/dev/test_assurance_release_hold.py"
       ],
       "type": "test"
     },
@@ -4727,6 +4777,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "a64f772a8255458e30c5ae8e9ebe8ff78561da341f7443633ae985377c585ab0"
+    "source_fingerprint": "4aba2a42d8591a4fe92ee6232b1b2b7b7e0efb0970257b897874cc9e75babe25"
   }
 }

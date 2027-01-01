@@ -922,6 +922,7 @@ def render_page(model: dict[str, Any]) -> str:
         "- [Trace and evidence](../../../development/assurance/debugging.md) — follow an observed attempt.\n"
         "- [Security review](../../../development/assurance/security.md) — follow a native finding.\n"
         "- [Edge roles](../../../development/assurance/edge.md) — interpret a measurement.\n"
+        "- [Exact lane receipts](../../../development/assurance/qualification-receipts.md) — reconcile owner and checkout scope.\n"
         "- [Qualification planner](../../../development/assurance/planning.md) — choose existing validation routes.\n"
         "- [Change Impact Advisor](../../enterprise/reference/change-advisor.md) — deterministic change consequence advisor.\n"
     )

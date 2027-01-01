@@ -3644,6 +3644,7 @@
         "test:tests/backend/test_lite_release_provenance.py",
         "test:tests/backend/test_lite_termux_runtime_documentation.py",
         "test:tests/backend/test_lite_trusted_lifecycle.py",
+        "test:tests/dev/test_assurance_release_hold.py",
         "test:tests/dev/test_release_source_package.py",
         "test:tests/docs/test_documentation_presentation_polish.py",
         "test:tests/docs/test_enterprise_completion.py",
@@ -5309,6 +5310,6 @@
     "generator_version": 3,
     "schema_version": "1.0.0",
     "source_commit": "uncommitted",
-    "source_fingerprint": "a64f772a8255458e30c5ae8e9ebe8ff78561da341f7443633ae985377c585ab0"
+    "source_fingerprint": "4aba2a42d8591a4fe92ee6232b1b2b7b7e0efb0970257b897874cc9e75babe25"
   }
 }

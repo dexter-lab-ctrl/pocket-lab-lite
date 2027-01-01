@@ -7,7 +7,7 @@ audience: development
 source_commit: uncommitted
 generated_at: uncommitted
 generator: scripts/docs/lite/generate_docs.py
-source_fingerprint: 16004b1ef60f475e54011951f1f9ed8c58eddbc9f17ee90e005eaa2f34cdb58b
+source_fingerprint: b343887948460108df1affc1f67c802370b17f13e82822773efca221a1a9a09a
 schema_revision: 1
 validation_status: generated
 ---
@@ -222,6 +222,7 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_GATE_MAX_PROJECTION_AGE_MS`
 - `POCKETLAB_GATE_NATS_RECONNECT_TIMEOUT_SECONDS`
 - `POCKETLAB_GATE_PYTHON`
+- `POCKETLAB_GATE_RECEIPT`
 - `POCKETLAB_GATE_REPORT_DIR`
 - `POCKETLAB_GATE_RESTART_NATS`
 - `POCKETLAB_GATE_RUN_PYTEST`
@@ -255,6 +256,7 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_JETSTREAM_MAX_BYTES`
 - `POCKETLAB_K6_VERSION`
 - `POCKETLAB_KEEP_BENCHMARK_STATE`
+- `POCKETLAB_LANE_RECEIPTS`
 - `POCKETLAB_LIGHTHOUSE_CHROME_FLAGS`
 - `POCKETLAB_LIGHTHOUSE_CHROME_PATH`
 - `POCKETLAB_LIGHTHOUSE_WSL_CHROME_FIX`
@@ -271,8 +273,6 @@ Only variable names and safe defaults are documented. Runtime values and private
 - `POCKETLAB_LITE_PUBLIC_NATS_URL`
 - `POCKETLAB_LITE_PWA_CURRENT_LINK`
 - `POCKETLAB_LITE_PWA_RELEASES_DIR`
-- `POCKETLAB_LITE_RELEASE_`
-- `POCKETLAB_LITE_RELEASE_REPO`
 
 ## Process roles
 

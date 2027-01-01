@@ -217,3 +217,20 @@ def test_product_evidence_is_source_derived_and_offline(tracked):
     for scenario in src.literal(cases, "OBSERVATIONS"):
         module, symbol, _ = links[scenario]
         assert f"tests/backend/test_lite_{module}.py::test_{symbol}" in command
+
+
+def test_receipt_inputs_topology_and_routes(tracked):
+    source = Sources(tracked)
+    page = docs.build(source, render=fake)[docs.DOC]
+    for key in ("lane-evidence", "schema-lane-receipt", "receipt-owners",
+                "flow-lane-origin", "flow-hosted-scope", "flow-release-boundary"):
+        assert page.count("{#" + key + "}") == 1
+    for text in ("lanes:current", "package:current", "PR_INTEGRATION", "ARTIFACT_BOUND",
+                 "POCKETLAB_LANE_RECEIPTS=1", "lite:dev:assurance:receipts:regression"):
+        assert text in page
+    assert docs.GUIDE + "qualification-receipts.md" in source.digests
+    for name in (docs.LANE_SCHEMA, docs.CI, "scripts/dev/lite/release_scope_hold.py"):
+        assert name in source.digests
+        with pytest.raises(ValueError):
+            docs.receipt_reference(Sources(tracked - {name}))
+    assert "10_000_000" in (ROOT / "scripts/docs/knowledge/generate_codebase_map.py").read_text()

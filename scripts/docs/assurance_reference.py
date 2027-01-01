@@ -16,7 +16,8 @@ from storage.source import DEV, ROOT, Sources, clean, taskfiles
 from storage.views import diagram_assets, link, table
 from architecture_model import fingerprint
 from architecture_pages import _diagram
-from assurance_catalog import LANES, PREFIX, REGISTRIES, validate
+from assurance_catalog import CI, LANES, PREFIX, REGISTRIES, RELEASE_REQUIREMENTS, validate
+from assurance_receipts import SCHEMA as LANE_SCHEMA, VERSION as LANE_VERSION, route as receipt_route
 
 GENERATOR = "scripts/docs/assurance_reference.py"
 MODEL = "architecture/metadata/assurance.yml"
@@ -60,10 +61,11 @@ COMMANDS = {
     "plan:check": "Matching plan options and canonical plan on stdin",
     "contract:describe": "--base REF --candidate REF --lane controller. Optional --export",
     "contract:check": "Matching refs and controller proposal on stdin",
-    "readiness": "--base REF --candidate REF --intent development, qualification or release; optional --ci-run RUN_ID or --owner controller|isolated:RUN_ID",
+    "readiness": "--base REF --candidate REF --intent development, qualification or release; optional authenticated --ci-run RUN_ID and up to six distinct --owner selectors. --export writes a private report",
     "readiness:explain": "Readiness with evidence ownership, reason codes, collection source and next safe actions",
     "readiness:checklist": "Readiness blockers, evidence collection state and bounded next-safe-step checklist",
     "readiness:compare": "--baseline-run REPORT_ID --run REPORT_ID for private exported reports",
+    "receipts:regression": "Synthetic receipt, custody, CI and publication refusal fixtures",
     "readiness:regression": "Deterministic M10 readiness and comparison fixtures",
     "regression": "Bounded synthetic fixtures only",
     "diagnostics:regression": "Pytest trace and report contracts",
@@ -88,7 +90,8 @@ def architecture(src, model, render):
     if model["version"] != 1 or nodes != set(components) or set(model["flows"]) != {
             "doctor", "selection", "admission", "correlation", "diagnosis", "examples", "experiment", "isolation",
             "security", "review", "edge", "measurement", "authority", "remote", "components",
-            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries", "readiness"}:
+            "perspectives", "session", "fixture", "receipts", "levels", "product", "boundaries", "readiness",
+            "lane-origin", "hosted-scope", "release-boundary"}:
         raise ValueError("Assurance topology drift")
     assets = render("system", view, components, assurance=True)
     lines.insert(1, _diagram("system", view["summary"], assurance=True))
@@ -406,6 +409,60 @@ def remote_reference(src):
     ]
 
 
+def receipt_reference(src):
+    """Read policy and the declared producers. Never enumerate run directories."""
+    for file in ("assurance_run", "assurance_pytest", "assurance_hosted", "assurance_ci",
+                 "assurance_owners", "assurance_receipts", "assurance_inputs", "assurance_plan",
+                 "assurance", "validation_evidence", "run-isolated-runtime-qualification",
+                 "release_scope_hold", "sign_trusted_release_candidate", "publish_trusted_release"):
+        src.read(DEV + file + ".py")
+    for file in ("receipts", "producers", "ci", "owners", "release_hold"):
+        src.read("tests/dev/test_assurance_" + file + ".py")
+    src.read(CI)
+    src.read(".github/workflows/release-dist.yml")
+    src.read(DEV + "run-gate.sh")
+    schema = src.json(LANE_SCHEMA)
+    jsonschema.Draft202012Validator.check_schema(schema)
+    if (schema.get("additionalProperties") is not False
+            or schema["properties"]["execution_authorization"] != {"const": False}
+            or schema["properties"]["schema_version"] != {"const": LANE_VERSION}
+            or set(schema["required"]) != set(schema["properties"])):
+        raise ValueError("Unreviewed lane contract")
+    rows = []
+    tasks = taskfiles(src)
+    for lane in LANES:
+        try:
+            owner, mode = receipt_route(lane.id)
+        except ValueError:
+            continue
+        text = " ".join(tasks[owner.task]["commands"])
+        if mode != "isolated" and "assurance_run.py " + lane.id not in text:
+            raise ValueError("Task receipt owner missing")
+        rows.append([owner.id, link(tasks[owner.task]["source"], owner.task), mode, owner.scope])
+    return [
+        "## Exact lane evidence {#lane-evidence}",
+        "[Developer workflow and Phase E](../../../development/assurance/qualification-receipts.md). "
+        "Set `POCKETLAB_LANE_RECEIPTS=1` on a listed task for private validation members. "
+        "Quality jobs also upload a bounded summary. A read command cannot run a producer.",
+        table(["Lane", "Task", "Observation", "Scope"], rows),
+        "### Original receipt {#schema-lane-receipt}",
+        f"`{LANE_VERSION}` · {link(LANE_SCHEMA)} · {link(DEV + 'assurance_receipts.py')}. "
+        "Start and terminal members stay with the owner. The readiness view is derived.",
+        table(["Contract", "Required fields"], [(name, ", ".join(definition["required"]))
+              for name, definition in (("receipt", schema), ("start", schema["$defs"]["start"]),
+                                       ("result", schema["$defs"]["result"]))]),
+        "Reasons include " + ", ".join(schema["properties"]["reason"]["enum"]) + ".",
+        "### Fixed evidence owners {#receipt-owners}",
+        "Select `lanes:current`, `package:current`, `controller:ID`, `isolated:ID`, `physical:ID`, "
+        "`android:ID` or `security:SUITE:ID`. Only `--ci-run` contacts GitHub. "
+        "PR_INTEGRATION never satisfies EXACT_CANDIDATE. ARTIFACT_BOUND covers only verified bytes.",
+        table(["Release requirement", "Responsible owner", "Scope"],
+              [(r["id"], r["owner"], r["scope"]) for r in RELEASE_REQUIREMENTS]),
+        "Protected signing and publication require independently verified proof. "
+        "Missing protected readers block both operations.",
+    ]
+
+
 def build(src, render=diagram_assets):
     for path in (GENERATOR, "scripts/docs/storage/source.py", "scripts/docs/storage/generate.py",
                  "scripts/docs/storage/views.py", "scripts/docs/graphviz/graphviz_renderer.py",
@@ -448,6 +505,7 @@ def build(src, render=diagram_assets):
         counts[key] = len(names)
         sections.append(f"{link(path, key)} · {len(names)} definitions · schema {data['schema_version']} · "
                         + ", ".join(f"`{n}`" for n in names))
+    sections.extend(receipt_reference(src))
     sections.extend(topology)
     sections.extend(diagnostics(src))
     sections.extend(intelligence(src))
