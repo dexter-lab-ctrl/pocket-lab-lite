@@ -672,3 +672,48 @@ scope. The next authorized step is an Owner-reviewed contained runtime/device
 qualification with Caddy and the required independent evidence, followed by
 exact-head CI reconciliation. No merge or release is authorized by this
 section.
+
+#### Workstream 2 final CI and readiness reconciliation — 2027-01-01
+
+The preceding Workstream 2 section was written before the final local
+repository-gate and authenticated hosted-CI readbacks. This additive
+reconciliation preserves that historical checkpoint and records the later
+dispositions without transferring evidence between source identities.
+
+| Finalization item | Observed result | Status / boundary |
+|---|---|---|
+| Canonical documentation generation and checks | `task lite:docs:generate`, `task lite:docs:assurance:check`, `task lite:docs:codebase-map:check` and `task lite:docs:check` passed; strict MkDocs and the documentation backend checks passed | VERIFIED — current branch checkpoint |
+| Broad local `task lite:check` | Stopped at the protected Java prerequisite: expected `17.0.20.1`, observed `17.0.21.1` | FAILED — environment/toolchain; no guard bypass |
+| Authenticated hosted run `53115942756` | All three required job conclusions were `success` | VERIFIED — job conclusions only |
+| `isolated-devpc-qualification` | Exact candidate checkout; job `164480192878`; lane artifact `18391554995` | VERIFIED — exact candidate hosted evidence |
+| `quick-and-docs` | Artifact `18392931688`; lane bundle `stable=false` | INCOMPATIBLE — `CI_ARTIFACT_INVALID` |
+| `ui-performance-qualification` | Artifact `18391204924`; PR integration commit `59680e3b64a423c6bb424cdd3f810c089ce3809e`, same candidate tree | INCOMPATIBLE for exact candidate — `CI_CHECKOUT_MISMATCH`; retained as integration evidence |
+| M10 qualification readback | `NOT READY — FAILED`; `15/19` mandatory obligations verified | VERIFIED disposition; exact CI and local full-lane residuals remain |
+
+The hosted workflow's PR-integration behavior is deliberate and covered by
+the current CI contract tests. The two integration results are not promoted
+to exact-candidate proof. The exact candidate/tree, local receipt IDs and
+current M10 export are maintained in the draft PR and private campaign
+report; any later documentation-only commit requires the same exact-head
+rebinding and does not inherit the prior receipt set.
+
+#### Superseding C01–C11 disposition at this checkpoint
+
+| Gate | Disposition | Required next action |
+|---|---|---|
+| C01 | VALIDATED — ISOLATED / SOURCE-SCOPED | Owner-reviewed contained runtime identity execution if live multi-process proof is required |
+| C02 | BLOCKED — OWNER ACTION REQUIRED | Fresh purpose-bound genuine human Owner WebAuthn evidence |
+| C03 | VALIDATED — ISOLATED | Bind independent trusted-time acceptance to an eligible runtime execution |
+| C04 | VALIDATED — ISOLATED | No release artifact publication or release-owner acceptance was performed |
+| C05 | BLOCKED — PRE-CUTOVER | Provide the required Caddy prerequisite and execute the native coordinated cutover |
+| C06 | NOT RUN / OPEN | Execute durable interruption, startup reconciliation, separately authorized recovery and newer-write safety |
+| C07 | VALIDATED — ISOLATED | No production capability activation; T6 remains out of scope |
+| C08 | BLOCKED — PRECISE OWNER APPROVAL / DEVICE REQUIRED | Obtain bounded physical ARM64/Termux and required two-host approval/evidence |
+| C09 | BLOCKED — PRECISE OWNER APPROVAL / DEVICE REQUIRED | Obtain live backend-projected System UI readback on the approved isolated target |
+| C10 | DEFERRED / BLOCKED | Run the matched physical System-only performance contract; retain any hard misses |
+| C11 | PARTIAL / OPEN | Draft PR is available; exact-head receipts must be bound to the final post-reconciliation candidate |
+
+The final disposition remains **PARTIAL / NOT READY — OWNER REVIEW REQUIRED**.
+The draft PR is not merge, release or activation evidence. Workstream 3,
+signing, publication, installation, production activation, physical device
+mutation, destructive cleanup, T6/T7, P6 and P7 remain outside this campaign.
