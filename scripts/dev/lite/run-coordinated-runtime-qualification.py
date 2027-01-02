@@ -819,14 +819,17 @@ def main(argv: list[str] | None = None) -> int:
 
     repo = ROOT
     candidate = _exact_candidate(repo, args.candidate_sha)
-    evidence_dir = (args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}").expanduser().resolve()
+    from dev_storage_runtime_recovery import prepare_evidence_dir
+    evidence_dir = prepare_evidence_dir(
+        ROOT, candidate,
+        args.evidence_dir or ROOT / ".pocketlab-dev" / "validation" / f"coordinated-runtime-{candidate}",
+        create=True, reject_existing=True)
     from dev_storage_admission import require_if_selected, notify_many, complete, recheck, tool_paths
     scratch = Path(tempfile.gettempdir()).absolute()
     run_id = secrets.token_hex(12)
     storage_paths = [scratch, evidence_dir, *tool_paths(npm=True, pip=True)]
-    default_evidence = repo / ".pocketlab-dev/validation" / f"coordinated-runtime-{candidate}"
     reservation = require_if_selected(repo, "coordinated-runtime", storage_paths, scope=run_id,
-                                      recovery=evidence_dir == default_evidence)
+                                      recovery=True)
     binding = None
     recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
     root = Path(tempfile.mkdtemp(prefix="pocketlab-coordinated-runtime-", dir=scratch)).resolve()
@@ -861,12 +864,12 @@ def main(argv: list[str] | None = None) -> int:
                 payload["p4_run_owner_digest"] = storage_run_digest
             except (OSError, ValueError, KeyError, TypeError):
                 payload["p4_provenance_status"] = "unresolved"
-        if reservation.get("reservation_id") and evidence_dir == default_evidence:
+        if reservation.get("reservation_id"):
             if storage_run_digest is None:
                 raise QualificationError("R03 runtime provenance unavailable")
             from dev_storage_runtime_recovery import RuntimeOwner
             from dev_storage_p5_recovery import bind_owner
-            RuntimeOwner(repo).capture(run_id, root)
+            RuntimeOwner(repo).capture(run_id, root, evidence_dir=evidence_dir)
             binding = bind_owner(repo, reservation["reservation_id"], run_id, producer="coordinated-runtime")
             recheck(repo, "coordinated-runtime", reservation, storage_paths, scope=run_id)
         binaries = {
@@ -991,7 +994,6 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError):
                 payload["p4_protected_components"] = {"status": "unresolved",
                     "reference_complete": False, "execution_authorization": False}
-        evidence_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         report = evidence_dir / "coordinated-runtime-preflight.json"
         _json_write(report, payload)
         if cleanup_ok and not args.keep_root:

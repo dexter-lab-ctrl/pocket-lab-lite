@@ -50,6 +50,20 @@
       "minLength": 1,
       "maxLength": 4096,
       "pattern": "^/"
+    },
+    "evidence_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^/"
+    },
+    "evidence_path_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "evidence_root_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   }
 }

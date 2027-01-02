@@ -94,6 +94,16 @@ RELEASE_DIMENSIONS = {
 }
 
 
+def canonical_source_commit() -> str:
+    return (os.environ.get("POCKETLAB_CANONICAL_SOURCE_COMMIT", "").strip()
+            or os.environ.get("SOURCE_COMMIT", "").strip() or "uncommitted")
+
+
+def canonical_source_tree() -> str:
+    return (os.environ.get("POCKETLAB_CANONICAL_SOURCE_TREE", "").strip()
+            or os.environ.get("SOURCE_TREE_HASH", "").strip() or "uncommitted")
+
+
 def stable(value: Any) -> str:
     return json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False, separators=(",", ": ")) + "\n"
 
@@ -135,8 +145,8 @@ def current_release_baseline(root: Path) -> dict[str, Any]:
     selected_baseline = state.get("baseline") if state.get("comparison_state") == "comparable" else None
     # Keep generated projections stable across ordinary commits. Release/CI jobs can provide
     # exact provenance explicitly; an uncommitted marker is the honest local default.
-    local_source = os.environ.get("SOURCE_COMMIT", "").strip() or "uncommitted"
-    local_tree = os.environ.get("SOURCE_TREE_HASH", "").strip() or "uncommitted"
+    local_source = canonical_source_commit()
+    local_tree = canonical_source_tree()
     return {
         "head": local_source,
         "head_tree": local_tree,
@@ -375,8 +385,8 @@ def release_evidence(root: Path, delta: dict[str, Any]) -> dict[str, Any]:
     for name,path in {"openapi":root/"contracts/generated/lite-openapi.json","asyncapi":root/"contracts/generated/lite-asyncapi.json","architecture":root/"architecture/metadata/pocket-lab-architecture.json","operational_health":root/"contracts/generated/runtime/domain-operational-health.json","documentation":root/"contracts/generated/documentation-intelligence/index.json"}.items():
         fingerprints[name]=sha_bytes(path.read_bytes()) if path.exists() else None
     sbom=root/"contracts/generated/supply-chain/sbom-release.cdx.json"; sec=root/"contracts/generated/supply-chain/security-analysis.json"
-    local_source=os.environ.get("SOURCE_COMMIT") or "uncommitted"
-    local_tree=os.environ.get("SOURCE_TREE_HASH") or "uncommitted"
+    local_source=canonical_source_commit()
+    local_tree=canonical_source_tree()
     supply_present=all((root/p).exists() for p in ["contracts/generated/supply-chain/automation-summary.json","contracts/generated/supply-chain/sbom-release.cdx.json","contracts/generated/supply-chain/vulnerability-correlation.json"])
     assurance=build_release_assurance(
         root, runtime, health.get("domains") or {}, parity.get("items") or [], supply_present, artifacts,
@@ -744,7 +754,7 @@ def threat_model(root: Path, supply: dict[str,Any], release: dict[str,Any], deps
             relevant=[c["id"] for c in controls if bid in c["boundaries"] and stride in c["threats"]]
             threats.append({"id":f"THR-{bid.upper()}-{re.sub('[^A-Z]','',stride.upper())[:12]}","boundary":bid,"stride":stride,"scenario":f"Source-derived candidate {stride} threat affecting the {label}.","assets":boundary_assets.get(bid,["control-plane state"]),"controls":relevant,"mitigations":relevant,"owasp_mappings":owasp[stride],"runtime_evidence":[x["source"] for x in posture_signals(root,domains,release,deps,supply,bid)],"tests":["tests/docs/test_enterprise_completion.py"],"owner":"security/architecture review","residual_risk":"unvalidated until human review","review_status":"candidate-human-review-required"})
     posture=production_threat_posture(root,domains,release,deps,supply,controls)
-    return {"schema_version":"2.0.0","implementation_status":"implemented","generator":"scripts/docs/enterprise/generate_enterprise_documentation.py","source_commit":os.environ.get("SOURCE_COMMIT") or "uncommitted","posture":"current-promoted-threat-posture","posture_rule":"derived only from canonical source plus promoted sanitized runtime/security/release/dependency evidence; never live monitoring","boundaries":boundaries,"threats":threats,"controls":controls,"production_posture":posture,"human_review_required":["threat relevance","mitigation adequacy","residual risk","risk acceptance","exceptions"]}
+    return {"schema_version":"2.0.0","implementation_status":"implemented","generator":"scripts/docs/enterprise/generate_enterprise_documentation.py","source_commit":canonical_source_commit(),"posture":"current-promoted-threat-posture","posture_rule":"derived only from canonical source plus promoted sanitized runtime/security/release/dependency evidence; never live monitoring","boundaries":boundaries,"threats":threats,"controls":controls,"production_posture":posture,"human_review_required":["threat relevance","mitigation adequacy","residual risk","risk acceptance","exceptions"]}
 
 
 def posture_signals(root:Path,domains:dict[str,Any],release:dict[str,Any],deps:list[dict[str,Any]],supply:dict[str,Any],boundary:str)->list[dict[str,Any]]:

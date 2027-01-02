@@ -35,6 +35,18 @@ def checkout(root):
                 clean=state["workspace_state"] == "CLEAN" and state["untracked"] is False)
 
 
+def source_observation(root, actual):
+    """Validate CI's invocation observation against the checkout used by the lane."""
+    env = os.environ
+    commit = env.get("POCKETLAB_OBSERVED_SOURCE_COMMIT", "").strip() or actual["checkout"]
+    tree = env.get("POCKETLAB_OBSERVED_SOURCE_TREE", "").strip() or actual["checkout_tree"]
+    generated_at = env.get("POCKETLAB_OBSERVED_SOURCE_GENERATED_AT", "").strip() or None
+    require(commit == actual["checkout"] and tree == actual["checkout_tree"])
+    if generated_at is not None:
+        require(generated_at == git(root, "show", "-s", "--format=%cI", "HEAD").decode().strip())
+    return receipts.source_observation_digest(commit, tree, generated_at)
+
+
 def facts(root, lane):
     row, mode = receipts.route(lane)
     actual = checkout(root)
@@ -59,7 +71,8 @@ def facts(root, lane):
             versions[package] = None
     environment = digest([sys.platform, platform.machine(), platform.python_version(), versions,
                           env.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD"), env.get("PYTHONPATH"),
-                          env.get("LITE_E2E_MODE"), env.get("POCKETLAB_ENV")])
+                          env.get("LITE_E2E_MODE"), env.get("POCKETLAB_ENV"),
+                          source_observation(root, actual)])
     return dict(actual, repository=receipts.REPO, owner="validation", lane=lane, task=row.task,
                 mode=mode, scope=row.scope, profile="devpc", candidate=candidate, tree=tree,
                 base=base, provider=provider, attempt=provider["attempt"] if provider else 1,

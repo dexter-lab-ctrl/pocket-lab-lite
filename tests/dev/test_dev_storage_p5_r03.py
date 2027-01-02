@@ -1114,7 +1114,9 @@ def test_producer_closure_docs_original_checkpoint_replays_publication(workspace
 
 @pytest.mark.parametrize("removed", [False, True])
 @pytest.mark.parametrize("window", ["ready", "terminal", "component"])
-def test_producer_closure_runtime_original_terminal_and_real_component(workspace, monkeypatch, removed, window):
+@pytest.mark.parametrize("external_evidence", [False, True])
+def test_producer_closure_runtime_original_terminal_and_real_component(
+        workspace, monkeypatch, removed, window, external_evidence):
     import dev_storage_runtime_provenance as provenance
     from dev_storage_runtime_recovery import RuntimeOwner
     from dev_storage_component_authority import RUNTIME_RETAINED_ROLES, protected_component_inventory, reconcile_terminal_inventory
@@ -1134,7 +1136,10 @@ def test_producer_closure_runtime_original_terminal_and_real_component(workspace
     marker = publish_root_owner(native, "coordinated-runtime", run, SOURCE, keep_root=not removed)
     owner_digest = provenance.publish_start(repo, native, run, SOURCE, SOURCE, marker, not removed)
     adapter = RuntimeOwner(repo)
-    adapter.capture(run, native)
+    evidence_dir = workspace / "external-r03-evidence" if external_evidence else None
+    if evidence_dir is not None:
+        evidence_dir.mkdir(mode=0o700)
+    adapter.capture(run, native, evidence_dir=evidence_dir)
     recovery.bind_owner(repo, row["reservation_id"], run, producer="coordinated-runtime")
     paths = {role: role for role in RUNTIME_RETAINED_ROLES}
     for role in paths.values():
@@ -1157,8 +1162,8 @@ def test_producer_closure_runtime_original_terminal_and_real_component(workspace
                   "run_owned_services_stopped": True, "root_removed": removed},
               "p4_terminal_components": terminal_components, "p4_quiescence": quiescence,
               "cutover": {"status": "NOT_RUN", "attempted": False, "production_execution": False}}
-    report_dir = repo / ".pocketlab-dev/validation" / ("coordinated-runtime-" + SOURCE)
-    report_dir.mkdir(mode=0o700, parents=True)
+    report_dir = evidence_dir or (repo / ".pocketlab-dev/validation" / ("coordinated-runtime-" + SOURCE))
+    report_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     overwrite(report_dir / "coordinated-runtime-preflight.json", report)
     value = read_slot(repo)
     with monkeypatch.context() as m:
@@ -1184,3 +1189,22 @@ def test_producer_closure_runtime_original_terminal_and_real_component(workspace
     assert result["status"] == "completed" and result["producer_outcome"] == "BLOCKED"
     assert native.exists() == (not removed)
     assert recovery.reconcile(repo, row["reservation_id"])["reason_codes"] == ["P5_R03_ALREADY_SETTLED"]
+
+
+def test_runtime_external_evidence_path_fails_closed_before_claim(workspace):
+    from dev_storage_runtime_recovery import prepare_evidence_dir
+
+    repo = workspace / "repo"
+    repo.mkdir(mode=0o700)
+    public = workspace / "public-evidence"
+    public.mkdir(mode=0o755)
+    with pytest.raises(p.PolicyError, match="P5_R03_EVIDENCE_PATH_UNOWNED"):
+        prepare_evidence_dir(repo, SOURCE, public)
+    with pytest.raises(p.PolicyError, match="P5_R03_EVIDENCE_PATH_UNSUPPORTED"):
+        prepare_evidence_dir(repo, SOURCE, repo / "other-evidence")
+    alias = workspace / "evidence-alias"
+    target = workspace / "private-evidence"
+    target.mkdir(mode=0o700)
+    alias.symlink_to(target, target_is_directory=True)
+    with pytest.raises(p.PolicyError, match="P5_R03_EVIDENCE_PATH_CUSTODY_INVALID"):
+        prepare_evidence_dir(repo, SOURCE, alias)
