@@ -1,8 +1,10 @@
 """R03 coordinated-runtime preflight replay; no runtime operational authority.
 
-The existing P4 provenance survives temporary root removal. Only the default
-report route participates. Reopen the immutable producer-bound scratch parent
-and verify its native identity; no caller-supplied recovery path. No cutover, restore, process stop or retry.
+The existing P4 provenance survives temporary root removal. The default report
+route and an explicitly selected private external report directory participate.
+The selected directory is bound to the R03 locator before effects, then
+reopened by native identity during recovery. No cutover, restore, process stop
+or retry.
 """
 from contextlib import contextmanager
 import os
@@ -11,7 +13,7 @@ import re
 
 import dev_storage_policy as p
 from dev_storage_authority import workspace_identity
-from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, read_bounded, open_member
+from dev_storage_fs import absolute_dir, relative_dir, identity, require_private, read_bounded, open_member, component
 from dev_storage_receipts import record, atomic_record, lock, exists
 from dev_storage_p5_recovery import binding_digest, wrapper_active, wrapper_authorized
 from dev_storage_artifact_recovery import require_unambiguous_publication
@@ -20,6 +22,130 @@ import dev_storage_runtime_provenance as provenance
 LOCATOR = "p5-r03-runtime-locator.json"
 READY = "p5-recovery-ready.json"
 OWNER_TERMINAL = "p5-owner-terminal.json"
+PREFLIGHT_REPORT = "coordinated-runtime-preflight.json"
+
+
+def _evidence_path(root, source_head, path):
+    """Normalize one supported R03 evidence path without following links."""
+    raw = Path(path).expanduser()
+    if (not raw.is_absolute() or ".." in raw.parts or str(raw) == "/"
+            or not re.fullmatch(r"[a-f0-9]{40}", str(source_head))):
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_INVALID")
+    normalized = Path(os.path.abspath(os.fspath(raw)))
+    repository = Path(os.path.abspath(os.fspath(root)))
+    default = repository / ".pocketlab-dev" / "validation" / ("coordinated-runtime-" + source_head)
+    if normalized == default:
+        return normalized
+    try:
+        normalized.relative_to(repository)
+    except ValueError:
+        pass
+    else:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNSUPPORTED")
+    try:
+        component(normalized.name)
+    except p.PolicyError:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_INVALID") from None
+    return normalized
+
+
+@contextmanager
+def _private_evidence_dir(path, *, create=False):
+    """Open one private directory without following any path component."""
+    path = Path(path)
+    try:
+        opened = absolute_dir(path)
+        fd = opened.__enter__()
+    except FileNotFoundError:
+        fd = None
+    except p.PolicyError as exc:
+        if str(exc) == "P3_PRIVATE_OWNERSHIP_REQUIRED":
+            raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNOWNED") from None
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+    except OSError:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+    if fd is not None:
+        try:
+            try:
+                require_private(fd)
+            except p.PolicyError:
+                raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNOWNED") from None
+            yield fd
+        finally:
+            opened.__exit__(None, None, None)
+        return
+    if not create:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNAVAILABLE") from None
+
+    parent = path.parent
+    try:
+        with absolute_dir(parent) as parent_fd:
+            component(path.name)
+            try:
+                os.mkdir(path.name, 0o700, dir_fd=parent_fd)
+                os.fsync(parent_fd)
+            except FileExistsError:
+                pass
+    except FileNotFoundError:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNAVAILABLE") from None
+    except p.PolicyError as exc:
+        if str(exc) == "P3_PRIVATE_OWNERSHIP_REQUIRED":
+            raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNOWNED") from None
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+    except OSError:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+    try:
+        with absolute_dir(path) as fd:
+            try:
+                require_private(fd)
+            except p.PolicyError:
+                raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNOWNED") from None
+            yield fd
+    except OSError:
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+
+
+def prepare_evidence_dir(root, source_head, path, *, create=True, reject_existing=True):
+    """Validate and optionally establish a private R03 evidence directory.
+
+    The repository default may create its managed parent chain. An external
+    directory may only create its final leaf below an already existing native
+    parent; arbitrary or public paths never reach producer admission.
+    """
+    normalized = _evidence_path(root, source_head, path)
+    repository = Path(os.path.abspath(os.fspath(root)))
+    default = repository / ".pocketlab-dev" / "validation" / ("coordinated-runtime-" + source_head)
+    if normalized == default and create and not normalized.exists():
+        try:
+            with absolute_dir(repository) as repo_fd:
+                with relative_dir(repo_fd, ".pocketlab-dev/validation", create=True, private=True):
+                    pass
+        except FileNotFoundError:
+            raise p.PolicyError("P5_R03_EVIDENCE_PATH_UNAVAILABLE") from None
+        except p.PolicyError:
+            raise p.PolicyError("P5_R03_EVIDENCE_PATH_CUSTODY_INVALID") from None
+    with _private_evidence_dir(normalized, create=create) as evidence:
+        if reject_existing and exists(evidence, PREFLIGHT_REPORT):
+            raise p.PolicyError("P5_R03_EVIDENCE_CONFLICT")
+    return normalized
+
+
+@contextmanager
+def _bound_evidence_dir(root, value, locator):
+    """Reopen the exact evidence directory recorded by the R03 locator."""
+    evidence_path = locator.get("evidence_path")
+    if evidence_path is None:
+        report_dir = ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]
+        with absolute_dir(root) as repo, relative_dir(repo, report_dir) as evidence:
+            yield evidence
+        return
+    path = _evidence_path(root, value["source_head"], evidence_path)
+    if locator.get("evidence_path_digest") != p.digest(str(path)):
+        raise p.PolicyError("P5_R03_EVIDENCE_PATH_CHANGED")
+    with _private_evidence_dir(path) as evidence:
+        if locator.get("evidence_root_digest") != p.digest(identity(evidence)):
+            raise p.PolicyError("P5_R03_EVIDENCE_ROOT_CHANGED")
+        yield evidence
 
 
 def component_proof(root, producer, run):
@@ -78,7 +204,7 @@ class RuntimeOwner:
                 with relative_dir(namespace, value["recovery"]["run_id"], private=True) as fd, lock(fd, shared=shared):
                     yield fd
 
-    def capture(self, run, runtime_root):
+    def capture(self, run, runtime_root, *, evidence_dir=None):
         scratch = runtime_root.parent
         if not scratch.is_absolute() or not re.fullmatch(r"pocketlab-coordinated-runtime-[a-z0-9_]{8}", runtime_root.name):
             raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
@@ -87,11 +213,21 @@ class RuntimeOwner:
                 owner = record(fd, "owner.json", "p4-coordinated-run")
                 if owner["root_identity"] != p.digest(identity(owned)):
                     raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
+                selected_evidence = prepare_evidence_dir(
+                    self.root, owner["source_commit"],
+                    evidence_dir or (Path(self.root) / ".pocketlab-dev" / "validation"
+                                     / ("coordinated-runtime-" + owner["source_commit"])),
+                    create=True, reject_existing=True)
+                with _private_evidence_dir(selected_evidence) as evidence:
+                    evidence_identity = p.digest(identity(evidence))
                 locator = {"schema_version": "pocketlab-lite.p5-r03-runtime-locator/v1",
                            "run_id": run, "owner_digest": p.digest(owner),
                            "scratch_path": str(scratch), "scratch_digest": p.digest(str(scratch)),
                            "parent_digest": p.digest(identity(parent)),
                            "leaf": runtime_root.name, "filesystem_digest": p.digest({"device": identity(owned)["device"]}),
+                           "evidence_path": str(selected_evidence),
+                           "evidence_path_digest": p.digest(str(selected_evidence)),
+                           "evidence_root_digest": evidence_identity,
                            "execution_authorization": False}
                 atomic_record(fd, LOCATOR, locator, schema="p5-r03-runtime-locator")
 
@@ -106,6 +242,9 @@ class RuntimeOwner:
                 or locator["filesystem_digest"] not in value["filesystems"]
                 or p.instant(owner["created_at"]) < p.instant(value["created_at"])):
             raise p.PolicyError("P5_R03_RUNTIME_SCOPE_INVALID")
+        if "evidence_path" in locator:
+            with _bound_evidence_dir(self.root, value, locator):
+                pass
         return p.digest([owner, locator]), p.digest(identity(fd))
 
     def validate_owner(self, fd, value):
@@ -152,9 +291,8 @@ class RuntimeOwner:
             if record(fd, OWNER_TERMINAL, "p4-coordinated-run") != terminal:
                 raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         run = owner["run_id"]
-        report_dir = ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]
-        with absolute_dir(self.root) as repo, relative_dir(repo, report_dir) as evidence:
-            report = p.decode(read_bounded(evidence, "coordinated-runtime-preflight.json", 256 * 1024, private=False))
+        with _bound_evidence_dir(self.root, value, record(fd, LOCATOR, "p5-r03-runtime-locator")) as evidence:
+            report = p.decode(read_bounded(evidence, PREFLIGHT_REPORT, 256 * 1024, private=False))
         cleanup = report["cleanup"]
         components = report["p4_terminal_components"]
         p.validate_schema("p4-component-terminal", components)
@@ -198,9 +336,8 @@ class RuntimeOwner:
         if exists(fd, "terminal.json"):
             raise p.PolicyError("P5_R03_TERMINAL_CONFLICT")
         # Persist the original native report before its terminal checkpoint.
-        with absolute_dir(self.root) as repo, relative_dir(repo,
-                ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]) as evidence:
-            with open_member(evidence, "coordinated-runtime-preflight.json") as report_fd:
+        with _bound_evidence_dir(self.root, value, record(fd, LOCATOR, "p5-r03-runtime-locator")) as evidence:
+            with open_member(evidence, PREFLIGHT_REPORT) as report_fd:
                 os.fsync(report_fd)
             os.fsync(evidence)
         atomic_record(fd, OWNER_TERMINAL, terminal, schema="p4-coordinated-run")
@@ -221,9 +358,8 @@ class RuntimeOwner:
         component_proof(self.root, "coordinated-runtime", terminal["run_id"])
         # The original report writer uses replacement; persist the existing
         # exact report and directory before making it eligible for settlement.
-        with absolute_dir(self.root) as repo, relative_dir(repo,
-                ".pocketlab-dev/validation/coordinated-runtime-" + value["source_head"]) as evidence:
-            with open_member(evidence, "coordinated-runtime-preflight.json") as report_fd:
+        with _bound_evidence_dir(self.root, value, record(fd, LOCATOR, "p5-r03-runtime-locator")) as evidence:
+            with open_member(evidence, PREFLIGHT_REPORT) as report_fd:
                 os.fsync(report_fd)
             os.fsync(evidence)
         atomic_record(fd, READY, self.expected_ready(fd, value), schema="p5-r03-runtime-ready")

@@ -8,6 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev/lite"))
 import assurance_receipts as lanes
+import assurance_run as runner
 from assurance_source import digest
 
 
@@ -73,3 +74,17 @@ def test_result_is_not_a_caller_status(code, stable, expected):
     forged["status"] = "VERIFIED"
     with pytest.raises(ValueError):
         checked(start, result, member, forged)
+
+
+def test_invocation_source_observation_is_bound_to_actual_checkout(monkeypatch):
+    actual = {"checkout": "a" * 40, "checkout_tree": "b" * 40}
+    monkeypatch.setenv("POCKETLAB_OBSERVED_SOURCE_COMMIT", actual["checkout"])
+    monkeypatch.setenv("POCKETLAB_OBSERVED_SOURCE_TREE", actual["checkout_tree"])
+    monkeypatch.setenv("POCKETLAB_OBSERVED_SOURCE_GENERATED_AT", "2027-01-02T12:00:00+00:00")
+    monkeypatch.setattr(runner, "git", lambda *args: b"2027-01-02T12:00:00+00:00\n")
+    first = runner.source_observation(ROOT, actual)
+    assert first == lanes.source_observation_digest(
+        actual["checkout"], actual["checkout_tree"], "2027-01-02T12:00:00+00:00")
+    monkeypatch.setenv("POCKETLAB_OBSERVED_SOURCE_COMMIT", "c" * 40)
+    with pytest.raises(ValueError, match="LANE_RECEIPT_INVALID"):
+        runner.source_observation(ROOT, actual)

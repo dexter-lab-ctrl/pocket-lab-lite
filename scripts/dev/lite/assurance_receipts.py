@@ -26,6 +26,14 @@ def require(ok):
         raise ValueError("LANE_RECEIPT_INVALID")
 
 
+def source_observation_digest(commit, tree, generated_at=None):
+    """Bind invocation metadata to the exact checkout without serializing it into docs."""
+    require(isinstance(commit, str) and SHA.fullmatch(commit))
+    require(isinstance(tree, str) and SHA.fullmatch(tree))
+    require(generated_at is None or (isinstance(generated_at, str) and 0 < len(generated_at) <= 64))
+    return digest({"commit": commit, "tree": tree, "generated_at": generated_at})
+
+
 def utc():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

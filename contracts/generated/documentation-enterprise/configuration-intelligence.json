@@ -7000,6 +7000,56 @@
     },
     {
       "affected_components": [
+        "documentation",
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": false,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_CANONICAL_SOURCE_COMMIT",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/docs/enterprise/enterprise_completion.py",
+        "scripts/docs/enterprise/generate_enterprise_documentation.py",
+        "tests/docs/test_enterprise_completion.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "documentation"
+      ],
+      "affects_release": false,
+      "affects_runtime": false,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_CANONICAL_SOURCE_TREE",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        "scripts/docs/enterprise/enterprise_completion.py",
+        "scripts/docs/enterprise/generate_enterprise_documentation.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
         "FastAPI",
         "documentation",
         "repository tooling"
@@ -19952,6 +20002,84 @@
       "secret": false,
       "source": [
         "scripts/dev/lite/setup-parity-tools.sh"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "documentation",
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": false,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_OBSERVED_SOURCE_COMMIT",
+      "owner": "documentation tooling",
+      "purpose": "Documentation/developer automation configuration",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "no-runtime-restart-for-doc-tooling",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        ".github/workflows/lite-quality.yml",
+        "scripts/dev/lite/assurance_run.py",
+        "scripts/docs/enterprise/generate_enterprise_documentation.py",
+        "tests/dev/test_assurance_receipts.py",
+        "tests/docs/test_enterprise_completion.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_OBSERVED_SOURCE_GENERATED_AT",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        ".github/workflows/lite-quality.yml",
+        "scripts/dev/lite/assurance_run.py",
+        "tests/dev/test_assurance_receipts.py"
+      ],
+      "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
+    },
+    {
+      "affected_components": [
+        "repository tooling"
+      ],
+      "affects_release": false,
+      "affects_runtime": true,
+      "default": "source-defined/unvalidated",
+      "name": "POCKETLAB_OBSERVED_SOURCE_TREE",
+      "owner": "repository tooling",
+      "purpose": "Pocket Lab runtime/development configuration discovered from source",
+      "related_troubleshooting": [
+        "Development Troubleshooting",
+        "Production Troubleshooting"
+      ],
+      "required": "source-required where fail-closed code validates presence; otherwise optional/unvalidated",
+      "restart_required": "source-dependent",
+      "runtime_scope": "runtime or development depending on source",
+      "secret": false,
+      "source": [
+        ".github/workflows/lite-quality.yml",
+        "scripts/dev/lite/assurance_run.py",
+        "tests/dev/test_assurance_receipts.py"
       ],
       "validation": "source-discovery + secret-value redaction; actual runtime value is never rendered"
     },

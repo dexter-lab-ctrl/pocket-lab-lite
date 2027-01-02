@@ -92,14 +92,17 @@ def sha(value: Any) -> str:
 
 
 def source_commit() -> str:
-    # Match the established Lite documentation convention: tracked generated docs use a
-    # stable honest marker. CI/release jobs may pass SOURCE_COMMIT explicitly. Embedding
-    # git HEAD directly would make every commit invalidate its own generated artifacts.
-    return os.environ.get("SOURCE_COMMIT", "").strip() or "uncommitted"
+    # Tracked projections use a stable honest marker. An explicit canonical build may
+    # provide POCKETLAB_CANONICAL_SOURCE_COMMIT (SOURCE_COMMIT remains a legacy release
+    # override); CI invocation observations use POCKETLAB_OBSERVED_SOURCE_COMMIT and are
+    # intentionally not copied into canonical documentation bytes.
+    return (os.environ.get("POCKETLAB_CANONICAL_SOURCE_COMMIT", "").strip()
+            or os.environ.get("SOURCE_COMMIT", "").strip() or "uncommitted")
 
 
 def tree_hash() -> str:
-    return os.environ.get("SOURCE_TREE_HASH", "").strip() or "uncommitted"
+    return (os.environ.get("POCKETLAB_CANONICAL_SOURCE_TREE", "").strip()
+            or os.environ.get("SOURCE_TREE_HASH", "").strip() or "uncommitted")
 
 
 def frontmatter(title: str, description: str, audience: str, page_type: str = "reference") -> str:

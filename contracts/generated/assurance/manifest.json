@@ -5,7 +5,7 @@
     "toolchain": 31
   },
   "inputs": {
-    ".github/workflows/lite-quality.yml": "300c2cfae3e8015be6e3de0204de2518d980701c606d0cd4f2b55d95ca9eb40b",
+    ".github/workflows/lite-quality.yml": "b5c8736daac98ac18f5a8f4945b658f6fecd1488d3a132c8fdeb0c1bf57739da",
     ".github/workflows/release-dist.yml": "44b24c3fecde4345c270ea4eb54f4b4a4940f7ef18716b0c0f84f35a62ad59e1",
     ".vscode/tasks.json": "58435a4adffe4e38de30d742b11f8b8808cef7d59e4f95ef9eb20276baf5cd36",
     "Taskfile.yml": "76bb5d16ca966a1d4297662263891a7b664d9f15531e929b4886b76429f7e4c3",
@@ -42,7 +42,7 @@
     "docs/development/assurance/qualification-remote.md": "77d4f85669a08597725d7717191f89e51aca20bd0330b82936df64824714e7a5",
     "docs/development/assurance/qualification.md": "1f001c6cb77273ecd9b0d5ff75178b747c79a6338b8fe2735fbd0df818da0ec1",
     "docs/development/assurance/remote.md": "56336ab7592f7e2324b0e05ac562464c256464ff0a8cb9e16534c7874c1395b6",
-    "docs/development/assurance/resilience.md": "c7ebdbac4858630d322035732327f37d1b90557a13929444cc5fb754c70d346a",
+    "docs/development/assurance/resilience.md": "3891610aa6d5668ebd8f7e1d9dda4b3d1a1d64e2692b090a26173d6166e093bd",
     "docs/development/assurance/security.md": "6d15af4a172020401fcea2f3313a6902478f40f93f7455567fb55af711a0aed8",
     "docs/development/assurance/troubleshooting.md": "eaf2a7c31c0009a8b4e4ad379b310e13572bdb69bd53ce9a09416bf695e4998d",
     "mkdocs.yml": "4a0b08c78e65fa5e085d62af9005a01be91445e107bfd50bc7383febe60a57be",
@@ -64,7 +64,7 @@
     "scripts/dev/lite/assurance_plan.py": "dc3380ca75e5ea2f626bf37c4e1ab51cbdd3896aae86dcaa01cbb9f82a5f9266",
     "scripts/dev/lite/assurance_pytest.py": "0aba81e5ba37abb48e5a9865efb2c2abe6b957be1a2bdbc54ff1d1e2cdff8c74",
     "scripts/dev/lite/assurance_readiness.py": "cecd4093edb512f9e6f9e1e936add32e7d73b3eb00daf6a10b3fbd93adb6d47e",
-    "scripts/dev/lite/assurance_receipts.py": "98fd8479a71725e36853401397a508d2638d73e349dbc3baa99787f3f7b9761e",
+    "scripts/dev/lite/assurance_receipts.py": "ea22d39ab1fc655bf0b5f3c784984b10b725344a251010bb21f88cd4ab70634f",
     "scripts/dev/lite/assurance_remote.py": "a47cfd8a1fc793179966cbf51cd1e8031eaf7b627d4b42399c168c64552cbc55",
     "scripts/dev/lite/assurance_remote_cases.py": "8b494256d8b35c28349e5c171d64b3ae607d2668482e3b1efd7e03012d8b4628",
     "scripts/dev/lite/assurance_remote_evidence.py": "95609029729620f97020c8a8be5f8b1f971ec989d62d8f3a3a3fb0f8b114781a",
@@ -72,7 +72,7 @@
     "scripts/dev/lite/assurance_remote_view.py": "c53ea7c06d1144309d42bceb52cee97da07641b6c5484991da4bbcf742f25048",
     "scripts/dev/lite/assurance_results.py": "81607f355c8a9b6e0cd548aba20f72cb73984a8f3d68257676f2be4dd450d20e",
     "scripts/dev/lite/assurance_review.py": "1a74bac6d599f7ec6fdfd3ccff6c3fcc50cca327ee4da30e0dafca5b2ff32a96",
-    "scripts/dev/lite/assurance_run.py": "501185bde5182a028a385f5c572bbc2556a4a54f92b37903fb3e6709398954b4",
+    "scripts/dev/lite/assurance_run.py": "19c80bf285d7518418e931ed4ee162477e43fe76c0b512762fb65e144d09b6df",
     "scripts/dev/lite/assurance_security.py": "e3f6faf5c26b9162ecf6343aa353e76f41df82acd126a2855c674febe37d2a20",
     "scripts/dev/lite/assurance_source.py": "d3cb606afdda2b2bab814f20d6c386446b086777eaa36def9b6665903fb97781",
     "scripts/dev/lite/assurance_trace.py": "333ee6aabcaa8d61da2cae77033a8b0472115c47884ce6d453c96a69ccebb8ce",
@@ -141,7 +141,7 @@
     "tests/dev/test_assurance_plan.py": "b2c8b30901aaae33676884defe2c719fcd17d33f967f2517d9568189dcfb4d52",
     "tests/dev/test_assurance_producers.py": "8ab0aadaae1d21fe17649250376e101e7a8e7f7472ce34b3fc13110ff939d348",
     "tests/dev/test_assurance_readiness.py": "d7eb5c261a32b37c82826515e263002e875689aab49dffb24033aabeaaa9c1ae",
-    "tests/dev/test_assurance_receipts.py": "f72ad12a2c1bc00e84ea2192a3ae9b566ee24ac9f94be58e635984328eb5bafa",
+    "tests/dev/test_assurance_receipts.py": "e852f339bacd412b4c115cc5838ca63eaf5282cac1ac42ceef016117d3481128",
     "tests/dev/test_assurance_release_hold.py": "306a3553c485d4bd1b07a07e873b2eebf04fe3a2b2003cf0e2d6bd3b93e428e4",
     "tests/dev/test_assurance_remote.py": "ae25387a3bc65404149264634721b7d4ad8fbc63d2e5a97f346ba62ba726b5db",
     "tests/dev/test_assurance_remote_fixture.py": "52ee69988f35c3ed189814e47ea82862e23d30fb4626859734dced1bffb37bca",
@@ -158,8 +158,8 @@
     "docs/assets/development-assurance/system/dark.svg": "c9952c9ee8480486a3f3ea8207fcb77845bb8ed33db13b27ec2d8e1b75b19550",
     "docs/assets/development-assurance/system/light.dot": "1ddb0e3f296566fa82883163e7d3275cc4e051bcbbbdc4fa69395db480bbd56e",
     "docs/assets/development-assurance/system/light.svg": "e9569e5c87578f01dbf887fe20ee949237bb07a6ce55b55e52b73c7fa4a31f14",
-    "docs/generated/development/assurance/reference.md": "04d246e8549078fd15b1035c340844e38ca11c64657c47cdbfdeb1fa11185cc6"
+    "docs/generated/development/assurance/reference.md": "91283e2a50121814eabf40c4fa060ec547cd5fca45fcca7a1448d826b02895e9"
   },
   "schema_version": 1,
-  "source_fingerprint": "5539904033275404f7a84f17deb37d9e0a5a0518467d28519ab733a2ce447d50"
+  "source_fingerprint": "163853bdb68ea154086027c411fdd888e68255cea7a4421779a4955ab8fe165f"
 }

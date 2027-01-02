@@ -246,6 +246,19 @@ def test_configuration_secret_name_matching_does_not_confuse_authority_with_auth
     assert items["POCKETLAB_IDENTITY_OWNER_AUTHORITY_TTL_SECONDS"]["secret"] is False
 
 
+def test_observed_ci_source_metadata_does_not_change_canonical_enterprise_marker(monkeypatch):
+    generator = load_module(
+        "enterprise_generator_source_markers",
+        "scripts/docs/enterprise/generate_enterprise_documentation.py",
+    )
+    monkeypatch.delenv("POCKETLAB_CANONICAL_SOURCE_COMMIT", raising=False)
+    monkeypatch.delenv("SOURCE_COMMIT", raising=False)
+    monkeypatch.setenv("POCKETLAB_OBSERVED_SOURCE_COMMIT", "a" * 40)
+    assert generator.source_commit() == "uncommitted"
+    monkeypatch.setenv("POCKETLAB_CANONICAL_SOURCE_COMMIT", "b" * 40)
+    assert generator.source_commit() == "b" * 40
+
+
 def test_supply_chain_inventory_and_change_contracts_are_complete():
     baseline = completion.current_release_baseline(ROOT)["baseline"]
     inventory = completion.source_dependency_inventory(ROOT, baseline["tag"] if baseline else None)
