@@ -32,10 +32,10 @@
   "generator": "scripts/docs/lite/generate_docs.py",
   "schema_revision": 1,
   "source_commit": "uncommitted",
-  "source_fingerprint": "92c7ef3daa9aa586abe45bc2bc086e6058d0bcb06e6ef1f318dd2bd9605b8ead",
+  "source_fingerprint": "5bfa9398098412676a016a1425424c19b92648ec8c68224a9936b40dd46a7e33",
   "source_fingerprints": {
     ".github/workflows/docs-security-supply-chain.yml": "b5ce9661a2c0673d9e9c2a3be9b19e958b4046543816728556a581a2f338fa27",
-    ".github/workflows/lite-quality.yml": "38b275fba013b69b764c8ac04c80695464651a8d2f6c41510ff150910d98ee57",
+    ".github/workflows/lite-quality.yml": "b5c8736daac98ac18f5a8f4945b658f6fecd1488d3a132c8fdeb0c1bf57739da",
     ".github/workflows/release-dist.yml": "44b24c3fecde4345c270ea4eb54f4b4a4940f7ef18716b0c0f84f35a62ad59e1",
     ".github/workflows/storage-watch-native.yml": "d0307f8ae9f5d5556a8663cdc18248aab476360583437baff27a5bf899eb6cba",
     ".storybook/main.js": "1ce5636bf52c4e6f059bc5131295af8a829d1a0f0529a0974ae7f6cf5f0bea4c",

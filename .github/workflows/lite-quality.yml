@@ -165,6 +165,8 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+      - name: Fetch complete tag history for documentation stability
+        run: git fetch --force --tags origin
       - name: Observe actual quality checkout
         run: python3 scripts/dev/lite/assurance_hosted.py start
       - name: Record exact invocation source observation
