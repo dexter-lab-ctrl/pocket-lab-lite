@@ -7,7 +7,7 @@ confidence: source-derived
 generated: true
 generator: scripts/docs/assurance_reference.py
 schema_revision: 1
-source_fingerprint: 8684dfd19077afffdc72df0e6d2e39522c6fd224e90837adab63273f18952f1d
+source_fingerprint: 08506dbe4e3b7b65aff6d376c972f2b49e97ae22e6f9bd36a049887ca7ca019d
 validation_status: generated
 ---
 
