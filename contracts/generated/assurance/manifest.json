@@ -5,7 +5,7 @@
     "toolchain": 31
   },
   "inputs": {
-    ".github/workflows/lite-quality.yml": "66bc3f6a69b5c0ad5a7798aebebc87f5c5e228e2844189a768948e5e70019017",
+    ".github/workflows/lite-quality.yml": "38b275fba013b69b764c8ac04c80695464651a8d2f6c41510ff150910d98ee57",
     ".github/workflows/release-dist.yml": "44b24c3fecde4345c270ea4eb54f4b4a4940f7ef18716b0c0f84f35a62ad59e1",
     ".vscode/tasks.json": "58435a4adffe4e38de30d742b11f8b8808cef7d59e4f95ef9eb20276baf5cd36",
     "Taskfile.yml": "76bb5d16ca966a1d4297662263891a7b664d9f15531e929b4886b76429f7e4c3",
@@ -158,8 +158,8 @@
     "docs/assets/development-assurance/system/dark.svg": "c9952c9ee8480486a3f3ea8207fcb77845bb8ed33db13b27ec2d8e1b75b19550",
     "docs/assets/development-assurance/system/light.dot": "1ddb0e3f296566fa82883163e7d3275cc4e051bcbbbdc4fa69395db480bbd56e",
     "docs/assets/development-assurance/system/light.svg": "e9569e5c87578f01dbf887fe20ee949237bb07a6ce55b55e52b73c7fa4a31f14",
-    "docs/generated/development/assurance/reference.md": "40a6a1d123a45cd1b4f951a78640b7714cdc6fcf4c9d39799c183e4cefab6a85"
+    "docs/generated/development/assurance/reference.md": "f18b23f775811a68b17d903382a24d7383cb85cbd7c41d81dae8d46b738edccc"
   },
   "schema_version": 1,
-  "source_fingerprint": "08506dbe4e3b7b65aff6d376c972f2b49e97ae22e6f9bd36a049887ca7ca019d"
+  "source_fingerprint": "10396b4b5e9704300c8e31fcaebf350f92043d584dc903f6e718d731199d7b50"
 }

@@ -164,6 +164,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          fetch-tags: true
       - name: Observe actual quality checkout
         run: python3 scripts/dev/lite/assurance_hosted.py start
       - name: Record exact invocation source observation
